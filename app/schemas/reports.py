@@ -65,7 +65,7 @@ class ReportResponse(BaseModel):
     location: str
     event_date: date
     status: Status
-    photo_url: None = None
+    photo_url: str | None = None
     created_at: datetime
 
 

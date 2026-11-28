@@ -1,0 +1,173 @@
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
+
+from app.database import transaction
+from app.forms import parse_report_form
+from app.repositories import reports
+from app.services.report_creation import create, report_response
+from app.ui_templates import page, pagination_url
+from app.storage.local import StorageError
+
+router = APIRouter()
+PAGE_SIZE = 12
+
+
+def _filters(request: Request):
+    q = request.query_params.get("q", "").strip()
+    category = request.query_params.get("category", "").strip()
+    kind = request.query_params.get("kind", "").strip()
+    status = request.query_params.get("status", "").strip()
+    try:
+        offset = int(request.query_params.get("offset", "0"))
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid filter") from None
+    if (
+        len(q) > 200
+        or len(category) > 80
+        or "\x00" in q + category
+        or kind not in {"", "lost", "found"}
+        or status not in {"", "open", "resolved"}
+        or not 0 <= offset <= 9223372036854775807
+    ):
+        raise HTTPException(status_code=422, detail="Invalid filter")
+    return {
+        "q": q,
+        "category": category,
+        "kind": kind,
+        "status": status,
+        "offset": offset,
+    }
+
+
+@router.get("/", include_in_schema=False)
+def home(request: Request):
+    filters = _filters(request)
+    try:
+        with transaction(request.app.state.session_factory) as session:
+            found = reports.list_reports(
+                session,
+                keyword=filters["q"] or None,
+                category=filters["category"] or None,
+                kind=filters["kind"] or None,
+                status=filters["status"] or None,
+                limit=PAGE_SIZE,
+                offset=filters["offset"],
+            )
+            items = [
+                report_response(item, request.app.state.storage) for item in found.items
+            ]
+            total = found.total
+    except SQLAlchemyError:
+        return page(
+            request,
+            "error.html",
+            {
+                "heading": "Reports are temporarily unavailable",
+                "message": "Please try again shortly.",
+            },
+            status=503,
+        )
+    params = {k: v for k, v in filters.items() if k != "offset"}
+    previous = (
+        pagination_url("/", params, max(0, filters["offset"] - PAGE_SIZE))
+        if filters["offset"]
+        else None
+    )
+    following = (
+        pagination_url("/", params, filters["offset"] + PAGE_SIZE)
+        if filters["offset"] + PAGE_SIZE < total
+        else None
+    )
+    return page(
+        request,
+        "home.html",
+        {
+            "items": items,
+            "total": total,
+            "filters": filters,
+            "previous": previous,
+            "following": following,
+        },
+    )
+
+
+@router.get("/ui/new", include_in_schema=False)
+def new_report(request: Request):
+    kind = request.query_params.get("kind", "lost")
+    return page(
+        request,
+        "form.html",
+        {
+            "values": {"kind": kind if kind in {"lost", "found"} else "lost"},
+            "error": None,
+        },
+        csrf_scope="public",
+    )
+
+
+@router.post("/ui/reports", include_in_schema=False)
+async def submit_report(request: Request):
+    payload, photo, values, failure = await parse_report_form(request, browser=True)
+    if failure or payload is None:
+        return page(
+            request,
+            "form.html",
+            {"values": values, "error": failure or "Check the form and try again."},
+            status=422,
+            csrf_scope="public",
+        )
+    try:
+        report = await run_in_threadpool(
+            create,
+            request.app.state.session_factory,
+            request.app.state.storage,
+            payload,
+            photo,
+        )
+    except (SQLAlchemyError, StorageError):
+        return page(
+            request,
+            "form.html",
+            {
+                "values": values,
+                "error": "Reports are temporarily unavailable. Try again.",
+            },
+            status=503,
+            csrf_scope="public",
+        )
+    return RedirectResponse(f"/ui/reports/{report.id}", status_code=303)
+
+
+@router.get("/ui/reports/{report_id}", include_in_schema=False)
+def detail(request: Request, report_id: UUID):
+    try:
+        with transaction(request.app.state.session_factory) as session:
+            report = reports.get_report(session, report_id)
+            item = (
+                report_response(report, request.app.state.storage) if report else None
+            )
+    except SQLAlchemyError:
+        return page(
+            request,
+            "error.html",
+            {
+                "heading": "Report temporarily unavailable",
+                "message": "Please try again shortly.",
+            },
+            status=503,
+        )
+    if item is None:
+        return page(
+            request,
+            "error.html",
+            {
+                "heading": "Report not found",
+                "message": "This report may no longer be available.",
+            },
+            status=404,
+        )
+    return page(request, "detail.html", {"item": item})

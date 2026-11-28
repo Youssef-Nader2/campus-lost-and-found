@@ -1,10 +1,49 @@
 # Campus Lost & Found
 
-A proposed CSE363 campus lost-property system for students and authorized staff. **Phase 03 implements a local FastAPI backend and PostgreSQL metadata layer.** The frontend, photo adapter, production Compose, AWS deployment, instructor approval and cloud/system tests remain pending. Use synthetic data only.
+A proposed CSE363 campus lost-property system for students and authorized staff. **Phase 04 implements a server-rendered local app, PostgreSQL metadata and local photo storage.** Production Compose, AWS deployment, instructor approval and cloud/system tests remain pending. Use synthetic data only.
 
-The proposed architecture uses FastAPI/Jinja2/Bootstrap and PostgreSQL on one EC2 instance, EBS for DB files and private versioned S3 for optional photos. HTTP-only public administration is unsafe; later phases must provide HTTPS or an appropriately restricted SSH tunnel. See [architecture](docs/architecture.md), [security](docs/security-design.md), [scope](docs/project-scope.md), [requirements](docs/requirements.md), [traceability](docs/requirements-traceability.md), [database design](docs/database-design.md), [contracts](docs/integration-contracts.md), [handoff](docs/handoffs/member-1-phase-02.md), [Phase 01 report](docs/reports/member-1/PHASE_01_REPORT.md), [Phase 02 report](docs/reports/member-1/PHASE_02_REPORT.md), and [Phase 03 report](docs/reports/member-1/PHASE_03_REPORT.md).
+The proposed architecture uses FastAPI/Jinja2 and PostgreSQL on one EC2 instance, EBS for DB files and private versioned S3 for optional photos. HTTP-only public administration is unsafe; later phases must provide HTTPS or an appropriately restricted SSH tunnel. See [architecture](docs/architecture.md), [security](docs/security-design.md), [scope](docs/project-scope.md), [requirements](docs/requirements.md), [traceability](docs/requirements-traceability.md), [database design](docs/database-design.md), [contracts](docs/integration-contracts.md), [Phase 04 handoff](docs/handoffs/member-1-phase-04.md) and [Phase 04 report](docs/reports/member-1/PHASE_04_REPORT.md).
 
-## Local database development — Windows PowerShell
+## Disposable Docker test database
+
+Python 3.12 and Docker Desktop with Linux containers are required. The example below mirrors the tested isolated setup: a unique labelled PostgreSQL 18.6 container, loopback-only random port and generated disposable credentials. Its database lives on tmpfs and is erased when the container stops. Never run destructive tests against an existing or shared database.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+$taskName = 'campus-phase04-' + [guid]::NewGuid().ToString('N')
+$taskSecret = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+$taskEnv = Join-Path (Resolve-Path .venv).Path ($taskName + '.env')
+[IO.File]::WriteAllLines($taskEnv, @('POSTGRES_USER=campus_phase04', 'POSTGRES_DB=campus_phase02_test', "POSTGRES_PASSWORD=$taskSecret"))
+$taskListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$taskListener.Start(); $taskPort = $taskListener.LocalEndpoint.Port; $taskListener.Stop()
+docker pull postgres:18.6
+$taskId = docker run -d --name $taskName --label 'org.campus.phase=04-test' --env-file $taskEnv --publish "127.0.0.1:${taskPort}:5432" --tmpfs '/var/lib/postgresql:rw' postgres:18.6
+if ($LASTEXITCODE -ne 0) { throw 'Container startup failed' }
+# Wait for readiness before migrating.
+$taskReady = $false
+for ($i = 0; $i -lt 60; $i++) {
+    docker exec $taskName pg_isready -q -U campus_phase04 -d campus_phase02_test
+    if ($LASTEXITCODE -eq 0) { $taskReady = $true; break }
+    Start-Sleep -Milliseconds 500
+}
+if (-not $taskReady) { throw 'Disposable database did not become ready' }
+$taskClusterId = docker exec $taskName psql -U campus_phase04 -d campus_phase02_test -Atc 'SELECT system_identifier FROM pg_control_system()'
+$env:TEST_DATABASE_URL = "postgresql+psycopg://campus_phase04:${taskSecret}@127.0.0.1:$taskPort/campus_phase02_test"
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+$env:ALLOW_TEST_DATABASE_DESTRUCTION = '1'
+$env:TEST_DATABASE_CLUSTER_ID = $taskClusterId
+$env:LOCAL_STORAGE_DIR = Join-Path (Get-Location) '.local-data/photos'
+$env:STORAGE_MODE = 'local'
+$env:PUBLIC_ORIGIN = 'http://127.0.0.1:8000'
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic check
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+The integration fixture requires opt-in, a literal loopback host/port, exact disposable database name, pinned hostaddr and matching cluster ID. These guards do not prove ownership: use only your fresh container. Alembic itself is not guarded. Without a test URL, integration tests are skipped. After stopping the app, use Docker Desktop to verify the unique name, ID and `org.campus.phase=04-test` label, then stop and remove only that container. Remove only the ignored environment file you created and clear credentials from your shell. Do not prune Docker globally. The native fallback below was tested in Phase 03, not Phase 04; never reuse the earlier stopped clusters listed in those reports.
+
+## Native database fallback — Windows PowerShell
 
 Prerequisites: Python 3.12 and PostgreSQL server binaries (tested with PostgreSQL 18.6 on Windows); choose a dedicated throwaway cluster, never a shared database. The following mirrors the isolated local approach used in Phase 02; replace the PostgreSQL binary path if needed. Commands use a temporary random password and a randomly assigned loopback port. Do not print or commit the URL or credential. The cluster is separate from any existing service.
 
@@ -60,7 +99,9 @@ $env:ADMIN_PASSWORD = Read-Host -Prompt 'Disposable local admin secret (16+ char
 .\.venv\Scripts\python.exe -m app.admin_server
 ```
 
-The public app exposes `GET /health`, `GET /reports`, `GET /reports/{id}` and `POST /reports`. Its `/docs` and `/openapi.json` contain no administrative route. The admin listener exposes only `PATCH /reports/{id}/status`, requires HTTP Basic username `admin` and `ADMIN_PASSWORD`, rejects non-loopback peers and browser `Origin` requests, and ignores forwarded headers. This is a local CLI-oriented interface, not a browser authentication or CSRF solution. A network boundary is still necessary: never publicly bind or proxy this listener; M4 must design and verify a loopback/SSH-tunnel or HTTPS arrangement, including container source-address behavior. No EC2 tunnel or TLS has been deployed. Production `/docs` exposure needs M4's review.
+The public app exposes browser pages at `/`, `/ui/new` and `/ui/reports/{id}` as well as the original JSON API. Its `/docs` and `/openapi.json` contain no administrative route. The separate admin listener exposes `/admin` and the existing `PATCH /reports/{id}/status`, requires HTTP Basic username `admin` and `ADMIN_PASSWORD`, rejects non-loopback peers and ignores forwarding headers. Browser forms use signed, expiring CSRF tokens, HttpOnly SameSite=Strict cookies and exact configured host/origin checks; the JSON PATCH continues to reject browser Origin requests. Set `PUBLIC_ORIGIN` and `ADMIN_ORIGIN` to the exact origins used in the browser. Missing Origin requires an exact-origin Referer. Cookies are Secure for configured HTTPS, but local HTTP cookies are not. Per-process token keys are lost at restart; a multiworker production design requires reviewed shared sessions or secrets.
+
+Never publicly bind or proxy the admin listener. M4 must design and verify an SSH-tunnel or HTTPS arrangement, including container source-address behavior: a host-loopback mapping does not necessarily give the container a loopback peer. No EC2 tunnel or TLS has been deployed. Additional identity, abuse controls and security review are necessary for real use. Production `/docs` exposure needs M4's review.
 
 The following example uses synthetic data and JSON. Equivalent public creation/list/detail and the admin listener were tested locally; the precise sample commands below are illustrative. Password and connection variables remain in the relevant shell only.
 
@@ -74,8 +115,10 @@ $taskBasic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:' +
 Invoke-RestMethod "http://127.0.0.1:8001/reports/$($taskReport.id)/status" -Method Patch -ContentType 'application/json' -Headers @{Authorization="Basic $taskBasic"} -Body '{"status":"resolved"}'
 ```
 
-Creation requires only the six documented fields and rejects extras, including `photo_key`; photo upload and real URLs are deferred to Phase 04. Responses include `photo_url: null`, never the stored key. List returns `items`, `total`, `limit`, `offset`; limit defaults to 50 and is 1–100, offset is 0 to 9223372036854775807. Keyword `q` is 1–200 characters and is a literal case-insensitive substring. `/health` runs `SELECT 1` and returns 503 with a safe message when the DB is unavailable. PostgreSQL connection and pool acquisition have 3-second limits and statements have a server-side 3-second timeout; these do not guarantee a hard deadline for every network failure. Test commands above include the old and new tests; no SQLite or AWS is involved.
+JSON creation still accepts only the six documented fields and rejects extras, including `photo_key`. `POST /reports/with-photo` adds multipart creation; local retrieval is `/reports/{id}/photo`. Responses expose a report-based `photo_url` only when a valid local photo is present, never the stored key. PNG/JPEG bytes, extension and MIME must agree. Photos are limited to 5 MiB, 16 million pixels and 6000 pixels per side, decoded and re-encoded to remove metadata. Multipart requests are limited to 5 MiB + 64 KiB, eight text fields and one file; other POST/PATCH requests are limited to 64 KiB. Member 4 should also enforce ingress limits.
+
+`LOCAL_STORAGE_DIR` defaults to ignored `.local-data/photos` and must be writable only by the app account. Set `STORAGE_MODE=local`; S3 and unknown modes fail at startup, without fallback. PostgreSQL and the filesystem do not share a transaction: known rollback triggers best-effort cleanup; ambiguous commit retains the object and logs a sanitized reconciliation warning. Local restart evidence is not EBS/EC2 persistence. `/health` runs `SELECT 1` and returns safe 503 on DB outage. Pool/connect and server statement timeouts are 3 seconds, not universal network deadlines. List pagination remains proposed for team review; count and page are separate statements.
 
 ## Responsibilities and layout
 
-M1 owns architecture, research, local DB and integration contracts; M2 compute/network; M3 IAM/EBS/S3; M4 Docker/deployment; M5 automation/cost; M6 system testing/documentation. All members share integration and demonstration responsibilities; names remain unconfirmed. `app/`, `migrations/`, `tests/`, `docs/` and `evidence/` now contain Phase 03 work. `infra/`, `scripts/`, `docs/adr/` and additional implementation are future work. See [contributions](CONTRIBUTIONS.md) and [AI assistance](AI_ASSISTANCE.md).
+M1 owns architecture, research, local DB and integration contracts; M2 compute/network; M3 IAM/EBS/S3; M4 Docker/deployment; M5 automation/cost; M6 system testing/documentation. All members share integration and demonstration responsibilities; names remain unconfirmed. `app/`, `migrations/`, `tests/`, `docs/` and `evidence/` now contain Phase 04 work. The local CSS and visual shapes are original and use system fonts, with no external assets or CDN. Direct dependencies include FastAPI (MIT), Jinja2 (BSD), Pillow (MIT-CMU per package metadata) and python-multipart (Apache-2.0); consult distributed license files. Direct versions are pinned; transitive dependencies are not locked. See [contributions](CONTRIBUTIONS.md) and [AI assistance](AI_ASSISTANCE.md).

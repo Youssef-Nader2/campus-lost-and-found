@@ -1,40 +1,31 @@
-# Integration contracts — Phase 03
+# Integration contracts — Phase 04
 
-The local JSON API and PostgreSQL repository are implemented; UI, file adapter, AWS and production deployment remain pending. These contracts are proposed for team integration, not instructor-approved. The previous multipart create proposal is deferred to Phase 04; the current JSON create accepts no photo.
+The local JSON API, server-rendered UI, PostgreSQL repository and local photo adapter are implemented. These interfaces are proposed for team integration; AWS, S3, EBS, IAM and production deployment remain pending. The original JSON create remains unchanged. A separate multipart endpoint implements the former optional-photo proposal without breaking the JSON contract.
 
-| Mode / route | Input | Success | Errors / access |
-|---|---|---|---|
-| Public GET /health | none | 200 `{"status":"ready"}` after DB `SELECT 1` | 503 safe error if DB unavailable; does not check S3/EBS |
-| Public GET /reports | `q`, `kind`, `category`, `status`, `limit`, `offset` | 200 `{"items":[],"total":0,"limit":50,"offset":0}` | 422 invalid; list count and page are separate statements |
-| Public GET /reports/{id} | UUID | 200 report | 404 absent, 422 malformed |
-| Public POST /reports | JSON title, description, kind, category, location, event_date; no extra fields | 201 report and relative Location | 422 invalid, 503 DB unavailable; photo upload deferred |
-| Separate local admin PATCH /reports/{id}/status | JSON `{"status":"open"}` or `{"status":"resolved"}` | 200 updated report | 401 bad/missing Basic credentials, 403 non-loopback or Origin, 404 missing, 422 invalid, 503 DB unavailable; not registered on public app |
-
-Report contains UUID, title, description, kind, category, location, ISO event_date, status, timezone-aware created_at and `photo_url: null`. Never expose `photo_key`; do not invent a public URL. Inputs are trimmed, checked against [database design](database-design.md), and unexpected write fields forbidden. Search `q` is 1–200 characters, case-insensitive literal substring on title/description, with SQL wildcard characters escaped; NUL is invalid. Category is 1–80 characters, not blank. Limit 1–100 (default 50), offset 0–9223372036854775807 (default 0); order `created_at DESC, id DESC`. Pagination and the upper bound are proposed for team review. Count/page queries can differ under concurrent updates. Errors use `{"error":{"code":"...","message":"..."}}` and avoid user input, credentials, SQL and exception text. Unexpected errors are safe 500 responses.
-
-The admin app is a distinct explicitly enabled process: `ADMIN_ENABLED=true`, non-placeholder 16+ character `ADMIN_PASSWORD`, HTTP Basic user `admin`. The documented launcher binds `127.0.0.1:8001`, disables proxy headers and rejects non-loopback peers; never place it behind an untrusted proxy or expose it publicly. These app safeguards do not establish a cloud network boundary. M4 must design and test host/container binding and SSH/TLS before any deployment. Browser state changes need a dedicated CSRF design in Phase 04. The public app never registers the admin route even if admin environment variables or forged forwarding headers are supplied.
-
-## Storage adapter
-
-`upload(stream, content_type) -> key`, `temporary_url(key, expiry_seconds) -> URL`, `delete(key) -> result`. Validate actual content, JPEG/PNG only, maximum 5 MiB proposed, handle malformed or oversized streams; generate `reports/<uuid>/photo` server-side. AWS mode uses private S3 and role credentials; local mode uses a confined test-file store or mock. Local success is not AWS evidence. If upload succeeds but DB write fails, delete object and log/reconcile failures; versioning means delete marker, not removal of prior versions. Check authorization before generating URLs and avoid storing or logging URLs.
-
-## Configuration ownership
-
-| Variable | Purpose | Owner / constraint |
+| Mode / route | Input and success | Errors / access |
 |---|---|---|
-| DATABASE_URL | app connection string to Compose `db` | M1/M4; secret-bearing, injected at runtime, never committed |
-| POSTGRES_DB | DB name | M4; non-secret |
-| POSTGRES_USER | DB user | M4; non-secret identifier |
-| POSTGRES_PASSWORD | DB password | M4; secret runtime input |
-| S3_BUCKET | AWS bucket name | M3; required in AWS mode |
-| AWS_REGION | proposed `us-east-1` | M3/M2; confirm permitted region |
-| STORAGE_MODE | `local` or `s3` | M3/M4 |
-| DB_DATA_DIR | host EBS-backed bind-mount path | M3/M4; verify expected mount |
-| ADMIN_PASSWORD | admin authentication secret | M1/M4; runtime only; transport limitation above |
-| ADMIN_ENABLED | explicitly enable separate local admin app | M1/M4; default disabled, `true` required |
+| Public `GET /health` | 200 `{"status":"ready"}` after `SELECT 1` | 503 if DB unavailable; no S3/EBS readiness claim |
+| Public `GET /reports` | `q`, `kind`, `category`, `status`, `limit`, `offset`; 200 `{items,total,limit,offset}` | 422 invalid filters |
+| Public `GET /reports/{id}` | UUID; 200 report with `photo_url` or null | 404 absent, 422 malformed |
+| Public `POST /reports` | JSON six metadata fields; 201 report, Location | 422 invalid/extra fields; no upload in JSON |
+| Public `POST /reports/with-photo` | Multipart six fields plus optional `photo`; 201 report, Location | 400 malformed/too many parts; 413 size; 415 type; 422 metadata/image; 503 unavailable |
+| Public `GET /reports/{id}/photo` | Resolve the report's key and return local PNG/JPEG | 404 missing/unsafe; `nosniff`, `Cache-Control: no-store`; never arbitrary key access |
+| Public `/`, `GET /ui/new`, `POST /ui/reports`, `GET /ui/reports/{id}` | Browse/filter/page, multipart create form with CSRF, detail; successful form POST redirects 303 | Safe validation/error states; no admin controls |
+| Isolated admin `GET /admin`, `POST /admin/reports/{id}/status` | Basic auth and signed CSRF browser form; 303 on success | 401 missing/invalid credentials; 403 wrong peer, host, origin or token; 404 missing |
+| Isolated admin `PATCH /reports/{id}/status` | Existing Basic-auth JSON `open`/`resolved`; 200 | 401/403/404/422/503; browser Origin denied, public app never registers route |
 
-M1 added a placeholder-only `.env.example` and `ADMIN_ENABLED` for the isolated admin process; M4 owns the future Compose mapping and must reconcile it; no actual credentials or real `.env` are committed. M1 owns app foundation and integration contract, M2 compute/network, M3 IAM/storage and adapter, M4 Docker/deployment, M5 automation/cost, M6 system testing/documentation. M1+M3 agree adapter and failure cleanup; M1+M4 agree routes, schema, DB URL and authentication; M2+M4 agree ports/SG; M3+M4 agree mount/data ownership and IAM; M5+M6 agree operations and evidence. All team members confirm the as-built integration.
+Report metadata contains UUID, title, description, kind, category, location, event_date, status and timezone-aware created_at. It contains `photo_url` only when the local adapter finds a photo with a recognized PNG/JPEG header; otherwise null. Internal `photo_key` is never returned. UTF-8 strings are trimmed and checked; six metadata fields are required and extra fields are rejected. Search `q` is a literal case-insensitive 1–200 character substring over title/description, with wildcard escaping. Filter category is at most 80, limit 1–100 (default 50), offset 0–9223372036854775807 (default 0). Ordering is `created_at DESC, id DESC`; count/page statements can diverge during concurrent writes. Team confirmation remains pending. Errors are sanitized `{"error":{"code":"...","message":"..."}}`.
 
-## Phase 02 interface change for team confirmation
+## Local photo adapter and consistency
 
-Repository listing now has proposed bounded pagination: `limit` defaults to 50 (1–100), `offset` defaults to 0 (nonnegative); `total` is the matching count before pagination. The API now validates/maps these inputs; confirm the proposal with M1, M4 and M6. Results order by `created_at DESC, id DESC`; count and page are separate queries and can differ under concurrent writes at READ COMMITTED. Search is case-insensitive literal substring across title and description: `%`, `_` and the SQL escape character are escaped, not wildcards. Repository calls accept a caller-owned SQLAlchemy Session and never commit; use the transaction context in the database layer. DB exceptions must be mapped without leaking SQL or secrets. The separate local admin app implements HTTP Basic; UI and cloud protection remain pending.
+`PhotoStorage` provides `put(bytes)->key`, `read(key)->bytes|None`, `delete(key)` and `exists(key)`. Keys are server-generated `reports/<32 lowercase UUID hex>/photo`; original filenames are not stored. The local implementation restricts keys and paths, rejects links/junctions and uses exclusive temporary files plus atomic hard-link creation. A local storage root must be private to the application account: Windows lacks `O_NOFOLLOW`, so local attackers able to modify the storage tree can race path checks. The app never broadly mounts this root. Future S3 integration must use the private versioned bucket, instance role, correct image Content-Type and short-lived authorized URLs; it must not silently fall back to local storage.
+
+Metadata is validated before any file write. The application bounds actual multipart body bytes to 5 MiB + 64 KiB (not just Content-Length), with one file, eight text fields and 24,576 bytes per text part; nonmultipart POST/PATCH bodies are bounded at 64 KiB. PNG/JPEG content, MIME and extension must match; 5 MiB input and output, maximum 6000 pixels per side and 16 million pixels, no animated images. Pillow verifies, decodes, applies EXIF orientation, copies pixels to a fresh image and re-encodes without EXIF/embedded metadata. Multipart body is buffered within the bound before parsing. Member 4 must add an ingress limit; this does not mitigate all abuse or network buffering.
+
+File and DB commits cannot be atomic. A storage failure creates no report. If DB/session creation or an insert/flush fails before commit, rollback and best-effort deletion target only the newly generated object; cleanup failure logs a sanitized inventory-reconciliation warning without keys or paths. If commit raises, its outcome may be ambiguous: the service attempts a separate DB readback, retains the object even if no row is immediately visible, logs a sanitized reconciliation warning and rethrows the original error. Reconciliation must compare DB keys with private storage inventory; no claim of atomicity or automatic orphan repair is made. Tested failures are injected and are not AWS evidence.
+
+## Runtime configuration and security
+
+`DATABASE_URL`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `S3_BUCKET`, `AWS_REGION`, `STORAGE_MODE`, `DB_DATA_DIR`, `ADMIN_PASSWORD`, `ADMIN_ENABLED` retain their meanings. `LOCAL_STORAGE_DIR` defaults to ignored `.local-data/photos`; `PUBLIC_ORIGIN` defaults to `http://127.0.0.1:8000`; `ADMIN_ORIGIN` defaults to `http://127.0.0.1:8001`. `.env.example` is not automatically loaded. Only `STORAGE_MODE=local` is implemented; S3/unknown modes fail clearly at startup.
+
+Both browser mutation flows use random signed, expiring double-submit tokens in hidden form fields and HttpOnly, SameSite=Strict cookies. Admin signatures bind to the authenticated shared admin secret; every admin page/action requires Basic auth, and the loopback peer guard remains. Configured origin and Host must match exactly; when Origin is absent a same-origin Referer is required. Cookies are Secure for configured HTTPS and not Secure for local HTTP. Tokens are per-process and invalidate on restart; a multiworker deployment needs a reviewed shared-key/session design. No arbitrary forwarding headers are trusted. Public anonymous report creation still needs anti-abuse controls for real use. No real admin credential may traverse public unencrypted HTTP. M4 must validate actual SSH/TLS and container/network boundaries, and M6 must independently test CSRF and access controls.

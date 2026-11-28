@@ -4,3 +4,6 @@ alembic==1.17.2
 fastapi==0.115.12
 pydantic==2.11.7
 uvicorn==0.34.3
+Jinja2==3.1.6
+Pillow==11.3.0
+python-multipart==0.0.20

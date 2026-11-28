@@ -5,6 +5,7 @@
 | M1 (architect/researcher) | To be confirmed | 2026-11-29 | Requested Phase 01 design/foundation with AI assistance. Human review and acceptance are pending. | Phase 01 commits and [report](docs/reports/member-1/PHASE_01_REPORT.md) |
 | M1 (architect/researcher) | To be confirmed | 2026-11-29 | Requested Phase 02 local database implementation and review using AI assistance. Human review remains pending. | Phase 02 commits and [report](docs/reports/member-1/PHASE_02_REPORT.md) |
 | M1 (architect/researcher) | To be confirmed | 2026-11-29 | Requested Phase 03 local backend implementation and review with AI assistance; human review remains pending. | Phase 03 commits and [report](docs/reports/member-1/PHASE_03_REPORT.md) |
+| M1 (architect/researcher) | To be confirmed | 2026-11-29 | Requested Phase 04 frontend and local storage integration with AI assistance; human review remains pending. | Phase 04 commits and [report](docs/reports/member-1/PHASE_04_REPORT.md) |
 | M2–M6 | To be confirmed | — | No contribution recorded here yet. | — |
 
 Update this log with actual individual work, dates and commit/evidence references. Do not infer contributions from role assignment.

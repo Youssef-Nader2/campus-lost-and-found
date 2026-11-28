@@ -33,3 +33,6 @@ dist/
 node_modules/
 *.log
 *.tmp
+
+# Local photo storage and browser evidence
+.local-data/
