@@ -1,0 +1,33 @@
+flowchart LR
+    U["Browser / authorized staff"]
+    IGW["Internet Gateway"]
+    S3["Private versioned S3
+Block Public Access"]
+    IAM["LabInstanceProfile / LabRole
+actual policy to verify"]
+    subgraph REGION["AWS region (proposed)"]
+      EBS["Separate EBS data volume
+consistent snapshot / restore planned"]
+      subgraph VPC["VPC 10.0.0.0/16"]
+        subgraph PUB["Public subnet 10.0.1.0/24
+0.0.0.0/0 via IGW"]
+          subgraph EC2["Linux EC2 + security group
+HTTP 80; SSH 22 authorized CIDR"]
+            subgraph COMPOSE["Compose network"]
+              APP["FastAPI app :8000
+host 80 mapped to 8000"]
+              DB["PostgreSQL :5432
+not published"]
+              APP -->|"internal TCP 5432"| DB
+            end
+          end
+        end
+        PRIV["Private subnet 10.0.2.0/24
+local route only; reserved; no NAT"]
+      end
+      EBS ---|"attached, host bind mount"| EC2
+    end
+    U -->|"HTTP :80; unencrypted demo"| IGW --> EC2
+    APP -->|"HTTPS upload / sign GET"| S3
+    U -->|"HTTPS presigned GET"| S3
+    IAM -. "instance profile attached" .-> EC2

@@ -1,0 +1,8 @@
+# Contribution log
+
+| Member | Name | Date | Actual contribution | Evidence |
+|---|---|---|---|---|
+| M1 (architect/researcher) | To be confirmed | 2026-11-29 | Requested Phase 01 design/foundation with AI assistance. Human review and acceptance are pending. | Phase 01 commits and [report](docs/reports/member-1/PHASE_01_REPORT.md) |
+| M2–M6 | To be confirmed | — | No contribution recorded here yet. | — |
+
+Update this log with actual individual work, dates and commit/evidence references. Do not infer contributions from role assignment.

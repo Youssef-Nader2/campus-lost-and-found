@@ -1,0 +1,22 @@
+# Requirements and test traceability
+
+Assignment R1–R8: pp. 3–5; T1–T8: p. 7. Lead/support assignments are proposed; all entries are **Pending / not run**, not passed. Expected evidence describes future artifacts, not existing proof. M1 supports architecture and integration throughout; final integration owner M6 must confirm the matrix with every lead.
+
+| ID | Lead | Support | Planned implementation / procedure | Expected evidence | Status | Dependencies |
+|---|---|---|---|---|---|---|
+| R1 | M2 | M4, M1, M6 | Linux EC2, bootstrap and reachable app | AMI/type/region/AZ, endpoint and bootstrap evidence | Pending | approval, lab access, app |
+| R2 | M2 | M3, M4, M6 | VPC/subnets/routes/SG, unpublished DB | resource config and allowed/blocked commands | Pending | approval, lab permissions |
+| R3 | M3 | M2, M6 | Lab role and permission matrix | policy analysis, allowed/denied output | Pending | lab permissions |
+| R4 | M3 | M4, M6 | same-AZ EBS bind mount, snapshot/restore | mount, persistence, restore record | Pending | EC2, storage access |
+| R5 | M3 | M1, M4, M6 | private versioned S3, controlled URLs | upload/retrieval, prior version and access evidence | Pending | storage adapter, lab access |
+| R6 | M4 | M1, M3, M6 | Dockerfile and two-service Compose | build, logs, health, recreation, measured comparison | Pending | app, DB and contracts |
+| R7 | M5 | M2, M3, M6 | three CLI operations and safe script | commands across two services and script output | Pending | lab access, resources |
+| R8 | M5 | M2, M3, M4, M6 | monitoring, failure drill, cost and cleanup | health/logs, recovery, estimate, tested cleanup | Pending | deployment, pricing, approval |
+| T1 | M6 | M2, M4 | deployed user workflow | endpoint and created/retrieved record | Pending | R1, R6 |
+| T2 | M6 | M4, M1 | two services cooperate | status/logs/health and DB interaction | Pending | R6, app |
+| T3 | M6 | M3, M4 | recreate container; retrieve data | before/after record or file | Pending | R4, R6 |
+| T4 | M6 | M3 | S3 version and controlled access | prior version and protected access output | Pending | R5 |
+| T5 | M6 | M3 | snapshot and restore or approved substitute | snapshot/restore verification or approved alternative | Pending | R4, permissions |
+| T6 | M6 | M2, M3 | one allowed/two blocked paths and IAM tests | commands, expected/actual outcomes and IAM evidence | Pending | R2, R3 |
+| T7 | M6 | M5 | run CLI and reusable script | three operations, script outputs | Pending | R7 |
+| T8 | M6 | M5, M4 | diagnose and recover stopped/unhealthy container | failure, logs, recovery and retest | Pending | R8, deployment |
