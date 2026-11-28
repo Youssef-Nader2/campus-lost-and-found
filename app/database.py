@@ -11,7 +11,13 @@ from app.config import database_url
 
 
 def create_database_engine(url: str | None = None) -> Engine:
-    return create_engine(database_url(url), pool_pre_ping=True, hide_parameters=True)
+    return create_engine(
+        database_url(url),
+        pool_pre_ping=True,
+        pool_timeout=3,
+        connect_args={"connect_timeout": 3, "options": "-c statement_timeout=3000"},
+        hide_parameters=True,
+    )
 
 
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:

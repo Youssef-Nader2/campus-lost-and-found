@@ -3,7 +3,7 @@ import os
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, delete
+from sqlalchemy import create_engine, delete, text
 
 from app.config import database_url
 from app.database import create_session_factory
@@ -39,6 +39,23 @@ def engine():
     engine = create_engine(
         url, connect_args={"hostaddr": url.host}, hide_parameters=True
     )
+    expected_id = os.getenv("TEST_DATABASE_CLUSTER_ID", "")
+    if not expected_id.isdecimal():
+        engine.dispose()
+        pytest.fail(
+            "TEST_DATABASE_CLUSTER_ID from the newly initialized cluster is required",
+            pytrace=False,
+        )
+    with engine.connect() as connection:
+        actual_id = str(
+            connection.scalar(text("SELECT system_identifier FROM pg_control_system()"))
+        )
+    if actual_id != expected_id:
+        engine.dispose()
+        pytest.fail(
+            "Test cluster identifier mismatch; destructive operations refused",
+            pytrace=False,
+        )
     cfg = Config("alembic.ini")
     with engine.begin() as connection:
         cfg.attributes["connection"] = connection

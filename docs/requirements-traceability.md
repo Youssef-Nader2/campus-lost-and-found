@@ -1,6 +1,6 @@
 # Requirements and test traceability
 
-Assignment R1–R8: pp. 3–5; T1–T8: p. 7. Lead/support assignments are proposed; all cloud/system entries are **Pending / not run**, not passed. Phase 02 provides local PostgreSQL schema and repository evidence only, partial groundwork for R4/R6 and future T1/T2/T3; it does not satisfy EBS persistence, Compose or cloud tests. Expected evidence describes future artifacts, not existing proof. M1 supports architecture and integration throughout; final integration owner M6 must confirm the matrix with every lead.
+Assignment R1–R8: pp. 3–5; T1–T8: p. 7. Lead/support assignments are proposed; all cloud/system entries are **Pending / not run**, not passed. Phase 03 provides a locally tested API and DB layer, partial groundwork for R4/R6 and future T1/T2/T3/T6; it does not satisfy EBS persistence, Compose or cloud/system tests. Expected evidence describes future artifacts, not existing proof. M1 supports architecture and integration throughout; final integration owner M6 must confirm the matrix with every lead.
 
 | ID | Lead | Support | Planned implementation / procedure | Expected evidence | Status | Dependencies |
 |---|---|---|---|---|---|---|
