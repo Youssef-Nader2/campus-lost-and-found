@@ -1,5 +1,5 @@
 {
-  "collected_utc": "2026-11-29T19:48:18.758164+00:00",
+  "collected_utc": "2026-11-29T19:50:48.565406+00:00",
   "profile": "campus-lab",
   "region": "us-east-1",
   "authenticated_role": "voclabs",
@@ -22,7 +22,9 @@
     "stop_preserve_action_during_preflight": true,
     "stop_event_cloudtrail_success_at": "2026-11-29T19:24:28+00:00",
     "instance_type": "t3.small",
-    "network_interface_count": 1
+    "network_interface_count": 1,
+    "post_push_state_recheck_utc": "2026-11-29T19:50:48.565406+00:00",
+    "stop_issued_during_post_push_recheck": false
   },
   "read_only_configuration_checks": {
     "approved_ssh_source_current": true,

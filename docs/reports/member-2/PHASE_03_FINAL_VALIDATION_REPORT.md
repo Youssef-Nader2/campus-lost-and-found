@@ -28,7 +28,7 @@ All AWS calls used profile `campus-lab`, region `us-east-1`, `--no-cli-pager`, a
 - The latest EC2 console-output read succeeded and contained a cloud-init completion marker, but no trusted guest SSH fingerprint block or guest public-key block. A completion marker does not prove user-data success or Docker readiness. No raw output was saved.
 - The EC2 Serial Console account setting is enabled. No serial-console session or temporary serial key submission was attempted. The AWS Console system-log screen was not opened.
 
-CloudTrail showed a successful exact-instance `StartInstances` at **2026-11-29 21:13:52 Africa/Cairo** and a successful `StopInstances` at **21:24:28**. Earlier successful lifecycle intervals were also reconciled against the private journal. Conservative billed runtime from the paired journal intervals is 1,318.29 seconds, including one-minute allowances. A final independent describe at **2026-11-29 19:48:18 UTC** verified `stopped` and confirmed the expected `t3.small` type. The stop preserved the instance, root volume, and security group.
+CloudTrail showed a successful exact-instance `StartInstances` at **2026-11-29 21:13:52 Africa/Cairo** and a successful `StopInstances` at **21:24:28**. Earlier successful lifecycle intervals were also reconciled against the private journal. Conservative billed runtime from the paired journal intervals is 1,318.29 seconds, including one-minute allowances. A final independent describe at **2026-11-29 19:50:48 UTC** verified `stopped` and confirmed the expected `t3.small` type. The stop preserved the instance, root volume, and security group.
 
 ## Cost projection
 
