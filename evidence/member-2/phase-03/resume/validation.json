@@ -1,0 +1,231 @@
+{
+  "phase": "03",
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "resource": "existing-instance-only",
+  "preflight": "PASS",
+  "serial_account_setting": "PASS",
+  "serial_endpoint_identity": "NOT_REACHED",
+  "guest_host_key": "NOT_REACHED",
+  "strict_ssh": "NOT_ATTEMPTED",
+  "bootstrap": "NOT_ATTEMPTED",
+  "stop_verified": true,
+  "aws_operations": [
+    {
+      "operation": "sts get-caller-identity",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-key-pairs",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-security-groups",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 get-serial-console-access-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-volumes",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 start-instances",
+      "result": "DryRunOperation"
+    },
+    {
+      "operation": "ec2 start-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 stop-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "result": "PASS"
+    }
+  ],
+  "elapsed_seconds": 249.2,
+  "cumulative_known_cost_projection_usd": "0.8229099607770277769144444445",
+  "phase_deadline_seconds": 900,
+  "conservative_session_minutes_at_start": 45,
+  "start_existing": "PASS",
+  "error": "Instance status did not reach ok during the bounded 180-second health-check window.",
+  "phase_result": "BLOCKED",
+  "final_state": "stopped",
+  "instance_checks": "BLOCKED",
+  "instance_status_observed_during_window": "initializing",
+  "system_status_observed_during_window": "ok",
+  "health_check_window_seconds": 180,
+  "serial_console_session": "NOT_ATTEMPTED",
+  "serial_key_submission": "NOT_ATTEMPTED",
+  "phase04": "NOT_STARTED_MANDATORY_PHASE03_GATE_FAILED",
+  "final_independent_describe_at_utc": "2026-11-29T22:42:08.888326+00:00",
+  "root_volume_preserved": true,
+  "projection_basis": "journaled historical runtime; two 15-minute future windows plus one-minute billing allowance per future start; current root-volume age plus 30 days retention; USD 0.15 unknown-charge buffer",
+  "preflight_checks": {
+    "passed": 15,
+    "total": 16,
+    "denied_read": "service-quotas get-service-quota: AccessDeniedException"
+  },
+  "commands_invoked": [
+    "aws sts get-caller-identity",
+    "aws ec2 describe-instances",
+    "aws ec2 describe-vpcs",
+    "aws ec2 describe-vpc-attribute",
+    "aws ec2 describe-subnets",
+    "aws ec2 describe-internet-gateways",
+    "aws ec2 describe-route-tables",
+    "aws ec2 describe-security-groups",
+    "aws ec2 describe-key-pairs",
+    "aws ec2 describe-instance-type-offerings",
+    "aws ec2 describe-images",
+    "aws ec2 get-serial-console-access-status",
+    "aws ec2 describe-instance-status",
+    "aws ec2 describe-volumes",
+    "aws ec2 start-instances --dry-run",
+    "aws ec2 start-instances",
+    "aws ec2 stop-instances"
+  ],
+  "never_invoked": [
+    "aws ec2-instance-connect send-serial-console-ssh-public-key",
+    "ssh-keyscan",
+    "strict SSH",
+    "Phase 04 port probes"
+  ]
+}
