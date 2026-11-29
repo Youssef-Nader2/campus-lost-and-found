@@ -1,0 +1,8 @@
+# Phase 02 handoff
+
+- **Phase 03 / M1 and M4:** create the engine explicitly from `DATABASE_URL`, create a session factory, use one `transaction(factory)` per unit of work, and dispose the engine on shutdown. Map validation/DB errors without exposing SQL or secrets; generate readiness from an actual lightweight DB query (200/503). Implement route authorization and a secure administrative path before use. Confirm bounded pagination, search, status transitions, API response shape and concurrent listing semantics with M6. No endpoints exist yet.
+- **M3:** `photo_key` is nullable, unique for non-null values, nonblank and rejects HTTP(S) URLs. Coordinate the object key, upload/cleanup transaction boundary and S3 adapter. `DB_DATA_DIR` remains a future EBS-backed host mount, not a Python DB filename. No S3 or EBS verification occurred.
+- **M4:** requirements pin SQLAlchemy, psycopg 3 and Alembic; run `python -m alembic upgrade head` against the intended DB before service startup, never unconditionally downgrade. In future Compose use `db` as internal host, do not publish 5432, align PostgreSQL image data path and verify the expected EBS mount before startup. Containerization and image compatibility have not been validated.
+- **M6:** local PostgreSQL tests and migration cycle are evidence for DB behavior only; T1–T8 at system/cloud level remain pending. Review independent test isolation, database contracts, security and as-built environment.
+
+The user confirmed that the blueprint was renamed to `CSE363_Campus_Lost_and_Found.pdf`; Phase 01's record remains historical, and there was no byte-level comparison. Mermaid was not rendered in this phase. Instructor approval is not implied.

@@ -1,2 +1,136 @@
-# campus-lost-and-found
-CSE363 Cloud Computing project: AWS-based campus lost and found system
+# Campus Lost & Found
+
+A proposed CSE363 campus lost-property system for students and authorized staff. **Phase 04 implements a server-rendered local app, PostgreSQL metadata and local photo storage; Phase 05 adds research and a local image comparison.** Production Compose, AWS deployment, instructor approval and cloud/system tests remain pending. Use synthetic data only.
+
+The proposed architecture uses FastAPI/Jinja2 and PostgreSQL on one EC2 instance, EBS for DB files and private versioned S3 for optional photos. HTTP-only public administration is unsafe; later phases must provide HTTPS or an appropriately restricted SSH tunnel. See [architecture](docs/architecture.md), [security](docs/security-design.md), [scope](docs/project-scope.md), [requirements](docs/requirements.md), [traceability](docs/requirements-traceability.md), [database design](docs/database-design.md), [contracts](docs/integration-contracts.md), [Phase 04 handoff](docs/handoffs/member-1-phase-04.md) and [Phase 04 report](docs/reports/member-1/PHASE_04_REPORT.md).
+
+## Disposable Docker test database
+
+Python 3.12 and Docker Desktop with Linux containers are required. The example below mirrors the tested isolated setup: a unique labelled PostgreSQL 18.6 container, loopback-only random port and generated disposable credentials. Its database lives on tmpfs and is erased when the container stops. Never run destructive tests against an existing or shared database.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+$taskName = 'campus-phase04-' + [guid]::NewGuid().ToString('N')
+$taskSecret = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+$taskEnv = Join-Path (Resolve-Path .venv).Path ($taskName + '.env')
+[IO.File]::WriteAllLines($taskEnv, @('POSTGRES_USER=campus_phase04', 'POSTGRES_DB=campus_phase02_test', "POSTGRES_PASSWORD=$taskSecret"))
+$taskListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$taskListener.Start(); $taskPort = $taskListener.LocalEndpoint.Port; $taskListener.Stop()
+docker pull postgres:18.6
+$taskId = docker run -d --name $taskName --label 'org.campus.phase=04-test' --env-file $taskEnv --publish "127.0.0.1:${taskPort}:5432" --tmpfs '/var/lib/postgresql:rw' postgres:18.6
+if ($LASTEXITCODE -ne 0) { throw 'Container startup failed' }
+# Wait for readiness before migrating.
+$taskReady = $false
+for ($i = 0; $i -lt 60; $i++) {
+    docker exec $taskName pg_isready -q -U campus_phase04 -d campus_phase02_test
+    if ($LASTEXITCODE -eq 0) { $taskReady = $true; break }
+    Start-Sleep -Milliseconds 500
+}
+if (-not $taskReady) { throw 'Disposable database did not become ready' }
+$taskClusterId = docker exec $taskName psql -U campus_phase04 -d campus_phase02_test -Atc 'SELECT system_identifier FROM pg_control_system()'
+$env:TEST_DATABASE_URL = "postgresql+psycopg://campus_phase04:${taskSecret}@127.0.0.1:$taskPort/campus_phase02_test"
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+$env:ALLOW_TEST_DATABASE_DESTRUCTION = '1'
+$env:TEST_DATABASE_CLUSTER_ID = $taskClusterId
+$env:LOCAL_STORAGE_DIR = Join-Path (Get-Location) '.local-data/photos'
+$env:STORAGE_MODE = 'local'
+$env:PUBLIC_ORIGIN = 'http://127.0.0.1:8000'
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic check
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+The integration fixture requires opt-in, a literal loopback host/port, exact disposable database name, pinned hostaddr and matching cluster ID. These guards do not prove ownership: use only your fresh container. Alembic itself is not guarded. Without a test URL, integration tests are skipped. After stopping the app, use Docker Desktop to verify the unique name, ID and `org.campus.phase=04-test` label, then stop and remove only that container. Remove only the ignored environment file you created and clear credentials from your shell. Do not prune Docker globally. The native fallback below was tested in Phase 03, not Phase 04; never reuse the earlier stopped clusters listed in those reports.
+
+## Native database fallback — Windows PowerShell
+
+Prerequisites: Python 3.12 and PostgreSQL server binaries (tested with PostgreSQL 18.6 on Windows); choose a dedicated throwaway cluster, never a shared database. The following mirrors the isolated local approach used in Phase 02; replace the PostgreSQL binary path if needed. Commands use a temporary random password and a randomly assigned loopback port. Do not print or commit the URL or credential. The cluster is separate from any existing service.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+$taskBin = 'C:\Program Files\PostgreSQL\18\bin'
+$taskRoot = Join-Path $env:TEMP ('campus-phase02-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $taskRoot | Out-Null
+$taskSecret = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+[IO.File]::WriteAllText((Join-Path $taskRoot 'pw.txt'), $taskSecret)
+$taskListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$taskListener.Start(); $taskPort = $taskListener.LocalEndpoint.Port; $taskListener.Stop()
+& "$taskBin\initdb.exe" -D (Join-Path $taskRoot 'data') -U campus_phase02 -A scram-sha-256 --pwfile (Join-Path $taskRoot 'pw.txt') --encoding=UTF8 --no-instructions
+if ($LASTEXITCODE -ne 0) { throw "initdb failed; do not use an existing cluster" }
+& "$taskBin\pg_ctl.exe" -D (Join-Path $taskRoot 'data') -l (Join-Path $taskRoot 'postgres.log') -o "-h 127.0.0.1 -p $taskPort" -w start
+if ($LASTEXITCODE -ne 0) { throw "cluster startup failed" }
+$env:PGPASSWORD = $taskSecret
+& "$taskBin\createdb.exe" -h 127.0.0.1 -p $taskPort -U campus_phase02 campus_phase02_test
+if ($LASTEXITCODE -ne 0) { Remove-Item Env:PGPASSWORD; throw "database creation failed" }
+Remove-Item Env:PGPASSWORD
+$env:TEST_DATABASE_URL = "postgresql+psycopg://campus_phase02:${taskSecret}@127.0.0.1:$taskPort/campus_phase02_test"
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+$env:ALLOW_TEST_DATABASE_DESTRUCTION = '1'
+$taskInfo = & "$taskBin\pg_controldata.exe" (Join-Path $taskRoot 'data')
+$env:TEST_DATABASE_CLUSTER_ID = (($taskInfo | Select-String '^Database system identifier:').ToString() -split ':', 2)[1].Trim()
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic check
+.\.venv\Scripts\python.exe -m pytest -q tests/unit
+.\.venv\Scripts\python.exe -m pytest -q tests/integration
+```
+
+Integration tests delete data and exercise downgrade/upgrade. They reject absent explicit opt-in, non-loopback addresses, query parameters, database names other than `campus_phase02_test`, and a missing or mismatched `TEST_DATABASE_CLUSTER_ID` taken from the newly initialized cluster. They pin libpq hostaddr to loopback. These checks alone do not prove ownership of an existing database; obtain the identifier only from the fresh cluster you created. Use only a newly created dedicated cluster as above. Without `TEST_DATABASE_URL`, integration tests are skipped and do not count as PostgreSQL evidence. The migration CLI itself is not protected by the test guard: verify `DATABASE_URL` before any migration; **downgrade destroys report data**. In the same PowerShell session, stop only this cluster when finished, then inspect `$taskRoot` and remove only that generated temporary directory using your normal filesystem tools:
+
+```powershell
+& "$taskBin\pg_ctl.exe" -D (Join-Path $taskRoot 'data') -m fast -w stop
+Remove-Item Env:DATABASE_URL, Env:TEST_DATABASE_URL, Env:ALLOW_TEST_DATABASE_DESTRUCTION, Env:TEST_DATABASE_CLUSTER_ID
+Remove-Variable taskSecret
+```
+
+`.env.example` lists placeholder configuration names; it is not automatically loaded. `DB_DATA_DIR` is a future host EBS mount path, not a Python DB path. Direct dependencies are pinned, while transitive dependencies are not locked. The actual tested versions and checks are in the [phase evidence](evidence/member-1/phase-02/validation.md). Python code must supply `DATABASE_URL` explicitly at runtime and must not log it.
+
+## Local API and administrative listener
+
+With the disposable DB running and `DATABASE_URL` set as above, use separate terminals/processes. The first command is the public API; the second uses a separate app fixed to `127.0.0.1:8001` with proxy headers disabled. Enter a disposable secret of at least 16 characters when prompted; common placeholder words are rejected. Do not type it into a command, URL, logs, screenshot or source file. Never send real administrative credentials over public HTTP.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+# In a separate shell with the same DATABASE_URL:
+$env:ADMIN_ENABLED = 'true'
+$env:ADMIN_PASSWORD = Read-Host -Prompt 'Disposable local admin secret (16+ characters)' -MaskInput
+.\.venv\Scripts\python.exe -m app.admin_server
+```
+
+The public app exposes browser pages at `/`, `/ui/new` and `/ui/reports/{id}` as well as the original JSON API. Its `/docs` and `/openapi.json` contain no administrative route. The separate admin listener exposes `/admin` and the existing `PATCH /reports/{id}/status`, requires HTTP Basic username `admin` and `ADMIN_PASSWORD`, rejects non-loopback peers and ignores forwarding headers. Browser forms use signed, expiring CSRF tokens, HttpOnly SameSite=Strict cookies and exact configured host/origin checks; the JSON PATCH continues to reject browser Origin requests. Set `PUBLIC_ORIGIN` and `ADMIN_ORIGIN` to the exact origins used in the browser. Missing Origin requires an exact-origin Referer. Cookies are Secure for configured HTTPS, but local HTTP cookies are not. Per-process token keys are lost at restart; a multiworker production design requires reviewed shared sessions or secrets.
+
+Never publicly bind or proxy the admin listener. M4 must design and verify an SSH-tunnel or HTTPS arrangement, including container source-address behavior: a host-loopback mapping does not necessarily give the container a loopback peer. No EC2 tunnel or TLS has been deployed. Additional identity, abuse controls and security review are necessary for real use. Production `/docs` exposure needs M4's review.
+
+The following example uses synthetic data and JSON. Equivalent public creation/list/detail and the admin listener were tested locally; the precise sample commands below are illustrative. Password and connection variables remain in the relevant shell only.
+
+```powershell
+$taskBody = @{title='Notebook'; description='Synthetic item'; kind='lost'; category='stationery'; location='Library'; event_date='2026-11-01'} | ConvertTo-Json
+$taskReport = Invoke-RestMethod http://127.0.0.1:8000/reports -Method Post -ContentType 'application/json' -Body $taskBody
+Invoke-RestMethod 'http://127.0.0.1:8000/reports?q=notebook&kind=lost&limit=10&offset=0'
+Invoke-RestMethod "http://127.0.0.1:8000/reports/$($taskReport.id)"
+# Run in the shell holding ADMIN_PASSWORD; never print the Authorization header.
+$taskBasic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:' + $env:ADMIN_PASSWORD))
+Invoke-RestMethod "http://127.0.0.1:8001/reports/$($taskReport.id)/status" -Method Patch -ContentType 'application/json' -Headers @{Authorization="Basic $taskBasic"} -Body '{"status":"resolved"}'
+```
+
+JSON creation still accepts only the six documented fields and rejects extras, including `photo_key`. `POST /reports/with-photo` adds multipart creation; local retrieval is `/reports/{id}/photo`. Responses expose a report-based `photo_url` only when a valid local photo is present, never the stored key. PNG/JPEG bytes, extension and MIME must agree. Photos are limited to 5 MiB, 16 million pixels and 6000 pixels per side, decoded and re-encoded to remove metadata. Multipart requests are limited to 5 MiB + 64 KiB, eight text fields and one file; other POST/PATCH requests are limited to 64 KiB. Member 4 should also enforce ingress limits.
+
+`LOCAL_STORAGE_DIR` defaults to ignored `.local-data/photos` and must be writable only by the app account. Set `STORAGE_MODE=local`; S3 and unknown modes fail at startup, without fallback. PostgreSQL and the filesystem do not share a transaction: known rollback triggers best-effort cleanup; ambiguous commit retains the object and logs a sanitized reconciliation warning. Local restart evidence is not EBS/EC2 persistence. `/health` runs `SELECT 1` and returns safe 503 on DB outage. Pool/connect and server statement timeouts are 3 seconds, not universal network deadlines. List pagination remains proposed for team review; count and page are separate statements.
+
+## Responsibilities and layout
+
+M1 owns architecture, research, local DB and integration contracts; M2 compute/network; M3 IAM/EBS/S3; M4 Docker/deployment; M5 automation/cost; M6 system testing/documentation. All members share integration and demonstration responsibilities; names remain unconfirmed. `app/`, `migrations/`, `tests/`, `docs/` and `evidence/` now contain Phase 04 work. The local CSS and visual shapes are original and use system fonts, with no external assets or CDN. Direct dependencies include FastAPI (MIT), Jinja2 (BSD), Pillow (MIT-CMU per package metadata) and python-multipart (Apache-2.0); consult distributed license files. Direct versions are pinned; transitive dependencies are not locked. See [contributions](CONTRIBUTIONS.md) and the [AI assistance declaration](AI_ASSISTANCE.md).
+
+## Phase 05 research
+
+See the [research synthesis](docs/research-summary.md), [four ADRs](docs/adr/), [cost assumptions](docs/research-cost-assumptions.md), [benchmark and replay instructions](benchmarks/phase05/README.md), and [team handoff](docs/handoffs/member-1-phase-05.md). From the repository root, run `powershell -File benchmarks/phase05/reproduce.ps1` with Docker, Git and network access. These are benchmark images only; production Docker and cloud tests remain pending. The application uses original local CSS, not Bootstrap.
+
+## Phase 06 local verification
+
+See the [local validation](evidence/member-1/phase-06/validation.md), [security findings](evidence/member-1/phase-06/security-findings.md), [Docker MCP browser evidence](evidence/member-1/phase-06/browser/README.md), and [team handoff](docs/handoffs/member-1-phase-06.md). Dependency updates were tested locally, but the benchmark slim image has critical and high system-package scan findings requiring M4 review before production use. The separate admin listener remains loopback-only; AWS, TLS, S3 and EBS remain unverified.
+
+## Phase 07 proposal and integration
+
+Review the [proposal](docs/proposal.md) ([PDF](docs/proposal.pdf)), [Member 1 consolidated report](docs/MEMBER_1_FINAL_REPORT.md), [remediation status](docs/security-remediation-status.md), [current validation](evidence/member-1/phase-07/validation.md) and handoffs for [M2](docs/handoffs/member-2.md), [M3](docs/handoffs/member-3.md), [M4](docs/handoffs/member-4.md), [M5](docs/handoffs/member-5.md) and [M6](docs/handoffs/member-6.md). The local research candidate still has 19 high scanner findings; no production release, cloud deployment or instructor approval is claimed. Names, full costs and cloud testing remain pending.

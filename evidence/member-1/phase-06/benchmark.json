@@ -1,0 +1,69 @@
+{
+  "revision": "a0e0a766a9b6038298fac39cbd2a1e32daae6e08",
+  "tag": "campus-phase06-df9e63b72ea4",
+  "archive_sha256": "43b6932a7e90f21668332feb97120b0a3dfc47c9d3618ef66aefa2deb8976b77",
+  "requirements_sha256": "0085d51371bec4a814173c067e7008e0e36f85ce21cff2daa8f5ca4f68ccd0c5",
+  "dockerfile_sha256": "df0ac139e5db160060488866c94d43e458843a48d33ec347b6c624f6fd83d74e",
+  "builds": {
+    "standard": {
+      "exit": 0,
+      "digest": "91487c05f87617b9d1165274c07a9b0040dfef21a855b5b418a0ebc6aa26c5de",
+      "id": "sha256:65bda8e10139d5147a1aeb6cd3cb2c7177b34a741ff6ec6ece886e0f8562652d",
+      "size": 1595731222,
+      "smokes": [
+        {
+          "command": "python --version",
+          "exit": 0,
+          "stdout": "Python 3.12.10"
+        },
+        {
+          "command": "python -m pip check",
+          "exit": 0,
+          "stdout": "No broken requirements found."
+        },
+        {
+          "command": "python -c import fastapi,starlette,sqlalchemy,psycopg,jinja2,PIL,multipart,app.main; print(\"runtime imports OK\")",
+          "exit": 0,
+          "stdout": "runtime imports OK"
+        }
+      ],
+      "live": {
+        "migration_exit": 0,
+        "health": 200,
+        "create": 201,
+        "read": 200,
+        "title_matches": true
+      }
+    },
+    "slim": {
+      "exit": 0,
+      "digest": "fd95fa221297a88e1cf49c55ec1828edd7c5a428187e67b5d1805692d11588db",
+      "id": "sha256:33a3bba369ca652429a8c990328da7caf5e2de854ee90d7c356a9a8c0aba68a9",
+      "size": 311843626,
+      "smokes": [
+        {
+          "command": "python --version",
+          "exit": 0,
+          "stdout": "Python 3.12.10"
+        },
+        {
+          "command": "python -m pip check",
+          "exit": 0,
+          "stdout": "No broken requirements found."
+        },
+        {
+          "command": "python -c import fastapi,starlette,sqlalchemy,psycopg,jinja2,PIL,multipart,app.main; print(\"runtime imports OK\")",
+          "exit": 0,
+          "stdout": "runtime imports OK"
+        }
+      ],
+      "live": {
+        "migration_exit": 0,
+        "health": 200,
+        "create": 201,
+        "read": 200,
+        "title_matches": true
+      }
+    }
+  }
+}

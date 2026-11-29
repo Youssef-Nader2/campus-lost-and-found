@@ -1,0 +1,12 @@
+# Phase 01 validation evidence — 2026-11-29
+
+Sanitized local documentation checks; no application or AWS tests were run.
+
+- `git fetch origin`: exit 0; fetched successfully; initial branch at `707203a`, working tree clean. Remote was `origin` and branch was `member-1/architecture-research`.
+- Python link/ID/config/XML/secret-filename check: exit 0 after fixing the checker; output: `Markdown files checked: 12; links: PASS (future phase report link deferred)`, `R1-R8 and T1-T8 matrix rows: PASS`, `Architecture SVG XML: PASS`, `Configuration names exactly once in table: PASS`, `Secret filename check: PASS`, `Problems: none`. This is a structural check, not semantic proof or a comprehensive secret scan. The first two runs exited 1 because the checker incorrectly expected backticks then overescaped a regular expression; no configuration defect was identified. The checker was fixed to count table rows and rerun.
+- `git check-ignore .env secret.pem .venv/test.py local.db`: exit 0; all four listed paths ignored. `.env.example` is intentionally allowed.
+- `sharp` rendered SVG to 1500 x 950 PNG, exit 0; visual inspection found the diagram readable and revealed a region/AZ nesting issue, corrected before final render. A label/line collision in the final preview was subsequently moved. SVG XML parsing succeeded. The browser/role/S3 boundaries and routes are conceptual, not as-built.
+- `npx --no-install mmdc --version`: exit 1, `npm error could not determine executable to run`; Mermaid CLI unavailable. Mermaid syntax was reviewed as text but not parsed or rendered. `python -c "import cairosvg"` also exited 1 (module unavailable); SVG rendering used bundled Node `sharp` instead.
+- Source PDF text extracted with bundled Python `pypdf`, all pages: assignment 9 pages, alternate-named blueprint 15 pages. Rendered and visually inspected both page 3 architecture diagrams with `pdftoppm`; other pages were read through extracted text, not exhaustively visually inspected. Exact requested blueprint filename was not found in the project course directory or `D:\0 Youssef 0` tree; title/content of `CSE363_Campus_Lost_and_Found.pdf` identify it as a proposed campus blueprint, but identity with the specifically named file is unverified.
+
+Later report and staged-diff checks are recorded in the phase report. Runtime, security, AWS, benchmark, recovery, and instructor-approval evidence remain pending.

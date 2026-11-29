@@ -1,0 +1,35 @@
+{
+  "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json",
+  "accessed": "2026-11-29",
+  "publication": "2026-11-27T22:33:27Z",
+  "version": "20261127223327",
+  "rates": [
+    {
+      "sku": "ZWQ6Q48CRJXX4FXE",
+      "usage_type": "Requests-Tier2",
+      "region": "us-east-1",
+      "unit": "Requests",
+      "price_usd_per_unit": "0.0000004000",
+      "range_start": "0",
+      "range_end": "Inf"
+    },
+    {
+      "sku": "E9YHNFENF4XQBZR6",
+      "usage_type": "Requests-Tier1",
+      "region": "us-east-1",
+      "unit": "Requests",
+      "price_usd_per_unit": "0.0000050000",
+      "range_start": "0",
+      "range_end": "Inf"
+    },
+    {
+      "sku": "WP9ANXZGBYYSGJEA",
+      "usage_type": "TimedStorage-ByteHrs",
+      "region": "us-east-1",
+      "unit": "GB-Mo",
+      "price_usd_per_unit": "0.0230000000",
+      "range_start": "0",
+      "range_end": "51200"
+    }
+  ]
+}

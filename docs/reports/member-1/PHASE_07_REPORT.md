@@ -1,0 +1,57 @@
+# Member 1 Phase 07: proposal, handoffs and final audit
+
+**Date:** 2026-11-29. **Repository:** `campus-lost-and-found`. **Branch:** `member-1/architecture-research`. **Status:** Member 1's independent local deliverables are complete for integration review, with explicit security and external conditions. This is not approval for a production release, AWS deployment, milestone submission or completion of the team project. No AWS resources, production Docker/Compose, S3 adapter, PR or merge to main were created.
+
+## Preflight and source of truth
+
+Fetched remote `aec99361482d4c56977dd600504a251a5cb30487`, the committed Phase 06 report head; the Phase 06 implementation and earlier checkpoint `759e4f085708af20454bb9311afee928fa596581` were ancestors. Local and remote matched at start. Preserved existing untracked `MCP_VERIFICATION_REPORT.md` and `evidence/mcp-test/`, and preserved the remote deletion of `AI_ASSISTANCE.md`. Read all six phase reports, requirements, ADRs, architecture/contracts/security, code and tests, the nine-page authoritative assignment and the student-confirmed 15-page proposed blueprint. The assignment takes precedence; cloud/resource/topic approval is pending.
+
+Docker client/server 29.9.3, context `desktop-linux`; Python 3.12.10 host; no existing database was used for destructive tests. An initial new DB was accidentally labelled `06-test`, so the ownership assertion stopped the baseline before tests. The exact newly created container/volume were verified and removed, then a new `07-test`-labelled PostgreSQL 18.6 container and owned volume were created with generated credentials, random loopback port and the dedicated DB name. TCP readiness, SQL access and actual cluster ID were verified. Existing opt-in, loopback/port, no-query, pinned hostaddr and cluster-identifier guards were preserved.
+
+## Local validation and fixes
+
+| Check | Actual result |
+|---|---|
+| Baseline `python -m pytest -q` | Exit 0: **137 passed, 1 skipped, 1 warning**, 4.75 s. |
+| Final `python -m pytest -q` | Exit 0: **137 passed, 1 skipped, 0 warnings**, 4.58 s. The Linux-only FIFO test passed separately in Linux. |
+| Candidate Linux regression | Four filesystem/image-boundary tests passed, exit 0; one pytest-cache warning arose because the test bind mount was read-only. |
+| Alembic upgrade/current/check | All exit 0; `20261129_01 (head)` and no model drift. |
+| Ruff lint/format, compileall, pip check | All exit 0; 39 files formatted; no broken requirements. |
+| Dependency audit | `pip-audit 2.10.1`, actual frozen final and candidate runtime environments: zero known advisories, exit 0. Transitive packages are not fully hash locked; this is not a complete security guarantee. |
+| Local recovery | App restart retained a synthetic report/photo; real DB stop gave safe 503, restart returned 200, and DB container recreation with its own volume retained cluster ID and data. [Timestamped evidence](../../../evidence/member-1/phase-07/recovery.json); not EBS/EC2/S3 evidence. |
+
+Added an original local SVG favicon and an integration assertion; the final browser verified HTTP 200 and no favicon 404. Trialled `httpx2==2.16.2` in an isolated development environment: full suite passed without warnings and its pip-audit found no known advisories, so the development dependency was pinned and the full suite rerun. This resolves the prior TestClient warning without suppressing it or changing runtime requirements. [Validation checklist and logs](../../../evidence/member-1/phase-07/validation.md).
+
+## Docker MCP browser and architecture
+
+Native Codex Playwright MCP tools were not exposed. A direct stdio client used `docker mcp gateway run --profile campus --long-lived` and the configured Playwright server. Actual tools: `browser_resize`, `browser_navigate`, `browser_snapshot`, `browser_fill_form`, `browser_evaluate`, `browser_click`, `browser_take_screenshot`, and `browser_console_messages`. Public app bound loopback; gateway used `http://host.docker.internal:51022/`. Admin was tested separately on loopback, never exposed through the gateway.
+
+Actual browser flows covered home, lost and found forms, generated PNG upload and display, detail, search and combined filters, empty/invalid cases, escaping, 13 synthetic rows and real Next/Previous pagination, public admin rejection and 1440/390 px layouts. Console contained only expected negative 422/404 requests. Loopback admin checks covered unauthenticated rejection, authenticated access, bad CSRF/origin with unchanged data, valid update and resolved DB state. [Gateway provenance, log and five screenshots](../../../evidence/member-1/phase-07/browser/README.md). A reused helper initially overwrote six Phase 06 browser artifacts; new artifacts were copied to Phase 07 and historical files restored byte-for-byte from the committed baseline before staging.
+
+The proposed [SVG architecture](../../architecture.svg) and Mermaid source were aligned to show separately protected admin access and checked against contracts. Mermaid CLI was unavailable. Direct SVG navigation through MCP timed out twice; an HTML wrapper rendered the same SVG, its labels/XML were checked and the [rendering](../../../evidence/member-1/phase-07/architecture.png) was visually inspected. Diagram remains proposed; S3/IAM are outside subnets, DB port is unpublished and no NAT/second EC2 is required.
+
+## Image security and reproducibility
+
+Phase 06 slim scan reported 9 critical/65 high. A separate hardening candidate, based on official `python:3.12-slim-bookworm` resolved to Python 3.12.16 and digest `sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64`, was built from allowlisted committed revision `0f9bc6318785b3723850fc0115f7a95212e7e54c`. [Build data](../../../evidence/member-1/phase-07/candidate-build.json): exit 0, `311,269,126` bytes (296.849 MiB), image `sha256:d639208267edfd2c3a38298eba14761166f656e5201e2f5012cb3f275d631f4e`. Imports, pip check, migration, health 200, synthetic create 201/read 200 and photo create 201/read 200 passed. This clean export and startup are an equivalent isolated source replay, not a literal clean Windows checkout or production Compose.
+
+Docker Scout 1.28.0 returned exit 0 but reported **0 critical and 19 high** in seven Debian packages. One PAM advisory lists a fixed version; the others report no fix in that scan. No finding was independently established as a false positive. The changed candidate and earlier image are not matched controlled scans; no security superiority or fair timing claim follows from size. M4 must assess advisories, patch/rebuild/re-scan, and obtain an explicit responsible-team/instructor risk decision for unresolved critical/high issues before release. [Advisory IDs, versions, owners and conditions](../../security-remediation-status.md); [actual scanner output](../../../evidence/member-1/phase-07/candidate-image-scan.txt). The Phase 05 (80.7299%) and Phase 06 (80.4576%) historical size comparisons remain separate.
+
+The earlier PowerShell `-File` replay was blocked by host execution policy and remains unverified; policy was not changed. The cross-platform [Python replay](../../../benchmarks/phase07/README.md) was actually run, captures native build exit status without piping, and retains only allowlisted source context. The proposed 1–2 page [proposal PDF](../../proposal.pdf) and [Markdown](../../proposal.md) were created; both PDF pages were rendered and visually inspected. Poppler emitted Symbol/ArialUnicode display-font diagnostics, but the rendered pages were legible. The staged PDF was verified byte-identical to the inspected file.
+
+## Proposal, costs, handoffs and requirements
+
+The proposal marks topic, deployment and instructor approval pending and leaves all six names/IDs unconfirmed. Based on official prices checked 2026-11-29, `us-east-1` Linux `t3.small` plus one public IPv4 gives **partial** subtotals of $0.777 for 30 compute hours and $18.648 for 720 hours. Storage retained 30 days, snapshots, S3 versions/requests, transfer and tax remain unpriced; these are not complete totals, invoices or assumed lab credit. [Cost assumptions](../../research-cost-assumptions.md); M5 must verify rates and actual lab usage.
+
+Handoffs: [M2 compute/network](../../handoffs/member-2.md), [M3 IAM/storage](../../handoffs/member-3.md), [M4 Docker/deployment](../../handoffs/member-4.md), [M5 automation/cost](../../handoffs/member-5.md), [M6 independent tests/documentation](../../handoffs/member-6.md). Recommended sequence is review M1 foundation, synchronize M2/M3 interfaces and M4 deployment, then M5 operations and M6 independent verification. App/contract baseline is `0f9bc6318785b3723850fc0115f7a95212e7e54c`; the final verified branch head is supplied at delivery.
+
+All R1–R8 and T1–T8 cloud/system acceptance remains pending. Local image measurements, browser activity and Docker persistence are partial inputs, not deployed proof; [traceability](../../requirements-traceability.md) and the [consolidated Member 1 report](../../MEMBER_1_FINAL_REPORT.md) map owners, evidence and remaining acceptance. Four historical Phase 01–04 links to the deliberately deleted `AI_ASSISTANCE.md` remain broken by design; current links were reviewed. `detect-secrets 1.5.0` returned 15 candidates corresponding to prior example/test/documentation references and benchmark hashes; limited scans do not prove the absence of secrets.
+
+## Files, cleanup, attribution and delivery
+
+Changes include `.gitattributes` (treat proposal PDF as binary), `AGENTS.md`, `requirements-dev.txt`, favicon/template and its integration assertion, `benchmarks/phase07/` research Dockerfile/replay/README, `docs/proposal.md` and `docs/proposal.pdf`, cost/architecture/ADR/security/traceability/README/contribution updates, `docs/security-remediation-status.md`, `docs/MEMBER_1_FINAL_REPORT.md`, five member handoffs, `evidence/member-1/phase-07/` logs, scans, diagram, browser evidence and recovery data, and this report. No unrelated untracked evidence was added.
+
+Phase-owned DB containers/volumes, temporary app/MCP containers and generated credential files were removed after ownership checks. The pinned research image `campus-phase07-a13a4f8b6dbf:candidate`, official base, ignored source archive/context, local audit/compat environments, preview images and `.venv/phase07-browser-photos` remain for review/manual cleanup; do not traverse OneDrive reparse points. Prior policy-blocked scratch directories and the unrelated stopped Docker lab container were untouched. No global prune was run.
+
+At the user's request, OpenAI Codex performed the documented Member 1 research, code/tests, proposal and handoffs. The student/team must review and accept responsibility for final submitted material; other members' contributions and instructor approval are not invented. This declaration and `CONTRIBUTIONS.md` replace recreating the remotely deleted AI-assistance file; M6 must include an appropriate final team declaration.
+
+Implementation commits: `0f9bc6318785b3723850fc0115f7a95212e7e54c` and `d5879c724053225f214c873932912176c925471d`. Push to `origin/member-1/architecture-research` succeeded; before this report, independent remote verification returned `d5879c724053225f214c873932912176c925471d`. This report cannot truthfully contain its own future commit hash; the final report commit and verified remote head are provided in the delivery response.

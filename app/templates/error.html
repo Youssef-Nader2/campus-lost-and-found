@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block title %}{{ heading }} · Campus Lost &amp; Found{% endblock %}{% block content %}<section class="shell narrow content-section"><div class="empty-state"><span aria-hidden="true">◇</span><h1>{{ heading }}</h1><p>{{ message }}</p><a class="button" href="{% if is_admin %}/admin{% else %}/{% endif %}">Go back</a></div></section>{% endblock %}

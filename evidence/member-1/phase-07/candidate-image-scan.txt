@@ -1,0 +1,155 @@
+    i New version 1.30.0 available (installed version is 1.28.0) at https://github.com/docker/scout-cli
+    ...Storing image for indexing
+    v Image stored for indexing
+    ...Indexing
+    v Indexed 205 packages
+    x Detected 7 vulnerable packages with a total of 19 vulnerabilities
+
+
+## Overview
+
+                   │                 Analyzed Image
+───────────────────┼─────────────────────────────────────────────────
+ Target            │  local://campus-phase07-a13a4f8b6dbf:candidate
+   digest          │  d639208267ed
+   platform        │ linux/amd64
+   vulnerabilities │    0C    19H     0M     0L
+   size            │ 75 MB
+   packages        │ 205
+
+
+## Packages and Vulnerabilities
+
+   0C     6H     0M     0L  krb5 1.20.1-2+deb12u5
+pkg:deb/debian/krb5@1.20.1-2%2Bdeb12u5?os_distro=bookworm&os_name=debian&os_version=12
+
+    x HIGH CVE-2026-119079
+      https://scout.docker.com/v/CVE-2026-119079?s=debian&n=krb5&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-112323
+      https://scout.docker.com/v/CVE-2026-112323?s=debian&n=krb5&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-112322
+      https://scout.docker.com/v/CVE-2026-112322?s=debian&n=krb5&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-112321
+      https://scout.docker.com/v/CVE-2026-112321?s=debian&n=krb5&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-112320
+      https://scout.docker.com/v/CVE-2026-112320?s=debian&n=krb5&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-112314
+      https://scout.docker.com/v/CVE-2026-112314?s=debian&n=krb5&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+
+   0C     3H     0M     0L  sqlite3 3.40.1-2+deb12u2
+pkg:deb/debian/sqlite3@3.40.1-2%2Bdeb12u2?os_distro=bookworm&os_name=debian&os_version=12
+
+    x HIGH CVE-2026-119379
+      https://scout.docker.com/v/CVE-2026-119379?s=debian&n=sqlite3&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-119374
+      https://scout.docker.com/v/CVE-2026-119374?s=debian&n=sqlite3&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-119373
+      https://scout.docker.com/v/CVE-2026-119373?s=debian&n=sqlite3&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+
+   0C     3H     0M     0L  openssl 3.0.22-1~deb12u2
+pkg:deb/debian/openssl@3.0.22-1~deb12u2?os_distro=bookworm&os_name=debian&os_version=12
+
+    x HIGH CVE-2026-107493
+      https://scout.docker.com/v/CVE-2026-107493?s=debian&n=openssl&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-84786
+      https://scout.docker.com/v/CVE-2026-84786?s=debian&n=openssl&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-107496
+      https://scout.docker.com/v/CVE-2026-107496?s=debian&n=openssl&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+
+   0C     3H     0M     0L  util-linux 2.38.1-5+deb12u3
+pkg:deb/debian/util-linux@2.38.1-5%2Bdeb12u3?os_distro=bookworm&os_name=debian&os_version=12
+
+    x HIGH CVE-2026-53615
+      https://scout.docker.com/v/CVE-2026-53615?s=debian&n=util-linux&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-78410
+
+What's next:
+    View base image update recommendations → docker scout recommendations local://campus-phase07-a13a4f8b6dbf:candidate
+
+      https://scout.docker.com/v/CVE-2026-78410?s=debian&n=util-linux&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-53613
+      https://scout.docker.com/v/CVE-2026-53613?s=debian&n=util-linux&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+
+   0C     2H     0M     0L  zlib 1:1.2.13.dfsg-1
+pkg:deb/debian/zlib@1%3A1.2.13.dfsg-1?os_distro=bookworm&os_name=debian&os_version=12
+
+    x HIGH CVE-2026-85091
+      https://scout.docker.com/v/CVE-2026-85091?s=debian&n=zlib&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+    x HIGH CVE-2026-76844
+      https://scout.docker.com/v/CVE-2026-76844?s=debian&n=zlib&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+
+   0C     1H     0M     0L  pam 1.5.2-6+deb12u2
+pkg:deb/debian/pam@1.5.2-6%2Bdeb12u2?os_distro=bookworm&os_name=debian&os_version=12
+
+    x HIGH CVE-2025-6020
+      https://scout.docker.com/v/CVE-2025-6020?s=debian&n=pam&ns=debian&t=deb&osn=debian&osv=12&vr=%3C1.5.2-6%2Bdeb12u3
+      Affected range : <1.5.2-6+deb12u3
+      Fixed version  : 1.5.2-6+deb12u3
+
+
+   0C     1H     0M     0L  glibc 2.36-9+deb12u14
+pkg:deb/debian/glibc@2.36-9%2Bdeb12u14?os_distro=bookworm&os_name=debian&os_version=12
+
+    x HIGH CVE-2026-84243
+      https://scout.docker.com/v/CVE-2026-84243?s=debian&n=glibc&ns=debian&t=deb&osn=debian&osv=12&vr=%3E0
+      Affected range : >0
+      Fixed version  : not fixed
+
+
+
+19 vulnerabilities found in 7 packages
+  CRITICAL  0
+  HIGH      19
+  MEDIUM    0
+  LOW       0

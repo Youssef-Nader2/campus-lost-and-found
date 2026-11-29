@@ -1,0 +1,32 @@
+[
+  {
+    "time_utc": "2026-11-29T01:48:29.047046+00:00",
+    "event": "initial",
+    "health": 200,
+    "photo": 200
+  },
+  {
+    "time_utc": "2026-11-29T01:48:30.720828+00:00",
+    "event": "app_process_restarted",
+    "report": 200,
+    "photo": 200
+  },
+  {
+    "time_utc": "2026-11-29T01:48:34.337766+00:00",
+    "event": "database_stopped",
+    "health": 503,
+    "sanitized": true
+  },
+  {
+    "time_utc": "2026-11-29T01:48:34.907784+00:00",
+    "event": "database_restarted",
+    "health": 200
+  },
+  {
+    "time_utc": "2026-11-29T01:48:37.179073+00:00",
+    "event": "database_container_recreated_same_volume",
+    "cluster_identifier_matches": true,
+    "report": 200,
+    "photo": 200
+  }
+]
