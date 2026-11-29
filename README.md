@@ -1,6 +1,6 @@
 # Campus Lost & Found
 
-A proposed CSE363 campus lost-property system for students and authorized staff. **Phase 04 implements a server-rendered local app, PostgreSQL metadata and local photo storage.** Production Compose, AWS deployment, instructor approval and cloud/system tests remain pending. Use synthetic data only.
+A proposed CSE363 campus lost-property system for students and authorized staff. **Phase 04 implements a server-rendered local app, PostgreSQL metadata and local photo storage; Phase 05 adds research and a local image comparison.** Production Compose, AWS deployment, instructor approval and cloud/system tests remain pending. Use synthetic data only.
 
 The proposed architecture uses FastAPI/Jinja2 and PostgreSQL on one EC2 instance, EBS for DB files and private versioned S3 for optional photos. HTTP-only public administration is unsafe; later phases must provide HTTPS or an appropriately restricted SSH tunnel. See [architecture](docs/architecture.md), [security](docs/security-design.md), [scope](docs/project-scope.md), [requirements](docs/requirements.md), [traceability](docs/requirements-traceability.md), [database design](docs/database-design.md), [contracts](docs/integration-contracts.md), [Phase 04 handoff](docs/handoffs/member-1-phase-04.md) and [Phase 04 report](docs/reports/member-1/PHASE_04_REPORT.md).
 
@@ -122,3 +122,7 @@ JSON creation still accepts only the six documented fields and rejects extras, i
 ## Responsibilities and layout
 
 M1 owns architecture, research, local DB and integration contracts; M2 compute/network; M3 IAM/EBS/S3; M4 Docker/deployment; M5 automation/cost; M6 system testing/documentation. All members share integration and demonstration responsibilities; names remain unconfirmed. `app/`, `migrations/`, `tests/`, `docs/` and `evidence/` now contain Phase 04 work. The local CSS and visual shapes are original and use system fonts, with no external assets or CDN. Direct dependencies include FastAPI (MIT), Jinja2 (BSD), Pillow (MIT-CMU per package metadata) and python-multipart (Apache-2.0); consult distributed license files. Direct versions are pinned; transitive dependencies are not locked. See [contributions](CONTRIBUTIONS.md) and [AI assistance](AI_ASSISTANCE.md).
+
+## Phase 05 research
+
+See the [research synthesis](docs/research-summary.md), [four ADRs](docs/adr/), [cost assumptions](docs/research-cost-assumptions.md), [benchmark and replay instructions](benchmarks/phase05/README.md), and [team handoff](docs/handoffs/member-1-phase-05.md). From the repository root, run `powershell -File benchmarks/phase05/reproduce.ps1` with Docker, Git and network access. These are benchmark images only; production Docker and cloud tests remain pending. The application uses original local CSS, not Bootstrap.

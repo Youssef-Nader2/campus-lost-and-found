@@ -1,6 +1,6 @@
 # Requirements and test traceability
 
-Assignment R1–R8: pp. 3–5; T1–T8: p. 7. Lead/support assignments are proposed; all cloud/system entries are **Pending / not run**, not passed. Phase 04 provides locally tested UI, API, DB and photo workflows, partial groundwork for R4/R5/R6 and future T1/T2/T3/T6; it does not satisfy EBS persistence, S3, Compose or cloud/system tests. Expected evidence describes future artifacts, not existing proof. M1 supports architecture and integration throughout; final integration owner M6 must confirm the matrix with every lead.
+Assignment R1–R8: pp. 3–5; T1–T8: p. 7. Lead/support assignments are proposed; all cloud/system entries are **Pending / not run**, not passed. Phase 04 provides locally tested UI, API, DB and photo workflows, partial groundwork for R4/R5/R6 and future T1/T2/T3/T6; it does not satisfy EBS persistence, S3, Compose or cloud/system tests. Phase 05 adds [local image comparison and research](research-summary.md), partial input to R6 only; production improvements and all cloud/system evidence remain pending. Expected cloud evidence describes future artifacts, not existing proof. M1 supports architecture and integration throughout; final integration owner M6 must confirm the matrix with every lead.
 
 | ID | Lead | Support | Planned implementation / procedure | Expected evidence | Status | Dependencies |
 |---|---|---|---|---|---|---|
@@ -9,7 +9,7 @@ Assignment R1–R8: pp. 3–5; T1–T8: p. 7. Lead/support assignments are propo
 | R3 | M3 | M2, M6 | Lab role and permission matrix | policy analysis, allowed/denied output | Pending | lab permissions |
 | R4 | M3 | M4, M6 | same-AZ EBS bind mount, snapshot/restore | mount, persistence, restore record | Pending | EC2, storage access |
 | R5 | M3 | M1, M4, M6 | private versioned S3, controlled URLs | upload/retrieval, prior version and access evidence | Pending | storage adapter, lab access |
-| R6 | M4 | M1, M3, M6 | Dockerfile and two-service Compose | build, logs, health, recreation, measured comparison | Pending | app, DB and contracts |
+| R6 | M4 | M1, M3, M6 | Dockerfile and two-service Compose | production build, logs, health, recreation, two improvements | Pending; [one local size comparison](../evidence/member-1/phase-05/validation.md) | app, DB and contracts |
 | R7 | M5 | M2, M3, M6 | three CLI operations and safe script | commands across two services and script output | Pending | lab access, resources |
 | R8 | M5 | M2, M3, M4, M6 | monitoring, failure drill, cost and cleanup | health/logs, recovery, estimate, tested cleanup | Pending | deployment, pricing, approval |
 | T1 | M6 | M2, M4 | deployed user workflow | endpoint and created/retrieved record | Pending | R1, R6 |

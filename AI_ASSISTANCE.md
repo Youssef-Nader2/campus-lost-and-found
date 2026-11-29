@@ -7,3 +7,5 @@ On 2026-11-29, Codex also implemented the Phase 02 PostgreSQL model, migration, 
 On 2026-11-29, Codex implemented the Phase 03 local API, isolated admin app, tests and documentation at the user’s request and ran the documented local checks. Human/team review and independent verification remain necessary; no AWS work or instructor approval is claimed.
 
 On 2026-11-29, Codex implemented Phase 04 local frontend, photo storage, form security, tests and documentation at the user’s request and ran the documented local checks. Human/team review and independent verification remain necessary; no AWS work or instructor approval is claimed.
+
+On 2026-11-29, Codex researched sources, drafted Phase 05 ADRs and cost assumptions, built and measured local benchmark images, ran the documented tests and prepared evidence at the user’s request. The student/team must review the work and sources independently. No AWS deployment, team participation or instructor approval is claimed.
