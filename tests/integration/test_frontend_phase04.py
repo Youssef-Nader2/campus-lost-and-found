@@ -78,6 +78,11 @@ def photo_files():
 def test_browse_empty_and_invalid_detail(public_ui):
     response = public_ui.get("/")
     assert response.status_code == 200 and "No reports found" in response.text
+    assert 'href="/static/favicon.svg"' in response.text
+    icon = public_ui.get("/static/favicon.svg")
+    assert icon.status_code == 200 and icon.headers["content-type"].startswith(
+        "image/svg+xml"
+    )
     assert public_ui.get(f"/ui/reports/{uuid.uuid4()}").status_code == 404
     assert public_ui.get("/static/app.css").status_code == 200
 
