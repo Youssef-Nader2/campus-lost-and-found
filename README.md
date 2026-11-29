@@ -130,3 +130,7 @@ See the [research synthesis](docs/research-summary.md), [four ADRs](docs/adr/), 
 ## Phase 06 local verification
 
 See the [local validation](evidence/member-1/phase-06/validation.md), [security findings](evidence/member-1/phase-06/security-findings.md), [Docker MCP browser evidence](evidence/member-1/phase-06/browser/README.md), and [team handoff](docs/handoffs/member-1-phase-06.md). Dependency updates were tested locally, but the benchmark slim image has critical and high system-package scan findings requiring M4 review before production use. The separate admin listener remains loopback-only; AWS, TLS, S3 and EBS remain unverified.
+
+## Phase 07 proposal and integration
+
+Review the [proposal](docs/proposal.md) ([PDF](docs/proposal.pdf)), [Member 1 consolidated report](docs/MEMBER_1_FINAL_REPORT.md), [remediation status](docs/security-remediation-status.md), [current validation](evidence/member-1/phase-07/validation.md) and handoffs for [M2](docs/handoffs/member-2.md), [M3](docs/handoffs/member-3.md), [M4](docs/handoffs/member-4.md), [M5](docs/handoffs/member-5.md) and [M6](docs/handoffs/member-6.md). The local research candidate still has 19 high scanner findings; no production release, cloud deployment or instructor approval is claimed. Names, full costs and cloud testing remain pending.

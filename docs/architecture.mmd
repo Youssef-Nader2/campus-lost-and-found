@@ -20,6 +20,7 @@ host 80 mapped to 8000"]
 not published"]
               APP -->|"internal TCP 5432"| DB
             end
+            ADM["Separate admin app: loopback only<br/>SSH tunnel / TLS design pending"]
           end
         end
         PRIV["Private subnet 10.0.2.0/24
@@ -28,6 +29,7 @@ local route only; reserved; no NAT"]
       EBS ---|"attached, host bind mount"| EC2
     end
     U -->|"HTTP :80; unencrypted demo"| IGW --> EC2
+    U -. "authorized SSH tunnel / secure admin path pending" .-> ADM
     APP -->|"HTTPS upload / sign GET"| S3
     U -->|"HTTPS presigned GET"| S3
     IAM -. "instance profile attached" .-> EC2

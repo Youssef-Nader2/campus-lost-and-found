@@ -19,3 +19,7 @@ Uploads use bounded request bytes, one file/eight text fields, verified PNG/JPEG
 ## Phase 06 local review
 
 Linux local photo reads use nonblocking open where available before rejecting non-regular files; the FIFO regression passed on Linux. This does not prevent all path races by a local writer, so the storage root remains private to the application account. The refreshed Python dependency audit found no known advisories in the tested environment, but Docker Scout still reported critical/high OS-package findings in the pinned benchmark image. Review [security findings](../evidence/member-1/phase-06/security-findings.md) and replace or patch and re-scan the production base before use. Public abuse controls, institutional identity, transport and cloud security remain open.
+
+## Phase 07 follow-up
+
+The local Python audit reports no known advisories, but the pinned Python 3.12.16 Bookworm research candidate still has 19 high Docker Scout findings. The [remediation matrix](security-remediation-status.md) records advisory IDs, owners and production release conditions. The separately secured remote admin path, identity, abuse controls, S3/EBS and cloud boundaries remain unverified.

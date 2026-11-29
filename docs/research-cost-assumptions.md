@@ -1,14 +1,18 @@
 # Preliminary cost assumptions
 
-**Estimated inputs, not an invoice:** proposed AWS `us-east-1`, USD, 2026-11-29, no deployed resources. M5 must validate actual permitted instance types, regional rates, usage, taxes and lab credit with the instructor. Rates may change. Assume a `t3.small` Linux on-demand EC2 instance (eligibility unverified), 8 GiB gp3 root and a separate 10 GiB gp3 data volume, provisioned for a full 30-day month, 2 GiB-month of incremental snapshots, 1 GB-month S3 standard storage including all versions, 1,000 PUT and 5,000 GET requests, and 1 GB internet egress. These are illustrative assumptions, not observed usage. Snapshot billed storage and S3 versions depend on actual data and retention. No NAT gateway is included; charges apply if one is added. EBS volumes and snapshots continue billing when an instance is stopped until deleted; address usage depends on allocation and state.
+**Planning estimate, not an invoice or lab credit.** Proposed `us-east-1`, USD; sources checked 2026-11-29. Instance availability, rates, tax, actual utilization and lab restrictions need M5/instructor confirmation. Assume Linux on-demand `t3.small`, one in-use public IPv4 address for the same hours as EC2, no NAT gateway, 8 GiB gp3 root plus 10 GiB gp3 data retained for the entire 30-day month, 2 GiB-month of incremental snapshot storage, 1 GB-month of S3 Standard objects **including retained versions**, 1,000 PUT and 5,000 GET, and 1 GB outbound internet transfer. No extra gp3 IOPS/throughput, additional snapshots or other services are assumed. These are synthetic usage assumptions, not measurements.
 
-| Usage | Classroom: 30 hours | Continuous: 720 hours |
+| Component | Rate / 30 hours EC2 | Rate / 720 hours EC2 |
 |---|---:|---:|
-| EC2 | 30 × unknown regional hourly rate | 720 × unknown regional hourly rate |
-| Public IPv4 assumed in use for same hours | 30 × $0.005 = $0.15 | 720 × $0.005 = $3.60 |
-| EBS capacity | 18 GiB-month × unknown gp3 rate, plus any extra provisioned IOPS/throughput | Same assumption |
-| Snapshots | 2 GiB-month × unknown snapshot rate | Same assumption |
-| S3 | 1 GB-month × unknown storage rate + 1,000 PUT × unknown PUT rate + 5,000 GET × unknown GET rate | Same assumption |
-| Egress | 1 GB × unknown applicable transfer rate | Same assumption |
+| Linux `t3.small` | 30 × $0.0209/h = $0.627 | 720 × $0.0209/h = $15.048 |
+| Public IPv4 in use | 30 × $0.005/h = $0.150 | 720 × $0.005/h = $3.600 |
+| **Priced subtotal only** | **$0.777** | **$18.648** |
+| Root + data gp3 | 18 GiB-month × regional rate (unverified) | Same 30-day retention |
+| Snapshots | 2 GiB-month × regional snapshot rate (unverified) | Same retention assumption |
+| S3 storage and version growth | 1 GB-month × regional S3 rate (unverified) | Same assumption |
+| S3 requests | 1,000 PUT × regional PUT rate + 5,000 GET × regional GET rate (unverified) | Same assumption |
+| Outbound transfer | 1 GB × applicable regional egress rate (unverified) | Same assumption |
 
-The in-use public IPv4 rate is an example verified on [Amazon VPC Pricing](https://aws.amazon.com/vpc/pricing/), AWS, accessed 2026-11-29. It is not a total: all other rates remain unknown rather than guessed. Check applicable tiers, units, IPv4 release behavior, minimums, data transfer direction and account-specific terms. Pricing model sources: [EC2 On-Demand Instance Pricing](https://aws.amazon.com/ec2/pricing/on-demand/), [Amazon EBS Pricing](https://aws.amazon.com/ebs/pricing/), [Amazon S3 Pricing](https://aws.amazon.com/s3/pricing/) and [AWS Fargate Pricing](https://aws.amazon.com/fargate/pricing/), AWS, all accessed 2026-11-29. No free-tier or free-lab assumption is made. M5 should build a complete calculator estimate and cleanup plan after approval.
+The priced subtotals omit storage, snapshots, S3, transfer and taxes and are **not complete monthly totals or upper bounds**. AWS's [T3 instance page](https://aws.amazon.com/ec2/instance-types/t3/) lists $0.0209/hour for Linux `t3.small` in Northern Virginia, and [VPC pricing](https://aws.amazon.com/vpc/pricing/) lists $0.005/hour for an in-use public IPv4. AWS [EBS pricing](https://aws.amazon.com/ebs/pricing/) illustrates $0.08 per GB-month in a region, but this example alone does not verify the current `us-east-1` rate; $1.44 for 18 GB-month would be illustrative only. Consult [S3 pricing](https://aws.amazon.com/s3/pricing/) for applicable storage, requests and transfer, including retained versions. All sources accessed 2026-11-29.
+
+Stopping EC2 does not delete EBS, snapshots or S3 objects, so those remain billable for their retention period. Public IP charges depend on whether an address remains allocated/in use; the table assumes it is billed only for the stated hours. No free-tier eligibility, zero lab cost, credit amount, or account permission is assumed. Member 5 must use the current regional pricing calculator and verified usage to complete totals and cleanup guidance; no AWS resource was created for this estimate.

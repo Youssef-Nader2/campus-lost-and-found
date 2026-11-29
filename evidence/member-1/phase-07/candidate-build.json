@@ -1,0 +1,23 @@
+{
+  "revision": "0f9bc6318785b3723850fc0115f7a95212e7e54c",
+  "tag": "campus-phase07-a13a4f8b6dbf:candidate",
+  "platform": "linux/amd64",
+  "base_digest": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+  "archive_sha256": "9a54b3e4f376342be34c6b59f726c80fc2d74e94202f9795aec05f437d72240b",
+  "requirements_sha256": "0085d51371bec4a814173c067e7008e0e36f85ce21cff2daa8f5ca4f68ccd0c5",
+  "dockerfile_sha256": "f4ff42a79f50b6fb74b992f1d8c195721f559ce80c0640fbbc0419fe8ae3863e",
+  "build_exit": 0,
+  "image_id": "sha256:d639208267edfd2c3a38298eba14761166f656e5201e2f5012cb3f275d631f4e",
+  "size_bytes": 311269126,
+  "smoke": {
+    "python": "Python 3.12.16",
+    "pip_check": "No broken requirements found.",
+    "imports": "runtime imports OK",
+    "migration_exit": 0,
+    "health": 200,
+    "create": 201,
+    "read": 200,
+    "photo_create": 201,
+    "photo_read": 200
+  }
+}
