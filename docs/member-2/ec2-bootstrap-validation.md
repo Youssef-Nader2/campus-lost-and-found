@@ -1,6 +1,6 @@
 # Phase 03 trusted SSH and bootstrap status
 
-**PARTIAL / BLOCKED:** the existing project instance remains stopped. The private key ACL, unique match to the existing lab key pair, and current approved SSH `/32` were rechecked locally without recording any key material or address. The exact instance, Phase 02 subnet, project security group, ownership tags and encrypted root volume were rechecked through the `campus-lab` profile in `us-east-1`. The saved user data exactly matches the local bootstrap script, but this proves only configuration, not execution.
+**PARTIAL / BLOCKED:** the last successful live read confirmed the project instance stopped. A later post-push read-only recheck returned `ExpiredToken`, so that remains the last verified state; no restart or AWS write occurred after it. The private key ACL, unique match to the existing lab key pair, and current approved SSH `/32` were rechecked locally without recording any key material or address. The exact instance, Phase 02 subnet, project security group, ownership tags and encrypted root volume were rechecked through the `campus-lab` profile in `us-east-1`. The saved user data exactly matches the local bootstrap script, but this proves only configuration, not execution.
 
 ## Console output investigation
 

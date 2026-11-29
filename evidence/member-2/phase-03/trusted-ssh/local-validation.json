@@ -37,5 +37,6 @@
   },
   "no_aws_write_or_restart": true,
   "ssh_authentication_attempted": false,
-  "final_aws_state_check": "PASS (stopped, ownership tags and manifest network matched)"
+  "final_aws_state_check": "PASS (stopped, ownership tags and manifest network matched)",
+  "post_push_state_recheck": "BLOCKED (ExpiredToken); last successful check was stopped at 2026-11-29T15:08:54.376054+00:00"
 }

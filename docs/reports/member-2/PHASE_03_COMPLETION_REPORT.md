@@ -1,7 +1,7 @@
 # Member 2 Phase 03 — Trusted SSH and Bootstrap Completion
 
 **Date:** 2026-11-29
-**Outcome:** **PARTIAL — completion blocked**. The instance remains stopped and its project configuration is verified. Trusted host-key evidence and authenticated bootstrap/runtime validation have not been obtained.
+**Outcome:** **PARTIAL — completion blocked**. The last successful live check found the instance stopped and its project configuration verified. Trusted host-key evidence and authenticated bootstrap/runtime validation have not been obtained.
 
 ## Authorization and budget gate
 
@@ -12,6 +12,8 @@ The account identity call succeeded through profile `campus-lab` in `us-east-1`;
 ## Live state and configuration
 
 At 2026-11-29 15:08:54 UTC, a final independent read confirmed exactly one instance for the expected ID, matching project ownership tags and Phase 02 network, with state **stopped** and no instance profile. The existing root volume is the expected attached, encrypted 8 GiB gp3 volume. The existing security group still has only TCP 22 from the locally approved current `/32`; the address itself is not recorded. The private key ACL and unique match to the existing lab key pair passed local checks.
+
+A later post-push read-only recheck returned `ExpiredToken`; its combined STS/instance-read script did not retain which of those calls failed, and no newer state is claimed. No AWS write or restart occurred after the successful 15:08 UTC check. If a refreshed console check finds this exact instance running, use **EC2 > Instances > select `i-016a84a09432e5e7b` > Instance state > Stop instance**, then verify `Stopped`. Do not terminate it.
 
 The EC2 `userData` value matched the repository's `bootstrap-al2023.sh` bytes. This verifies only the configured payload. A cloud-init `finished` line was present in the console log, but it does not prove the user-data script succeeded or that Docker is installed or running.
 
@@ -49,6 +51,7 @@ The following read-only AWS calls used the explicit profile and region, with `--
 | `aws ssm describe-instance-information --filters Key=InstanceIds,Values=i-016a84a09432e5e7b` | PASS — zero managed-node records. |
 | `aws ec2 get-serial-console-access-status` | PASS — account-level access enabled. |
 | `aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::<redacted-account>:role/voclabs --action-names ec2-instance-connect:SendSerialConsoleSSHPublicKey ssm:StartSession` | PASS — both simulated decisions `allowed`; account ID redacted; this was not a connection attempt. |
+| Post-push read-only STS/instance-state recheck | BLOCKED — `ExpiredToken`; the successful 15:08 UTC state check above is the last verified state. |
 
 All service calls included `--profile campus-lab --region us-east-1`. The help command is local CLI inspection, not an AWS service call. No start, launch, terminate, delete, permission update, or serial-key submission command was issued. An earlier preflight's EC2 vCPU quota read was denied with `AccessDeniedException`; it remains unknown and was not bypassed.
 
