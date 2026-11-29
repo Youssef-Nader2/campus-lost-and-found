@@ -121,7 +121,7 @@ JSON creation still accepts only the six documented fields and rejects extras, i
 
 ## Responsibilities and layout
 
-M1 owns architecture, research, local DB and integration contracts; M2 compute/network; M3 IAM/EBS/S3; M4 Docker/deployment; M5 automation/cost; M6 system testing/documentation. All members share integration and demonstration responsibilities; names remain unconfirmed. `app/`, `migrations/`, `tests/`, `docs/` and `evidence/` now contain Phase 04 work. The local CSS and visual shapes are original and use system fonts, with no external assets or CDN. Direct dependencies include FastAPI (MIT), Jinja2 (BSD), Pillow (MIT-CMU per package metadata) and python-multipart (Apache-2.0); consult distributed license files. Direct versions are pinned; transitive dependencies are not locked. See [contributions](CONTRIBUTIONS.md) and [AI assistance](AI_ASSISTANCE.md).
+M1 owns architecture, research, local DB and integration contracts; M2 compute/network; M3 IAM/EBS/S3; M4 Docker/deployment; M5 automation/cost; M6 system testing/documentation. All members share integration and demonstration responsibilities; names remain unconfirmed. `app/`, `migrations/`, `tests/`, `docs/` and `evidence/` now contain Phase 04 work. The local CSS and visual shapes are original and use system fonts, with no external assets or CDN. Direct dependencies include FastAPI (MIT), Jinja2 (BSD), Pillow (MIT-CMU per package metadata) and python-multipart (Apache-2.0); consult distributed license files. Direct versions are pinned; transitive dependencies are not locked. See [contributions](CONTRIBUTIONS.md); AI assistance for Phase 06 is recorded in its report.
 
 ## Phase 05 research
 
