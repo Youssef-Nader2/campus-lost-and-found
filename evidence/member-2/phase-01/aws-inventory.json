@@ -1,0 +1,193 @@
+{
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "checks": [
+    {
+      "check": "sts_identity",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "role": "voclabs"
+      }
+    },
+    {
+      "check": "availability_zones",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": [
+        {
+          "Zone": "us-east-1a",
+          "State": "available",
+          "OptIn": "opt-in-not-required"
+        },
+        {
+          "Zone": "us-east-1b",
+          "State": "available",
+          "OptIn": "opt-in-not-required"
+        },
+        {
+          "Zone": "us-east-1c",
+          "State": "available",
+          "OptIn": "opt-in-not-required"
+        },
+        {
+          "Zone": "us-east-1d",
+          "State": "available",
+          "OptIn": "opt-in-not-required"
+        },
+        {
+          "Zone": "us-east-1e",
+          "State": "available",
+          "OptIn": "opt-in-not-required"
+        },
+        {
+          "Zone": "us-east-1f",
+          "State": "available",
+          "OptIn": "opt-in-not-required"
+        }
+      ]
+    },
+    {
+      "check": "vpcs",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "count": 1,
+        "default": 1,
+        "non_default": 0,
+        "overlap_with_10_0_0_0_16": 0
+      }
+    },
+    {
+      "check": "subnets",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "count": 6,
+        "overlap_with_10_0_0_0_16": 0,
+        "auto_public_ipv4_enabled": 6
+      }
+    },
+    {
+      "check": "route_tables",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "count": 1,
+        "tables_with_ipv4_default_to_igw": 1
+      }
+    },
+    {
+      "check": "internet_gateways",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "count": 1,
+        "attached": 1
+      }
+    },
+    {
+      "check": "security_groups",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "count": 1,
+        "world_open_ingress_rules_by_port": {
+          "22": 0,
+          "80": 0,
+          "5432": 0,
+          "8001": 0
+        },
+        "note": "Inventory only; groups may not be attached and no external probe was made"
+      }
+    },
+    {
+      "check": "instances",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "count": 0
+      }
+    },
+    {
+      "check": "key_pairs",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "count": 1,
+        "key_types": [
+          "rsa"
+        ]
+      }
+    },
+    {
+      "check": "t3_small_offerings",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "zones": [
+          "us-east-1a",
+          "us-east-1b",
+          "us-east-1c",
+          "us-east-1d",
+          "us-east-1f"
+        ]
+      }
+    },
+    {
+      "check": "instance_types",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": [
+        {
+          "Type": "t3.small",
+          "CPUs": 2,
+          "MemoryMiB": 2048,
+          "Architectures": [
+            "x86_64"
+          ]
+        },
+        {
+          "Type": "t3.medium",
+          "CPUs": 2,
+          "MemoryMiB": 4096,
+          "Architectures": [
+            "x86_64"
+          ]
+        },
+        {
+          "Type": "t3.micro",
+          "CPUs": 2,
+          "MemoryMiB": 1024,
+          "Architectures": [
+            "x86_64"
+          ]
+        }
+      ]
+    },
+    {
+      "check": "latest_amazon_linux_2023",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "Name": "al2023-ami-2023.12.20261127.0-kernel-6.12-x86_64",
+        "ImageId": "ami-0ba6f88277b01a779",
+        "Created": "2026-11-27T05:22:38.000Z",
+        "Architecture": "x86_64",
+        "RootDeviceType": "ebs",
+        "Virtualization": "hvm"
+      }
+    },
+    {
+      "check": "lab_instance_profile",
+      "status": "PASS",
+      "exit_code": 0,
+      "result": {
+        "Profile": "LabInstanceProfile",
+        "Roles": [
+          "LabRole"
+        ]
+      }
+    }
+  ]
+}

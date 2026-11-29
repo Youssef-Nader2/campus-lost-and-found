@@ -1,0 +1,20 @@
+# Proposed resources, cost and cleanup
+
+Nothing here has been provisioned. Before Phase 02, obtain the necessary approvals and confirm the available lab credit, permitted sizes, current regional prices and M5's project-wide budget. The figures are illustrative USD, not a quote or an upper bound; no free-tier or credit deduction is assumed. Source rates should be rechecked when launching.
+
+| Illustrative item and assumption | Rate used | 30 compute/IP hours | 720 compute/IP hours |
+| --- | ---: | ---: | ---: |
+| One Linux `t3.small`, on-demand | $0.0209/hour | $0.627 | $15.048 |
+| One public IPv4, allocated/in use for same hours | $0.005/hour | $0.150 | $3.600 |
+| 8 GiB gp3 root + 10 GiB gp3 data for one month | $0.08/GiB-month | $1.440 | $1.440 |
+| Illustrative 2 GiB-month of snapshots | $0.05/GiB-month | $0.100 | $0.100 |
+| S3 example: 1 GB-month Standard, 1,000 PUT and 5,000 GET | $0.023/GB-month + $0.005 + $0.002 | $0.030 | $0.030 |
+| Known-item illustrative subtotal | excludes unknowns below | **$2.347** | **$20.218** |
+
+Monthly storage persists for the full assumed month in both cases, including while an instance is stopped. Actual gp3 volume minimums, size, provisioned performance, snapshots' incremental size and retention, S3 requests and storage duration can differ. The snapshot and S3 values are illustrative rates to verify for the chosen region and tier. Data transfer is usage- and destination-dependent and is **not estimated**; taxes, excess T3 Unlimited CPU credits, other service charges, and possible pricing changes are excluded. The public IPv4 figure assumes the address is chargeable for the stated hours; an allocated idle address may continue to cost money. Sources: [EC2 T3](https://aws.amazon.com/ec2/instance-types/t3/), [public IPv4](https://aws.amazon.com/vpc/pricing/), [EBS](https://aws.amazon.com/ebs/pricing/), [S3](https://aws.amazon.com/s3/pricing/), and [AWS gp3 example](https://aws.amazon.com/blogs/storage/migrate-your-amazon-ebs-volumes-from-gp2-to-gp3-and-save-up-to-20-on-costs/). The T3 product page displays $0.0209/hour, while another [AWS pricing example](https://aws.amazon.com/disaster-recovery/pricing/) uses $0.0208; the table deliberately uses the product-page figure and is not a confirmed live quote. Reconcile all rates and quantities with M5 and the AWS pricing pages before spending.
+
+Proposed inventory: M2 owns the custom VPC, two subnets, route tables and associations, gateway, security group, one instance and its public IP; M3 owns the agreed EBS data/backup and S3 plan; M4 owns deployment and app persistence integration. The lab owns its default VPC, role and profile. A named owner and non-personal project tags must be confirmed for each future resource. Do not touch pre-existing resources or delete lab-managed IAM/profile resources.
+
+Future phase order: approvals and cost gate; M2 creates the approved network; M3 coordinates same-AZ EBS/profile; M2 provisions the approved instance; M4 deploys; M6 independently verifies paths and endpoints; the team records actual resources and charges. Creation and operation are outside this phase.
+
+For a separately authorized cleanup, first identify only tagged project resources and obtain data-retention instructions. Stop external access and coordinate an application/database shutdown; take or retain backups only as approved and document their continuing cost. Terminate the specifically authorized instance, deal with EBS volumes and snapshots under M3's retention decision, and release any project-owned allocated public IPv4 after disassociation. Remove project-owned security groups, subnet associations and route tables as dependencies allow; detach/delete the project gateway, delete the project subnets and finally the custom VPC. Review S3 objects/buckets and retained snapshots separately with their owner and approval. Never broadly delete, prune, or remove the default VPC, unrelated resources, LabRole or LabInstanceProfile. Verify actual cleanup and remaining charges in a later authorized phase.
