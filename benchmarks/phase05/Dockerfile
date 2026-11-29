@@ -1,4 +1,4 @@
-ARG BASE_IMAGE
+ARG BASE_IMAGE=python@sha256:91487c05f87617b9d1165274c07a9b0040dfef21a855b5b418a0ebc6aa26c5de
 FROM ${BASE_IMAGE}
 WORKDIR /srv/campus
 COPY requirements.txt ./requirements.txt

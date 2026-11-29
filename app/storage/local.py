@@ -85,7 +85,12 @@ class LocalStorage:
     def read(self, key: str) -> bytes | None:
         path = self._path(key)
         try:
-            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            # A FIFO can block open() before fstat() rejects non-regular files.
+            flags = (
+                os.O_RDONLY
+                | getattr(os, "O_NOFOLLOW", 0)
+                | getattr(os, "O_NONBLOCK", 0)
+            )
             fd = os.open(path, flags)
             with os.fdopen(fd, "rb") as source:
                 if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
