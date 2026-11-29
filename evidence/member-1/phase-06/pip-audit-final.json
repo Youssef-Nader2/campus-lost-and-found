@@ -1,0 +1,8 @@
+{
+  "tool": "pip-audit 2.10.1",
+  "service": "PyPI advisory API",
+  "date": "2026-11-29",
+  "dependencies": 35,
+  "reported_advisory_entries": 0,
+  "affected": []
+}

@@ -1,0 +1,31 @@
+{
+  "tool": "pip-audit 2.10.1",
+  "service": "PyPI advisory API",
+  "date": "2026-11-29",
+  "dependencies": 33,
+  "reported_advisory_entries": 14,
+  "affected": [
+    {
+      "name": "starlette",
+      "version": "0.46.2",
+      "reported_entries": 14,
+      "unique_ids": [
+        "PYSEC-2026-161",
+        "PYSEC-2026-1941",
+        "PYSEC-2026-1942",
+        "PYSEC-2026-2280",
+        "PYSEC-2026-2281",
+        "PYSEC-2026-248",
+        "PYSEC-2026-249"
+      ],
+      "fix_versions": [
+        "0.47.2",
+        "0.49.1",
+        "1.0.1",
+        "1.1.0",
+        "1.3.0",
+        "1.3.1"
+      ]
+    }
+  ]
+}

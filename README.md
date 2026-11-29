@@ -126,3 +126,7 @@ M1 owns architecture, research, local DB and integration contracts; M2 compute/n
 ## Phase 05 research
 
 See the [research synthesis](docs/research-summary.md), [four ADRs](docs/adr/), [cost assumptions](docs/research-cost-assumptions.md), [benchmark and replay instructions](benchmarks/phase05/README.md), and [team handoff](docs/handoffs/member-1-phase-05.md). From the repository root, run `powershell -File benchmarks/phase05/reproduce.ps1` with Docker, Git and network access. These are benchmark images only; production Docker and cloud tests remain pending. The application uses original local CSS, not Bootstrap.
+
+## Phase 06 local verification
+
+See the [local validation](evidence/member-1/phase-06/validation.md), [security findings](evidence/member-1/phase-06/security-findings.md), [Docker MCP browser evidence](evidence/member-1/phase-06/browser/README.md), and [team handoff](docs/handoffs/member-1-phase-06.md). Dependency updates were tested locally, but the benchmark slim image has critical and high system-package scan findings requiring M4 review before production use. The separate admin listener remains loopback-only; AWS, TLS, S3 and EBS remain unverified.
