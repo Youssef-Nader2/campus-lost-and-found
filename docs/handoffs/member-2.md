@@ -7,3 +7,5 @@
 - **Acceptance:** M6 independently reproduces allowed/blocked tests; M3 confirms same-AZ EBS and role, M4 confirms deployment and admin boundary. Actual resources and approvals are pending.
 
 Integration baseline for app/contracts: `0f9bc6318785b3723850fc0115f7a95212e7e54c`; Phase 06 report baseline: `aec99361482d4c56977dd600504a251a5cb30487`. Use the final verified Phase 07 branch head from delivery, after team review, as the candidate integration revision.
+
+**Phase 02 update (2026-11-29):** the custom VPC, both subnets, attached IGW and explicit public/private route tables were created and independently described in [`network-as-built.md`](../member-2/network-as-built.md). M3: the actual subnet AZ is `us-east-1a`; the future EBS volume must share the eventual EC2 AZ. M4/M2: both subnets have automatic public IPv4 assignment disabled, so a later authorized EC2 launch must explicitly request public IPv4 if needed. No EC2, ingress, public service, EBS or application was deployed in Phase 02. Approved SSH `/32`, key possession, a future demo release, and T6 independent allowed/blocked path evidence remain pending. Other members' ownership is unchanged.

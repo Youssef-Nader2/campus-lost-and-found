@@ -1,0 +1,20 @@
+flowchart LR
+  Internet["Internet — no service deployed"]
+  IGW["CREATED: attached internet gateway"]
+  Internet --- IGW
+  subgraph VPC["CREATED: campus-lf-vpc 10.0.0.0/16 — us-east-1"]
+    IGW
+    subgraph Public["CREATED: public 10.0.1.0/24 — us-east-1a"]
+      PRT["Public route table: local + 0.0.0.0/0 to IGW"]
+      FutureEC2["FUTURE ONLY: EC2 / application / Docker"]
+    end
+    subgraph Private["CREATED: private 10.0.2.0/24 — us-east-1a"]
+      QRT["Private route table: local only"]
+    end
+    Main["CREATED BY AWS: main route table, default SG and ACL"]
+    FutureEBS["FUTURE ONLY: EBS in EC2 AZ"]
+  end
+  PRT --> IGW
+  FutureEC2 -. "future storage" .-> FutureEBS
+  FutureS3["FUTURE ONLY: S3"]
+  FutureEC2 -. "future integration" .-> FutureS3
