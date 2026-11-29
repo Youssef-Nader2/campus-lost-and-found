@@ -1,0 +1,41 @@
+{
+  "collected_utc": "2026-11-29T15:05:14.465553+00:00",
+  "unit_tests": {
+    "status": "PASS",
+    "count": 47,
+    "command": "python -B -m unittest discover -s infra/member-2 -p test_*.py -q"
+  },
+  "python_ast": {
+    "status": "PASS",
+    "files": 5
+  },
+  "bootstrap_shell_syntax": {
+    "status": "PASS",
+    "command": "bash -n infra/member-2/bootstrap-al2023.sh"
+  },
+  "ruff_focused_F_rules": {
+    "status": "PASS",
+    "rules": "F"
+  },
+  "ruff_default_style": {
+    "status": "BASELINE_NOT_CLEAN",
+    "current_E701_E702": 221,
+    "HEAD_E701_E702": 236,
+    "delta": -15
+  },
+  "git_diff_check": "PASS",
+  "sensitive_value_scan": {
+    "status": "PASS",
+    "added_lines_only": true,
+    "private_key_pem": 0,
+    "AWS_access_key_or_session_token": 0,
+    "account_ids": 0,
+    "raw_account_ARNs": 0,
+    "emails": 0,
+    "credential_assignments": 0,
+    "IPv4_or_fingerprint_values_in_added_docs_or_evidence": 0
+  },
+  "no_aws_write_or_restart": true,
+  "ssh_authentication_attempted": false,
+  "final_aws_state_check": "PASS (stopped, ownership tags and manifest network matched)"
+}

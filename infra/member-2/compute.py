@@ -1,5 +1,6 @@
 """Guarded Phase 03 compute: read-only by default, explicit apply or recovery."""
 import argparse
+import datetime
 from decimal import Decimal, InvalidOperation
 import ipaddress
 import json
@@ -27,6 +28,61 @@ def known_cost_usd(hours, retained_days):
     hours=Decimal(str(hours)); days=Decimal(str(retained_days))
     if hours < 0 or days < 0: raise ValueError('negative duration')
     return hours*(Decimal('0.0209')+Decimal('0.005')) + Decimal(8)*Decimal('0.08')*days/Decimal(30)
+
+def completed_running_seconds(journal):
+    """Estimate all completed instance intervals from the private lifecycle journal."""
+    pending = None
+    total = 0
+    starts = 0
+    for event in journal.get('events', []):
+        step = event.get('step')
+        status = event.get('status')
+        if status == 'PASS' and step in ('run_instances', 'start_existing'):
+            if pending is not None:
+                raise ValueError('overlapping instance intervals')
+            pending = datetime.datetime.fromisoformat(event['time_utc'].replace('Z', '+00:00'))
+            starts += 1
+        elif status == 'PASS' and step == 'stop_instances':
+            if pending is None:
+                raise ValueError('unpaired instance stop interval')
+            stopped = datetime.datetime.fromisoformat(event['time_utc'].replace('Z', '+00:00'))
+            # Add one minute per start for request latency and EC2 billing minimum.
+            total += max(60, (stopped - pending).total_seconds()) + 60
+            pending = None
+    if pending is not None or starts == 0:
+        raise ValueError('historical running intervals are incomplete')
+    return total
+
+def cumulative_known_cost_usd(
+    journal,
+    volume_created,
+    *,
+    now=None,
+    next_running_hours='0.25',
+    future_retained_days='30',
+    unknown_buffer='0.15',
+):
+    """Conservative known-cost estimate including prior intervals and retained root."""
+    if journal.get('state') != 'stopped':
+        raise ValueError('owned instance is not journaled stopped')
+    created = (
+        volume_created
+        if isinstance(volume_created, datetime.datetime)
+        else datetime.datetime.fromisoformat(str(volume_created).replace('Z', '+00:00'))
+    )
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=datetime.timezone.utc)
+    current = now or datetime.datetime.now(datetime.timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=datetime.timezone.utc)
+    age_days = max(
+        Decimal('0'),
+        Decimal(str((current - created).total_seconds())) / Decimal('86400'),
+    )
+    old_hours = Decimal(str(completed_running_seconds(journal))) / Decimal('3600')
+    planned_hours = old_hours + Decimal(str(next_running_hours))
+    planned_days = age_days + Decimal(str(future_retained_days))
+    return known_cost_usd(planned_hours, planned_days) + Decimal(str(unknown_buffer))
 
 def check_inputs(c):
     errors=[]
@@ -78,9 +134,28 @@ def main():
         try:
             credit=Decimal(args.available_credit);minutes=Decimal(args.remaining_minutes)
             if not credit.is_finite() or not minutes.is_finite() or minutes<25:raise ValueError('insufficient or invalid session')
-            # 30 days retained root, 15 minutes compute, and an explicit unknown-charge buffer.
-            estimate=known_cost_usd(Decimal('0.25'),Decimal('30'))+Decimal('0.15')
-            if estimate>min(credit,Decimal('1')):raise ValueError('insufficient cost headroom')
+            # For validation recovery, budget cumulatively from the private journal and
+            # the existing volume creation time; new apply/resume still has no prior EC2 interval.
+            if args.resume_validation:
+                journal_path = Path(args.journal)
+                if not journal_path.is_file() or not key_acl_restrictive(journal_path.parent):
+                    raise ValueError('private journal path ACL is not verified')
+                if not key_acl_restrictive(journal_path):
+                    raise ValueError('private journal ACL is not verified')
+                j=Journal.load(args.journal)
+                if not j.data.get('root_volume_id'):
+                    raise ValueError('retained root-volume cost unknown')
+                vol = aws.call([
+                    'ec2', 'describe-volumes', '--volume-ids', j.data['root_volume_id'],
+                    '--query', 'Volumes[0]',
+                ])
+                if not vol or vol.get('Encrypted') is not True or vol.get('VolumeType')!='gp3' or vol.get('Size')!=8 or not vol.get('CreateTime'):
+                    raise ValueError('retained root-volume metadata unavailable')
+                estimate = cumulative_known_cost_usd(j.data, vol['CreateTime'])
+            else:
+                estimate = known_cost_usd(Decimal('0.25'), Decimal('30')) + Decimal('0.15')
+            if estimate > min(credit, Decimal('1')):
+                raise ValueError('insufficient cumulative cost headroom')
         except (InvalidOperation,ValueError,TypeError):raise Blocked('Current credit/session or conservative cost gate failed')
         key=Path(args.key_file);source=Path(args.source_file)
         if not key.is_file() or not source.is_file():raise Blocked('Approved local key or source file is missing')

@@ -1,0 +1,13 @@
+{
+  "collected_utc": "2026-11-29T15:08:54.376054+00:00",
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "instance_id": "i-016a84a09432e5e7b",
+  "auth_role": "voclabs",
+  "instance_count_for_exact_id": 1,
+  "state": "stopped",
+  "ownership_tags_match": true,
+  "manifest_network_match": true,
+  "profile_attached": false,
+  "result": "PASS"
+}

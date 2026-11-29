@@ -1,5 +1,6 @@
 """Mock-only lifecycle, identity and trust tests. No AWS writes are made."""
 import base64
+import datetime
 import hashlib
 import json
 import pathlib
@@ -7,22 +8,32 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+from decimal import Decimal
 
 from compute_aws import AWS, AWSFailure
-from compute_security import SecurityFailure, host_fingerprint_matches, match_key_pair
-from compute_runtime import Blocked, Journal, apply, exact_ssh_ingress, stop_owned, wait_until, ssh_bootstrap, launch_args, resume_validation, fresh_plan
+from compute_security import SecurityFailure, console_output_text, host_fingerprint_matches, match_key_pair
+from compute_runtime import Blocked, Journal, apply, exact_ssh_ingress, stop_owned, wait_until, ssh_bootstrap, launch_args, resume_validation, fresh_plan, trusted_known_host, validate_running
+from compute import completed_running_seconds, cumulative_known_cost_usd, known_cost_usd
 
 NETWORK={'vpc':'vpc-example','public':'subnet-example'}
 IMAGE={'ImageId':'ami-example','RootDeviceName':'/dev/xvda'}
 CIDR='1.1.1.1/32'  # synthetic, never an actual student address
+
+def ssh_key_blob(algorithm='ssh-ed25519'):
+    name=algorithm.encode('ascii')
+    return len(name).to_bytes(4,'big')+name+b'x'*32
+
+def fingerprint_console(raw):
+    digest=base64.b64encode(hashlib.sha256(raw).digest()).decode().rstrip('=')
+    return 'ec2: -----BEGIN SSH HOST KEY FINGERPRINTS-----\r\r\nec2: 256 SHA256:'+digest+' no comment (ED25519)\r\r\nec2: -----END SSH HOST KEY FINGERPRINTS-----'
 
 def obj_tags(run,name):
     values={'Name':name,'Project':'CampusLostAndFound','ManagedBy':'Member2','Phase':'03','Environment':'learner-lab','RunId':run}
     return [{'Key':k,'Value':v} for k,v in values.items()]
 
 class FakeAWS:
-    def __init__(self,j,ambiguous=False,stop_error=False):
-        self.j=j;self.ambiguous=ambiguous;self.stop_error=stop_error;self.run_count=0;self.stop_count=0;self.start_count=0;self.sg_count=0;self.state='running'
+    def __init__(self,j,ambiguous=False,stop_error=False,start_ambiguous=False):
+        self.j=j;self.ambiguous=ambiguous;self.stop_error=stop_error;self.start_ambiguous=start_ambiguous;self.run_count=0;self.stop_count=0;self.start_count=0;self.sg_count=0;self.state='running'
     def call(self,args,**kwargs):
         op=args[1]
         if kwargs.get('dry'):return None
@@ -37,7 +48,10 @@ class FakeAWS:
             return [{'InstanceId':'i-example','ImageId':IMAGE['ImageId'],'VpcId':NETWORK['vpc'],'SubnetId':NETWORK['public'],
                      'State':{'Name':self.state},'Tags':obj_tags(self.j.data['run_id'],'campus-lf-ec2')}]
         if op=='describe-instance-status':return [{'InstanceStatus':{'Status':'ok'},'SystemStatus':{'Status':'ok'}}]
-        if op=='start-instances':self.start_count+=1;self.state='running';return {}
+        if op=='start-instances':
+            self.start_count+=1;self.state='running'
+            if self.start_ambiguous:raise AWSFailure('Timeout')
+            return {}
         if op=='stop-instances':
             self.stop_count+=1
             if self.stop_error:raise AWSFailure('ExpiredToken')
@@ -85,14 +99,117 @@ class RecoveryTests(unittest.TestCase):
             def call(self,*a,**kw):return [{'Name':'synthetic','Public':'ssh-rsa BBB','Fingerprint':''}]
         with patch('compute_security.local_public_and_fingerprints',return_value=('ssh-rsa AAA',set())):
             with self.assertRaises(SecurityFailure):match_key_pair(Keys(),'unused')
-    def test_host_key_requires_matching_console_fingerprint(self):
-        raw=b'synthetic host key';payload=base64.b64encode(raw).decode();line='host ssh-ed25519 '+payload
-        digest=base64.b64encode(hashlib.sha256(raw).digest()).decode().rstrip('=')
-        console='-----BEGIN SSH HOST KEY FINGERPRINTS-----\nSHA256:'+digest+'\n-----END SSH HOST KEY FINGERPRINTS-----'
-        self.assertTrue(host_fingerprint_matches(console,line))
-        self.assertFalse(host_fingerprint_matches(console,line+'bad'))
-        self.assertFalse(host_fingerprint_matches('SHA256:'+digest,line))
-        self.assertTrue(host_fingerprint_matches('-----BEGIN SSH HOST KEY KEYS-----\nssh-ed25519 '+payload+'\n-----END SSH HOST KEY KEYS-----',line))
+    def test_aws_json_and_text_console_outputs_are_not_base64_decoded(self):
+        console = fingerprint_console(ssh_key_blob())
+        result = subprocess.CompletedProcess([], 0, json.dumps(console).encode(), b'')
+        aws = AWS(runner=lambda *args, **kwargs: result)
+        aws.executable = 'aws'
+        value = aws.call([
+            'ec2', 'get-console-output', '--instance-id', 'i-example',
+            '--latest', '--query', 'Output',
+        ])
+        self.assertEqual(console_output_text(value), console)
+        self.assertEqual(console_output_text({'Output': console}), console)
+        self.assertEqual(console_output_text(console.encode()), console)
+        text_variant = console.replace('\r\r\n', '\r\n')
+        self.assertEqual(console_output_text(text_variant), text_variant)
+        encoded = base64.b64encode(console.encode()).decode()
+        self.assertEqual(console_output_text(encoded), encoded)
+        scanned_key = 'host ssh-ed25519 ' + base64.b64encode(ssh_key_blob()).decode()
+        self.assertFalse(host_fingerprint_matches(encoded, scanned_key))
+
+    def test_host_key_requires_exact_console_fingerprint_and_wire_type(self):
+        raw = ssh_key_blob()
+        payload = base64.b64encode(raw).decode()
+        line = 'host ssh-ed25519 ' + payload
+        console = fingerprint_console(raw)
+        self.assertTrue(host_fingerprint_matches(console, line))
+        self.assertFalse(host_fingerprint_matches(console, line + 'bad'))
+        outside_block = 'SHA256:' + console.split('SHA256:')[1].split()[0]
+        self.assertFalse(host_fingerprint_matches(outside_block, line))
+        self.assertFalse(host_fingerprint_matches(console, 'host ssh-rsa ' + payload))
+        malformed = (
+            '-----BEGIN SSH HOST KEY FINGERPRINTS-----\n'
+            'SHA256:not-a-fingerprint!!\n'
+            '-----END SSH HOST KEY FINGERPRINTS-----'
+        )
+        self.assertFalse(host_fingerprint_matches(malformed, line))
+        keyblock = (
+            'ec2: -----BEGIN SSH HOST KEY KEYS-----\r\n'
+            'ec2: ssh-ed25519 ' + payload + '\r\n'
+            'ec2: -----END SSH HOST KEY KEYS-----'
+        )
+        self.assertTrue(host_fingerprint_matches(keyblock, line))
+
+    def test_trusted_host_uses_fresh_ip_and_rejects_existing_key_conflict(self):
+        raw = ssh_key_blob()
+        payload = base64.b64encode(raw).decode()
+        line = '198.51.100.23 ssh-ed25519 ' + payload
+        class Console:
+            def __init__(self):
+                self.calls = 0
+
+            def call(self, *args, **kwargs):
+                self.calls += 1
+                return fingerprint_console(raw)
+
+        seen = []
+
+        def scan(args, **kwargs):
+            seen.append(args[-1])
+            return subprocess.CompletedProcess(args, 0, line + '\n', '')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / 'known_hosts'
+            aws = Console()
+            self.assertTrue(trusted_known_host(
+                aws, 'i-example', '198.51.100.23', path, 100,
+                runner=scan, clock=lambda: 1, sleep=lambda _: None,
+            ))
+            self.assertEqual(seen,['198.51.100.23'])
+            self.assertEqual(path.read_text(), 'campus-phase03 ssh-ed25519 ' + payload + '\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / 'known_hosts'
+            path.write_text('campus-phase03 ssh-ed25519 old-key\n')
+            with self.assertRaises(Blocked):
+                trusted_known_host(
+                    Console(), 'i-example', '198.51.100.23', path, 100,
+                    runner=scan, clock=lambda: 1, sleep=lambda _: None,
+                )
+
+    def test_trusted_host_deadline_prevents_console_or_scan_calls(self):
+        class Console:
+            def call(self, *args, **kwargs):
+                raise AssertionError('console read beyond deadline')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / 'known_hosts'
+            with self.assertRaises(Blocked):
+                trusted_known_host(
+                    Console(), 'i-example', '198.51.100.23', path, 1,
+                    runner=lambda *args, **kwargs: None, clock=lambda: 2,
+                )
+
+    def test_validation_uses_the_current_ephemeral_ip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j = self.make_journal(tmp)
+            j.data.update(state='running', group_id='sg-example', instance_id='i-example')
+            aws = FakeAWS(j)
+            aws.state = 'running'
+            seen = []
+            row = {'State': {'Name': 'running'}}
+            current_ip = '198.51.100.24'
+            patches = (
+                patch('compute_runtime.describe_owned', return_value=row),
+                patch('compute_runtime.verify_instance', return_value=current_ip),
+                patch(
+                    'compute_runtime.trusted_known_host',
+                    side_effect=lambda *args, **kwargs: seen.append(args[2]) or True,
+                ),
+                patch('compute_runtime.ssh_bootstrap', return_value={'OS': 'al2023'}),
+            )
+            with patches[0], patches[1], patches[2], patches[3]:
+                validate_running(aws, j, NETWORK, IMAGE, 'synthetic', CIDR, 10**12, clock=lambda: 100)
+            self.assertEqual(seen,['198.51.100.24'])
     def test_ingress_rejects_extra_or_broad_rules(self):
         group={'IpPermissions':[{'IpProtocol':'tcp','FromPort':22,'ToPort':22,'IpRanges':[{'CidrIp':CIDR}]}]}
         self.assertTrue(exact_ssh_ingress(group,CIDR))
@@ -105,6 +222,20 @@ class RecoveryTests(unittest.TestCase):
         result=ssh_bootstrap('unused','203.0.113.10','unused',30,runner=lambda *a,**k:subprocess.CompletedProcess([],0,ok,''))
         self.assertEqual(result['CPU'],'2')
         with self.assertRaises(Blocked):ssh_bootstrap('unused','203.0.113.10','unused',30,runner=lambda *a,**k:subprocess.CompletedProcess([],0,ok+'UNEXPECTED=x\n',''))
+    def test_cumulative_cost_includes_prior_intervals_and_retention_age(self):
+        journal={'state':'stopped','events':[
+            {'step':'run_instances','status':'PASS','time_utc':'2026-11-01T00:00:00+00:00'},
+            {'step':'stop_instances','status':'PASS','time_utc':'2026-11-01T00:05:00+00:00'},
+            {'step':'start_existing','status':'PASS','time_utc':'2026-11-01T00:10:00+00:00'},
+            {'step':'stop_instances','status':'PASS','time_utc':'2026-11-01T00:15:00+00:00'}]}
+        self.assertEqual(completed_running_seconds(journal),720)
+        estimate=cumulative_known_cost_usd(journal,'2026-11-01T00:00:00Z',now=datetime.datetime(2026,11,1,1,tzinfo=datetime.timezone.utc))
+        self.assertGreater(estimate,known_cost_usd('0.25','30')+Decimal('0.15'))
+
+    def test_cumulative_cost_refuses_incomplete_or_running_journal(self):
+        with self.assertRaises(ValueError):completed_running_seconds({'events':[{'step':'run_instances','status':'PASS','time_utc':'2026-11-01T00:00:00+00:00'}]})
+        with self.assertRaises(ValueError):cumulative_known_cost_usd({'state':'running','events':[]},'2026-11-01T00:00:00Z')
+
     def test_apply_requires_confirmation_and_current_budget(self):
         import compute
         class ReadOnly:
@@ -163,6 +294,56 @@ class RecoveryTests(unittest.TestCase):
             j=self.make_journal(tmp);j.data.update(state='launch_attempted',group_id='sg-example');j.save();aws=FakeAWS(j)
             with self.assertRaises(Blocked):apply(aws,j,NETWORK,IMAGE,'synthetic','unused',CIDR,10**12,resume=True)
             self.assertEqual((aws.run_count,j.data['state']),(0,'launch_attempted'))
+    def test_resume_validation_refuses_expired_deadline_before_start(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j = self.make_journal(tmp)
+            j.data.update(state='stopped', group_id='sg-example', instance_id='i-example')
+            j.save()
+            aws = FakeAWS(j)
+            aws.state = 'stopped'
+            group = {'IpPermissions': [{
+                'IpProtocol': 'tcp', 'FromPort': 22, 'ToPort': 22,
+                'IpRanges': [{'CidrIp': CIDR}],
+            }]}
+            with patch('compute_runtime.owned_group', return_value=group):
+                with self.assertRaises(Blocked):
+                    resume_validation(aws, j, NETWORK, IMAGE, 'unused', CIDR, 1, clock=lambda: 2)
+            self.assertEqual((aws.start_count, aws.stop_count, aws.run_count), (0, 0, 0))
+
+    def test_resume_validation_reconciles_ambiguous_start_without_launch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j = self.make_journal(tmp)
+            j.data.update(state='stopped', group_id='sg-example', instance_id='i-example')
+            j.save()
+            aws = FakeAWS(j, start_ambiguous=True)
+            aws.state = 'stopped'
+            group = {'IpPermissions': [{
+                'IpProtocol': 'tcp', 'FromPort': 22, 'ToPort': 22,
+                'IpRanges': [{'CidrIp': CIDR}],
+            }]}
+            with patch('compute_runtime.owned_group',return_value=group):
+                with self.assertRaises(AWSFailure) as ctx:
+                    resume_validation(aws, j, NETWORK, IMAGE, 'unused', CIDR, 10**12)
+            self.assertEqual(ctx.exception.code,'Timeout')
+            self.assertEqual((aws.start_count,aws.stop_count,aws.run_count,aws.state,j.data['state']),(1,1,0,'stopped','stopped'))
+
+    def test_resume_validation_stop_failure_is_not_claimed_stopped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j = self.make_journal(tmp)
+            j.data.update(state='stopped', group_id='sg-example', instance_id='i-example')
+            j.save()
+            aws = FakeAWS(j, stop_error=True)
+            aws.state = 'stopped'
+            group = {'IpPermissions': [{
+                'IpProtocol': 'tcp', 'FromPort': 22, 'ToPort': 22,
+                'IpRanges': [{'CidrIp': CIDR}],
+            }]}
+            with patch('compute_runtime.owned_group',return_value=group),patch('compute_runtime.validate_running',side_effect=Blocked('validation ended')):
+                with self.assertRaises(Blocked) as ctx:
+                    resume_validation(aws, j, NETWORK, IMAGE, 'unused', CIDR, 10**12)
+            self.assertIn('STOP UNVERIFIED',str(ctx.exception))
+            self.assertEqual((aws.run_count,aws.state,j.data['state']),(0,'running','STOP_UNVERIFIED'))
+
     def test_resume_validation_starts_only_existing_and_stops_on_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
             j=self.make_journal(tmp);j.data.update(state='stopped',group_id='sg-example',instance_id='i-example');j.save();aws=FakeAWS(j);aws.state='stopped'

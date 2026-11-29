@@ -76,18 +76,69 @@ def current_approved_source(path, opener=urllib.request.urlopen):
     except (OSError,ValueError,UnicodeError) as exc:raise SecurityFailure('Current public IPv4 verification unavailable') from exc
     return value
 
-def host_fingerprint_matches(console,scan_line):
-    """Only trust a scanned key if its fingerprint occurs inside AWS console markers."""
-    marker=re.search(r'BEGIN SSH HOST KEY FINGERPRINTS-+(.+?)END SSH HOST KEY FINGERPRINTS',console,re.S)
-    fields=scan_line.strip().split()
-    if len(fields)<3 or not fields[1].startswith(('ssh-','ecdsa-')):return False
-    try:raw=base64.b64decode(fields[2],validate=True)
-    except (ValueError,TypeError):return False
-    keyblock=re.search(r'BEGIN SSH HOST KEY KEYS-+(.+?)END SSH HOST KEY KEYS',console,re.S)
+def console_output_text(response):
+    """Normalize AWS CLI console output. The CLI already decodes the API blob."""
+    if isinstance(response, dict):
+        response = response.get('Output')
+    if isinstance(response, bytes):
+        try:
+            return response.decode('utf-8')
+        except UnicodeDecodeError:
+            return ''
+    return response if isinstance(response, str) else ''
+
+def _ssh_blob_algorithm(raw):
+    if len(raw) < 4:
+        return None
+    size = int.from_bytes(raw[:4], 'big')
+    if size < 1 or size > len(raw) - 4:
+        return None
+    try:
+        return raw[4:4 + size].decode('ascii')
+    except UnicodeDecodeError:
+        return None
+
+def host_fingerprint_matches(console, scan_line):
+    """Trust a scanned key only when its wire type and exact digest occur in AWS output."""
+    console = console_output_text(console)
+    marker = re.search(
+        r'BEGIN SSH HOST KEY FINGERPRINTS-+(.+?)END SSH HOST KEY FINGERPRINTS',
+        console,
+        re.S,
+    )
+    fields = scan_line.strip().split()
+    if len(fields) < 3 or not fields[1].startswith(('ssh-', 'ecdsa-')):
+        return False
+    try:
+        raw = base64.b64decode(fields[2], validate=True)
+    except (ValueError, TypeError):
+        return False
+    if _ssh_blob_algorithm(raw) != fields[1]:
+        return False
+    keyblock = re.search(
+        r'BEGIN SSH HOST KEY KEYS-+(.+?)END SSH HOST KEY KEYS',
+        console,
+        re.S,
+    )
     if keyblock:
-        pairs=re.findall(r'\b(ssh-[A-Za-z0-9-]+|ecdsa-[A-Za-z0-9-]+)\s+([A-Za-z0-9+/=]+)',keyblock.group(1))
-        if (fields[1],fields[2]) in pairs:return True
-    if not marker:return False
-    sha='SHA256:'+base64.b64encode(hashlib.sha256(raw).digest()).decode('ascii').rstrip('=')
-    md5=':'.join(f'{x:02x}' for x in hashlib.md5(raw).digest())
-    return sha in marker.group(1) or md5.lower() in marker.group(1).lower()
+        pairs = re.findall(
+            r'\b(ssh-[A-Za-z0-9-]+|ecdsa-[A-Za-z0-9-]+)\s+([A-Za-z0-9+/=]+)',
+            keyblock.group(1),
+        )
+        if (fields[1], fields[2]) in pairs:
+            return True
+    if not marker:
+        return False
+    body = marker.group(1)
+    sha = 'SHA256:' + base64.b64encode(hashlib.sha256(raw).digest()).decode('ascii').rstrip('=')
+    md5 = ':'.join(f'{value:02x}' for value in hashlib.md5(raw).digest())
+    sha_match = re.search(
+        r'(?<![A-Za-z0-9+/=])' + re.escape(sha) + r'(?![A-Za-z0-9+/=])',
+        body,
+    )
+    md5_match = re.search(
+        r'(?<![0-9a-fA-F])' + re.escape(md5) + r'(?![0-9a-fA-F])',
+        body,
+        re.I,
+    )
+    return bool(sha_match or md5_match)

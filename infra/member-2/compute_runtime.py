@@ -9,7 +9,7 @@ import time
 import uuid
 
 from compute_aws import AWSFailure
-from compute_security import SecurityFailure, host_fingerprint_matches
+from compute_security import host_fingerprint_matches
 
 ROOT=Path(__file__).resolve().parents[2]
 PREFLIGHT=ROOT/'evidence/member-2/phase-03/preflight.py'
@@ -153,24 +153,48 @@ def verify_instance(aws,j,network,image,cidr):
 
 def trusted_known_host(aws,iid,public_ip,known_hosts,deadline,*,runner=subprocess.run,clock=time.monotonic,sleep=time.sleep):
     def probe():
-        try:console=aws.call(['ec2','get-console-output','--instance-id',iid,'--latest','--query','Output']) or ''
+        remaining = deadline - clock()
+        if remaining < 1:
+            return False
+        try:
+            console = aws.call(
+                ['ec2', 'get-console-output', '--instance-id', iid, '--latest', '--query', 'Output'],
+                timeout=min(15, remaining),
+            ) or ''
         except AWSFailure as exc:
-            if exc.code in ('Timeout','UnclassifiedError'):return False
+            if exc.code in ('Timeout', 'UnclassifiedError'):
+                return False
             raise
-        if not console:return False
-        try:p=runner(['ssh-keyscan','-T','5','-t','ed25519,ecdsa,rsa',public_ip],capture_output=True,text=True,timeout=12)
-        except (OSError,subprocess.TimeoutExpired):return False
+        if not console:
+            return False
+        remaining = deadline - clock()
+        if remaining < 1:
+            return False
+        scan_timeout = max(1, int(min(5, remaining)))
+        try:
+            p = runner(
+                ['ssh-keyscan', '-T', str(scan_timeout), '-t', 'ed25519,ecdsa,rsa', public_ip],
+                capture_output=True,
+                text=True,
+                timeout=min(12, remaining),
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
         for line in p.stdout.splitlines():
-            if line.startswith('#') or not host_fingerprint_matches(console,line):continue
-            fields=line.split();entry='campus-phase03 '+fields[1]+' '+fields[2]+'\n'
-            target=Path(known_hosts)
+            if line.startswith('#') or not host_fingerprint_matches(console, line):
+                continue
+            fields = line.split()
+            entry = 'campus-phase03 ' + fields[1] + ' ' + fields[2] + '\n'
+            target = Path(known_hosts)
             if target.exists():
-                if target.read_text(encoding='ascii')!=entry:raise Blocked('Trusted host key changed')
+                if target.read_text(encoding='ascii') != entry:
+                    raise Blocked('Trusted host key changed')
             else:
-                with target.open('x',encoding='ascii') as f:f.write(entry)
+                with target.open('x', encoding='ascii') as f:
+                    f.write(entry)
             return True
         return False
-    return wait_until(probe,deadline,interval=10,clock=clock,sleep=sleep)
+    return wait_until(probe, deadline, interval=10, clock=clock, sleep=sleep)
 
 def ssh_bootstrap(key,public_ip,known_hosts,remaining,runner=subprocess.run):
     # The accepted output contains only allowlisted OS, version and capacity fields.
@@ -252,6 +276,8 @@ def resume_validation(aws,j,network,image,key_path,cidr,deadline,clock=time.mono
     row=describe_owned(aws,j,network)
     if j.data.get('state')!='stopped' or row.get('State',{}).get('Name')!='stopped':raise Blocked('Recovery requires the exact owned instance to be stopped')
     if row.get('ImageId')!=image['ImageId'] or not exact_ssh_ingress(owned_group(aws,j,network),cidr):raise Blocked('Existing instance or SSH rule mismatch')
+    if clock() >= deadline:
+        raise Blocked('Validation deadline reached before start')
     attempted=False;observed_started=False
     try:
         args=['ec2','start-instances','--instance-ids',j.data['instance_id']]
