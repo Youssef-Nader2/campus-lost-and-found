@@ -1,0 +1,12 @@
+{
+  "initial_check": {
+    "status": "BLOCKED",
+    "reason": "Legacy PowerShell process could not find Get-Acl; no permissions were changed."
+  },
+  "corrected_check": {
+    "status": "PASS",
+    "method": "PowerShell Core ACL inspection; current owner and allowed principals checked without printing identities."
+  },
+  "key_pair_match": "PASS",
+  "approved_source_matches_current": "PASS"
+}

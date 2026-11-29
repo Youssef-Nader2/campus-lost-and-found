@@ -1,0 +1,8 @@
+{
+  "journal_state": "partial_before_launch",
+  "existing_sg_owned": true,
+  "ssh_ingress_matches_approved_source": true,
+  "instances_for_client_token": 0,
+  "instances_in_project_vpc": 0,
+  "non_dry_run_launch_calls_recorded": 0
+}

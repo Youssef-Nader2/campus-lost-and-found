@@ -1,0 +1,21 @@
+# Phase 03 recovery evidence
+
+The student confirmed $50 available credit and 2 hours 47 minutes remaining at dashboard verification, reiterated the $1 Phase 03 cap, and authorized stopping rather than terminating after validation. The corrected local key and source files existed; the restricted key ACL, match to exactly one existing lab key pair, and current approved source check passed without saving their contents. The first ACL inspection failed because a legacy PowerShell process lacked `Get-Acl`; PowerShell Core succeeded ([history](acl-check-history.json)).
+
+| Evidence | Actual observation |
+| --- | --- |
+| [Preflight timeout](preflight-attempt-1.json) | The initial final subnet read timed out; no journal or AWS resource had been created. A later read-only recheck passed. The EC2 vCPU quota read remained denied and is not treated as a known quota. |
+| [Tagged SG dry-run](tagged-sg-dry-run.json) | `DryRunOperation`, exit 254; a permission probe, not a guarantee of subsequent operations. |
+| [Parser diagnostic](dry-run-parser-diagnostic.json) | The first launch dry-run exited 252 because AWS CLI rejected `--min-count` and `--max-count`. No instance was launched in that attempt; the already-created project SG remained. |
+| [Reconciliation](reconcile-before-resume.json) | Existing SG ownership and approved SSH ingress matched; no instance existed for the journal token or in the project VPC; no non-dry-run launch was recorded. |
+| [Corrected launch dry-run](corrected-run-dry-run.json) | The corrected `--count 1:1` request returned `DryRunOperation`, exit 254. The later resume reused the SG and launched one instance using the original durable token. |
+| [Start dry-run](start-existing-dry-run.json) | The later attempt to validate the same stopped instance returned `DryRunOperation`; no second instance was created. |
+| [Running console classification](running-console-classification.json) | The latest system log was readable and contained a cloud-init completion marker, but no trusted host-key markers. Raw console output was not saved. |
+| [Final inventory and journal](final-inventory.json) | Independent post-stop reads passed project ownership, one instance, SSH-only SG, default IPv4 egress, IMDSv2, encrypted 8 GiB gp3 root, standard credits, no profile/NAT/project-tagged EIP and `stopped` state. It records project-only IDs and sanitized event/API exit statuses. |
+| [Final state recheck](final-state-recheck.json) | A separate later read confirmed the owned instance remained stopped. |
+| [Local tests](local-tests.json) | Python syntax/AST, 38 mock/existing tests, bootstrap shell syntax and absence of terminate/delete commands passed. The tests are not proof of remote bootstrap. |
+| [Post-stop plan](post-stop-plan.json) | The read-only default plan detected the existing instance and blocked a duplicate launch. |
+
+The initial `get-console-output` request failed with unclassified exit 255. The instance was stopped and verified. A later console read was possible; the same instance was restarted under the existing Phase 03 authorization to attempt trusted SSH validation, and stopped again after no trusted host key appeared in the bounded window. No SSH authentication was attempted. The later cloud-init marker does not prove Docker or first-boot user data succeeded.
+
+Every AWS operation used the explicit `campus-lab` profile and `us-east-1`, with inherited AWS environment overrides removed, configured endpoint overrides ignored and metadata fallback disabled. The private writable journal outside the repository retains the stable client token and project IDs. The Git repository was confirmed private before the project-only final manifest was recorded. Sources: [AWS SSH fingerprint guidance](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connection-prereqs-general.html), [EC2 key-pair verification](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/verify-keys.html), [AWS CLI run-instances](https://docs.aws.amazon.com/cli/latest/reference/ec2/run-instances.html), and the [cost assumptions](../../../../docs/member-2/ec2-cost-and-stop-plan.md). No raw identity, source IP, endpoint, private key, credential, token or console output is stored in this evidence.

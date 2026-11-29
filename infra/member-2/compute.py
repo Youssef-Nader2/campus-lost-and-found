@@ -1,8 +1,4 @@
-"""Fail-closed Phase 03 planning scaffold; AWS mutation is not implemented.
-
-Default mode runs the sanitized AWS preflight. Never store credentials, source
-addresses, public endpoints or private-key contents in the repository.
-"""
+"""Guarded Phase 03 compute: read-only by default, explicit apply or recovery."""
 import argparse
 from decimal import Decimal, InvalidOperation
 import ipaddress
@@ -11,6 +7,10 @@ from pathlib import Path
 import subprocess
 import sys
 import uuid
+import time
+from compute_aws import AWS, AWSFailure
+from compute_security import SecurityFailure, key_acl_restrictive, match_key_pair, current_approved_source
+from compute_runtime import Blocked, Journal, apply, fresh_plan, network_ids, stop_owned, resume_validation
 
 ROOT=Path(__file__).resolve().parents[2]
 PREFLIGHT=ROOT/'evidence/member-2/phase-03/preflight.py'
@@ -48,23 +48,64 @@ def new_intent():
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--apply',action='store_true',help='fail closed: launch workflow not yet implemented')
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--apply',action='store_true')
+    modes.add_argument('--resume',action='store_true')
+    modes.add_argument('--resume-validation',action='store_true')
+    modes.add_argument('--recover-stop',action='store_true')
+    parser.add_argument('--confirm-authorized-scope',action='store_true')
+    parser.add_argument('--available-credit',help='current confirmed USD balance')
+    parser.add_argument('--remaining-minutes',help='conservative current remaining session minutes')
+    parser.add_argument('--key-file',default=str(Path.home()/'.ssh/campus-lab/lab-key.pem'))
+    parser.add_argument('--source-file',default=str(Path.home()/'.ssh/campus-lab/ssh-cidr.txt'))
+    parser.add_argument('--journal',default=str(Path.home()/'.ssh/campus-lab/phase03-journal.json'))
     args=parser.parse_args()
-    if args.apply:
-        print('BLOCKED: launch, secure SSH verification and automatic stop are not implemented in this scaffold.',file=sys.stderr)
-        return 2
-    p=subprocess.run([sys.executable,'-B',str(PREFLIGHT)],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=180)
-    if p.returncode:
-        print('BLOCKED: read-only preflight did not complete; inspect sanitized evidence.',file=sys.stderr)
-        return p.returncode
-    data=json.loads(PREFLIGHT.with_name('preflight.json').read_text(encoding='utf-8'))
-    checks={x['check']:x for x in data['checks']}
-    required=['project_vpc','dns_support','dns_hostnames','project_subnets','project_gateway','project_routes','t3_small_az_offering']
-    clear=all(checks.get(k,{}).get('status')=='PASS' and checks[k].get('result') is True for k in required)
-    for label in ('instances','security_groups','other_vpc_conflicts'):
-        row=checks.get(label,{})
-        clear=clear and row.get('status')=='PASS' and all(v==0 for v in row.get('result',{}).values())
-    print(json.dumps({'read_only_plan':'PASS' if clear else 'BLOCKED','authorization_key_budget_and_ssh':'NOT_CHECKED','apply':'NOT_IMPLEMENTED'}))
-    return 0 if clear else 2
+    started=time.monotonic()
+    try:
+        aws=AWS();aws.require_history_disabled();aws.identity()
+        if args.recover_stop:
+            if not args.confirm_authorized_scope:raise Blocked('Recovery stop requires explicit authorized scope')
+            j=Journal.load(args.journal); stopped=stop_owned(aws,j,network_ids())
+            if not stopped:raise Blocked('No uniquely owned instance located; inspect the EC2 console')
+            print('PASS: owned instance stopped and independently verified');return 0
+        # Each plan performs fresh reads; the output contains no account or personal IDs.
+        expect_sg=1 if args.resume or args.resume_validation else 0
+        expect_instances=1 if args.resume_validation else 0
+        image=fresh_plan(ROOT/'evidence/member-2/phase-03/recovery/preflight-live.json',expected_security_groups=expect_sg,expected_instances=expect_instances)
+        if not args.apply and not args.resume and not args.resume_validation:
+            print(json.dumps({'read_only_plan':'PASS','key_budget_ssh':'NOT_CHECKED','apply':'NOT_RUN'}));return 0
+        if not args.confirm_authorized_scope:raise Blocked('Apply requires explicit authorized scope')
+        try:
+            credit=Decimal(args.available_credit);minutes=Decimal(args.remaining_minutes)
+            if not credit.is_finite() or not minutes.is_finite() or minutes<25:raise ValueError('insufficient or invalid session')
+            # 30 days retained root, 15 minutes compute, and an explicit unknown-charge buffer.
+            estimate=known_cost_usd(Decimal('0.25'),Decimal('30'))+Decimal('0.15')
+            if estimate>min(credit,Decimal('1')):raise ValueError('insufficient cost headroom')
+        except (InvalidOperation,ValueError,TypeError):raise Blocked('Current credit/session or conservative cost gate failed')
+        key=Path(args.key_file);source=Path(args.source_file)
+        if not key.is_file() or not source.is_file():raise Blocked('Approved local key or source file is missing')
+        if not key_acl_restrictive(key):raise Blocked('Private-key ACL is not confirmed restrictive')
+        key_name=match_key_pair(aws,key);cidr=current_approved_source(source)
+        # Run a second fresh inventory immediately before creating the exclusive intent.
+        image=fresh_plan(ROOT/'evidence/member-2/phase-03/recovery/preflight-before-apply.json',expected_security_groups=expect_sg,expected_instances=expect_instances)
+        if current_approved_source(source)!=cidr:raise Blocked('Approved source changed before apply')
+        if not key_acl_restrictive(key):raise Blocked('Private-key ACL changed before apply')
+        network=network_ids()
+        # Reserve ten minutes of the confirmed session for stopping/recovery.
+        remaining=float(minutes*60)-(time.monotonic()-started)
+        if remaining<1500:raise Blocked('Session buffer is no longer sufficient')
+        deadline=time.monotonic()+min(900,remaining-600)
+        if not Path(args.journal).parent.is_dir() or not key_acl_restrictive(Path(args.journal).parent):raise Blocked('Private journal directory ACL is not confirmed restrictive')
+        j=Journal.load(args.journal) if args.resume or args.resume_validation else Journal(args.journal)
+        if not key_acl_restrictive(j.path):raise Blocked('Private journal ACL is not confirmed restrictive; no AWS write attempted')
+        if args.resume_validation:resume_validation(aws,j,network,image,key,cidr,deadline)
+        else:apply(aws,j,network,image,key_name,key,cidr,deadline,resume=args.resume)
+        if j.data.get('state')!='stopped':raise Blocked('Instance stopped state was not verified')
+        print('PASS: bootstrap verified; owned instance stopped and verified')
+        return 0
+    except (Blocked,AWSFailure,SecurityFailure) as exc:
+        print('BLOCKED: '+str(exc),file=sys.stderr);return 2
+    except (OSError,ValueError,subprocess.TimeoutExpired) as exc:
+        print('BLOCKED: local operation failed ('+type(exc).__name__+'); details withheld',file=sys.stderr);return 2
 
 if __name__=='__main__': raise SystemExit(main())

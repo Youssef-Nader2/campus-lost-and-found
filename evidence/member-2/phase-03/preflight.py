@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 ROOT=Path(__file__).resolve().parents[3]
-OUT=Path(__file__).with_name('preflight.json')
+OUT=Path(os.environ.get('M2_PREFLIGHT_OUTPUT',str(Path(__file__).with_name('preflight.json'))))
 ENV={k:v for k,v in os.environ.items() if not k.upper().startswith('AWS_')}
 ENV.update(AWS_EC2_METADATA_DISABLED='true',AWS_IGNORE_CONFIGURED_ENDPOINT_URLS='true',AWS_PAGER='')
 COMMON=['--profile','campus-lab','--region','us-east-1','--no-cli-pager','--output','json']

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "python_ast",
+    "status": "PASS",
+    "files": 5
+  },
+  {
+    "name": "mock_and_existing_tests",
+    "exit_code": 0,
+    "status": "PASS",
+    "output": "BLOCKED: Apply requires explicit authorized scope\nBLOCKED: Current credit/session or conservative cost gate failed\n----------------------------------------------------------------------\nRan 38 tests in 0.362s\n\nOK\n"
+  },
+  {
+    "name": "bootstrap_syntax",
+    "exit_code": 0,
+    "status": "PASS"
+  },
+  {
+    "name": "no_terminate_or_delete_commands",
+    "status": "PASS"
+  }
+]

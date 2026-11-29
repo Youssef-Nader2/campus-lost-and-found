@@ -1,5 +1,7 @@
 # Phase 03 evidence — blocked before provisioning
 
+**Historical snapshot:** the subsequent recovery created one instance and stopped it; see the [current recovery evidence](recovery/README.md). This original preflight record is preserved for provenance.
+
 The student authorized one `t3.small`/encrypted gp3/public IPv4, a $1 Phase 03 limit, and stopping rather than terminating after validation or before expiry. The credit and session-time entries were placeholders; the supplied local key and authorized-source files did not exist on two checks. Therefore key permissions, key match, source validation and budget/session sufficiency remain blocked. No secret, source address, public endpoint, account ID or key material is recorded here.
 
 | Evidence | Actual result |
