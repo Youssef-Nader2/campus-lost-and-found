@@ -1,0 +1,39 @@
+{
+  "collected_at_utc": "2026-11-30T02:11:18.050315+00:00",
+  "profile_region": "campus-lab/us-east-1",
+  "outcome": "BLOCKED",
+  "attempt": {
+    "preflight": "PASS",
+    "temporary_current_ssh_source_change": "PASS",
+    "temporary_aws_eic_prefix_list_rule": "ADDED",
+    "existing_instance_start": "PASS",
+    "ec2_health": "PASS",
+    "manual_browser_connection": "NOT_REACHED",
+    "guest_fingerprint_validation": "NOT_RUN",
+    "strict_ssh": "NOT_RUN",
+    "bootstrap_checks": "NOT_RUN",
+    "phase04": "NOT_STARTED"
+  },
+  "blocking_reason": "Local guard incorrectly expected one inbound rule after adding the authorized temporary EIC rule. It rejected the intended pair of the existing TCP/22 source rule plus the new EIC prefix-list rule before the manual console handoff.",
+  "secondary_runner_errors": {
+    "eic_cleanup_targeted_read": "InvalidSecurityGroupRuleId.NotFound after revoke; group-level independent recheck found the temporary rule absent",
+    "report_generation": "NameError in local report helper; report was authored separately"
+  },
+  "independent_cleanup_recheck": {
+    "credentials_role": "PASS:voclabs",
+    "instance_state": "stopped",
+    "original_ssh_ingress_restored": "PASS",
+    "inbound_rule_count": 1,
+    "temporary_eic_rule_absent": true,
+    "encrypted_gp3_root_preserved": true,
+    "private_journal_state": "stopped",
+    "outcome": "PASS"
+  },
+  "aws_service_denials": "none observed",
+  "aws_writes": [
+    "modified one existing TCP/22 source rule to the current verified /32, then restored its original value",
+    "added one TCP/22 rule referencing the verified AWS-owned us-east-1 EC2 Instance Connect IPv4 prefix list, then removed it",
+    "started the existing project instance once, then stopped it"
+  ],
+  "privacy": "No account ID, resource ID, address, fingerprint, private key, credential, raw identity or raw console output is included."
+}

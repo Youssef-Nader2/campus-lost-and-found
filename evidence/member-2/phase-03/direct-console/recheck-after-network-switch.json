@@ -1,0 +1,14 @@
+{
+  "collected_at_utc": "2026-11-30T01:43:11.058093+00:00",
+  "profile_region": "campus-lab/us-east-1",
+  "aws_writes": "none",
+  "checks": {
+    "credentials_role": "PASS:voclabs",
+    "exact_instance_state": "stopped",
+    "stored_approved_ingress": "PASS",
+    "private_key_acl": "PASS",
+    "key_pair_match": "PASS",
+    "current_source_match": "FAIL:SecurityFailure"
+  },
+  "outcome": "BLOCKED"
+}
