@@ -107,6 +107,34 @@ def test_absent_ebs_mount_does_not_create_postgres_directory(tmp_path, monkeypat
     assert not data_root.exists()
 
 
+def test_data_directory_check_supports_older_path_stat_api(tmp_path, monkeypatch):
+    mount = tmp_path / "verified-mount"
+    mount.mkdir()
+    data_root = mount / "postgres"
+    data_root.mkdir(mode=0o700)
+    actual = data_root.stat()
+    real_path_stat = Path.stat
+
+    monkeypatch.setattr(start_aws_compose, "EBS_MOUNT", mount)
+    monkeypatch.setattr(start_aws_compose, "POSTGRES_DATA_ROOT", data_root)
+    monkeypatch.setattr(start_aws_compose, "POSTGRES_UID", actual.st_uid)
+    monkeypatch.setattr(start_aws_compose, "POSTGRES_GID", actual.st_gid)
+    monkeypatch.setattr(start_aws_compose.os.path, "ismount", lambda _path: True)
+    monkeypatch.setattr(start_aws_compose.stat, "S_IMODE", lambda _mode: 0o700)
+    monkeypatch.setattr(Path, "is_dir", lambda self: start_aws_compose.os.path.isdir(self))
+    monkeypatch.setattr(Path, "is_symlink", lambda self: start_aws_compose.os.path.islink(self))
+
+    def older_path_stat(self, *args, **kwargs):
+        if self == data_root and kwargs.get("follow_symlinks") is False:
+            raise TypeError("unexpected keyword argument 'follow_symlinks'")
+        if self == data_root:
+            kwargs.pop("follow_symlinks", None)
+        return real_path_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", older_path_stat)
+    start_aws_compose.prepare_postgres_data_root()
+
+
 def test_success_runs_guard_before_compose_and_waits_for_health(tmp_path, capsys):
     calls = []
 

@@ -114,7 +114,7 @@ def prepare_postgres_data_root() -> None:
                 pass
             raise RuntimeError("PostgreSQL data directory preparation failed") from None
 
-    info = POSTGRES_DATA_ROOT.stat(follow_symlinks=False)
+    info = os.stat(POSTGRES_DATA_ROOT, follow_symlinks=False)
     if (
         not stat.S_ISDIR(info.st_mode)
         or info.st_uid != POSTGRES_UID
