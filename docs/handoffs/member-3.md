@@ -12,13 +12,17 @@ The user confirmed instructor and full-team approval for the project and assignm
 
 **Private S3 adapter and live host-role access passed.** One private versioned bucket uses all four Block Public Access settings, BucketOwnerEnforced ownership, and default SSE-S3. Synthetic current/prior object retrieval, presigned HTTPS retrieval, anonymous 403, and host-level LabRole put/get passed. The safe IAM list-users read was allowed, so no denied permission is demonstrated. The existing instance is stopped; the encrypted 8 GiB gp3 volume and LabInstanceProfile remain attached. M4 still needs to verify credential delivery inside its container. See the [Phase 04 report](../member-3/PHASE_04_REPORT.md) and sanitized [live results](../../evidence/member-3/phase-04/live-results.json).
 
+### Phase 05 snapshot and restore
+
+**T5 sample-file restore passed; R3 denied-action evidence remains incomplete.** One tagged encrypted snapshot of the dedicated data volume is retained. A temporary same-AZ encrypted gp3 clone was identified by EBS serial, mounted read-only with `nouuid,norecovery`, checksum-verified against the Phase 03 fixture, then detached and deleted. The instance is stopped, original disks/profile remain, and baseline SSH ingress is restored. No PostgreSQL or database-consistent recovery is claimed. No safe expected-deny read was found; the known simulated IAM denial is mutating and was not attempted. See the [Phase 05 final report](../member-3/PHASE_05_FINAL_REPORT.md) and sanitized [live evidence](../../evidence/member-3/phase-05/live-results.json).
+
 ### Phase 02 IAM
 
 The existing LabInstanceProfile is associated and verified under the course page 8 alternative. LabRole remains broad and was not modified; three customer-managed policy documents were denied on read, and prior simulator outcomes remain simulations only. Phase 04 verified a host-level LabRole S3 put/get. The safe IAM list-users read was allowed, so a live denied operation remains unverified. No least-privilege or prefix-isolation claim is made. See the [Phase 02 reconciliation](../member-3/PHASE_02_REPORT.md#course-brief-and-approval-reconciliation), [IAM matrix](../member-3/PHASE_02_IAM_MATRIX.md), and [Phase 04 report](../member-3/PHASE_04_REPORT.md).
 
 ## Remaining M3 scope
 
-Phase 04 S3 privacy, versioning, controlled photo retrieval, and host-level role access are complete. Snapshot/restore and database/container persistence remain unimplemented. M4 should use the mounted host path only after confirming the PostgreSQL image UID/GID and should validate IMDSv2 credential delivery before relying on the attached profile from a container. M6 independently verifies cross-member acceptance. No later M3 phase is claimed complete.
+Phase 04 S3 privacy, versioning, controlled photo retrieval, and host-level role access are complete. Phase 05's sample-file snapshot/restore is complete; database-consistent recovery, IAM denied-action evidence, and database/container persistence remain open. M4 should use the mounted host path only after confirming the PostgreSQL image UID/GID and should validate IMDSv2 credential delivery before relying on the attached profile from a container. M6 independently verifies cross-member acceptance. No overall assignment completion is claimed.
 
 ## Historical Phase 01 observation
 

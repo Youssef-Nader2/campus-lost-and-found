@@ -1,0 +1,48 @@
+{
+  "phase": "Member 3 Phase 05 snapshot and restore",
+  "outcome": "PARTIAL",
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "snapshot": {
+    "source": "dedicated data volume only",
+    "root_disk_snapshotted": false,
+    "tagged": true,
+    "completed": true,
+    "encrypted": true,
+    "created_at_utc": "2026-11-30T17:18:21Z",
+    "completed_at_utc": "2026-11-30T17:19:25Z",
+    "retained": true
+  },
+  "restore": {
+    "temporary_volume": "encrypted gp3, 8 GiB, same AZ",
+    "volume_source_verified_as_snapshot": true,
+    "distinct_from_original_and_root": true,
+    "device_selected_by_ebs_serial": true,
+    "mount": "XFS read-only with nouuid,norecovery",
+    "mount_source_verified": true,
+    "filesystem_uuid_matches_original": true,
+    "phase03_fixture_checksum_matches": true,
+    "unmounted_before_detach": true,
+    "guest_check_at_utc": "2026-11-30T17:27:17Z",
+    "temporary_volume_detached_and_deleted": true
+  },
+  "cleanup": {
+    "instance_stopped": true,
+    "original_data_volume_attached": true,
+    "root_volume_attached": true,
+    "lab_instance_profile_associated": true,
+    "temporary_ssh_rule_absent": true,
+    "baseline_ssh_rule_present": true,
+    "verified_at_utc": "2026-11-30T17:31:54Z"
+  },
+  "iam_denial": {
+    "live_access_denied_demonstrated": false,
+    "reason": "No safe read-only action with an evidenced expected denial was identified; the known simulated explicit deny concerns a mutating IAM action.",
+    "iam_mutations_attempted": false
+  },
+  "scope_limitations": [
+    "The restored sample file does not demonstrate database-consistent recovery.",
+    "Container credential delivery and deployed app photo workflow remain pending.",
+    "No current billing amount was queried."
+  ]
+}
