@@ -43,6 +43,18 @@ def _iptables(command: Sequence[str], runner: Callable) -> tuple[int | None, str
     return int(result.returncode), str(result.stdout or "")
 
 
+def _normalize_iptables_rule(tokens: list[str]) -> list[str]:
+    """Compare rules independent of iptables' match-option print order."""
+    if len(tokens) < 4 or tokens[0] != "-A":
+        return tokens
+    match_tokens = tokens[2:-2]
+    if len(match_tokens) % 2:
+        return tokens
+    matches = list(zip(match_tokens[::2], match_tokens[1::2]))
+    normalized_matches = [token for pair in sorted(matches) for token in pair]
+    return [*tokens[:2], *normalized_matches, *tokens[-2:]]
+
+
 def ensure_metadata_firewall(*, runner: Callable = subprocess.run) -> bool:
     """Allow IMDS only from the static app IP; block all Docker bridges."""
     docker_user_status, docker_user_output = _iptables(["-S", "DOCKER-USER"], runner)
@@ -58,14 +70,15 @@ def ensure_metadata_firewall(*, runner: Callable = subprocess.run) -> bool:
     else:
         try:
             existing_rules = [
-                shlex.split(line)
+                _normalize_iptables_rule(shlex.split(line))
                 for line in chain_output.splitlines()
                 if line.startswith("-A ")
             ]
         except ValueError:
             return False
 
-    if existing_rules != IMDS_RULES[: len(existing_rules)]:
+    expected_rules = [_normalize_iptables_rule(rule) for rule in IMDS_RULES]
+    if existing_rules != expected_rules[: len(existing_rules)]:
         return False
     for rule in IMDS_RULES[len(existing_rules) :]:
         status, _ = _iptables(rule, runner)

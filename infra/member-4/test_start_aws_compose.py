@@ -94,6 +94,45 @@ def test_metadata_firewall_creates_app_allow_and_bridge_deny_rules():
     ] in calls
 
 
+def test_metadata_firewall_accepts_iptables_canonical_match_order():
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        if command == ["iptables", "-S", "DOCKER-USER"]:
+            return SimpleNamespace(
+                returncode=0,
+                stdout=(
+                    "-N DOCKER-USER\n"
+                    "-A DOCKER-USER -d 169.254.169.254/32 -j CAMPUS-LF-IMDS\n"
+                    "-A DOCKER-USER -j RETURN\n"
+                ),
+                stderr="",
+            )
+        if command == ["iptables", "-S", "CAMPUS-LF-IMDS"]:
+            return SimpleNamespace(
+                returncode=0,
+                stdout=(
+                    "-N CAMPUS-LF-IMDS\n"
+                    "-A CAMPUS-LF-IMDS -s 172.30.240.10/32 "
+                    "-d 169.254.169.254/32 -j ACCEPT\n"
+                    "-A CAMPUS-LF-IMDS -d 169.254.169.254/32 "
+                    "-i docker0 -j DROP\n"
+                    "-A CAMPUS-LF-IMDS -d 169.254.169.254/32 "
+                    "-i br+ -j DROP\n"
+                    "-A CAMPUS-LF-IMDS -d 169.254.169.254/32 -j DROP\n"
+                ),
+                stderr="",
+            )
+        pytest.fail(f"unexpected firewall mutation: {command}")
+
+    assert start_aws_compose.ensure_metadata_firewall(runner=runner)
+    assert calls == [
+        ["iptables", "-S", "DOCKER-USER"],
+        ["iptables", "-S", "CAMPUS-LF-IMDS"],
+    ]
+
+
 def test_absent_ebs_mount_does_not_create_postgres_directory(tmp_path, monkeypatch):
     mount = tmp_path / "verified-mount"
     mount.mkdir()
