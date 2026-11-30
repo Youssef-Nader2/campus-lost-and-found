@@ -75,6 +75,8 @@ No Phase 02–05 work is implied or claimed.
 | `py -B -m unittest discover -s infra/member-2 -p 'test_*.py'` | Exit 0 — 74 regression tests passed. Two test cases intentionally printed their expected blocked-apply messages. |
 | M2 history check | Normal two-parent merge commit; fresh remote `main` matched the merge commit. |
 | `git diff --check` | Exit 0 — no whitespace errors. |
+| Staged Markdown relative-link check | PASS — all local links in changed Markdown resolve. |
+| Staged privacy-pattern scan | PASS — no AWS credentials, account IDs, raw ARNs/resource IDs, host fingerprints, user paths, or actual SSH source addresses in the changed evidence/docs/code. The unit test uses a reserved synthetic TEST-NET address only. |
 
 During development, a preliminary local preflight version omitted `ec2.describe-vpcs` from its read-only allowlist; the call was blocked locally before AWS and the allowlist/tests were corrected. A later launch using `py -B -m infra.member_3.preflight` exited 1 because the hyphenated directory is not an importable Python package; it made no AWS call. The final direct-script invocation above passed. No permission denial, credential failure, or AWS mutation occurred in the final preflight.
 
