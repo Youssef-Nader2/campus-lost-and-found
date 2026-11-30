@@ -37,7 +37,7 @@ def completed_running_seconds(journal):
     for event in journal.get('events', []):
         step = event.get('step')
         status = event.get('status')
-        if status == 'PASS' and step in ('run_instances', 'start_existing'):
+        if status == 'PASS' and step in ('run_instances', 'start_existing', 'unreconciled_running_interval_start'):
             if pending is not None:
                 raise ValueError('overlapping instance intervals')
             pending = datetime.datetime.fromisoformat(event['time_utc'].replace('Z', '+00:00'))

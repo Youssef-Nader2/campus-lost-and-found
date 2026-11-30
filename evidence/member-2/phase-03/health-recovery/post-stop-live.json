@@ -1,0 +1,91 @@
+{
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "identity_role": "voclabs",
+  "exact_journal_target_match": true,
+  "private_journal_acl_restrictive": true,
+  "state": "stopped",
+  "health_checks": "not evaluated",
+  "root_volume": {
+    "encrypted": true,
+    "type": "gp3",
+    "size_gib": 8,
+    "state": "in-use",
+    "attached_to_owned_instance": true
+  },
+  "volume_health": "ok",
+  "historical_running_seconds": 3336.326871,
+  "projected_cumulative_cost_usd_for_two_windows": "0.8367870293957438262971604940",
+  "lifecycle_events": [
+    {
+      "step": "stop_instances",
+      "status": "PASS",
+      "time_utc": "2026-11-29T14:01:03.828126+00:00"
+    },
+    {
+      "step": "stopped_verification",
+      "status": "PASS",
+      "time_utc": "2026-11-29T14:01:24.151139+00:00"
+    },
+    {
+      "step": "start_existing",
+      "status": "PASS",
+      "time_utc": "2026-11-29T14:06:30.590308+00:00"
+    },
+    {
+      "step": "stop_instances",
+      "status": "PASS",
+      "time_utc": "2026-11-29T14:12:07.175821+00:00"
+    },
+    {
+      "step": "stopped_verification",
+      "status": "PASS",
+      "time_utc": "2026-11-29T14:12:27.535622+00:00"
+    },
+    {
+      "step": "start_existing",
+      "status": "PASS",
+      "time_utc": "2026-11-29T19:13:52+00:00"
+    },
+    {
+      "step": "stop_instances",
+      "status": "PASS",
+      "time_utc": "2026-11-29T19:24:28.711198+00:00"
+    },
+    {
+      "step": "stopped_verification",
+      "status": "PASS",
+      "time_utc": "2026-11-29T19:24:48.940205+00:00"
+    },
+    {
+      "step": "start_existing",
+      "status": "PASS",
+      "time_utc": "2026-11-29T22:34:17.813421+00:00"
+    },
+    {
+      "step": "stop_instances",
+      "status": "PASS",
+      "time_utc": "2026-11-29T22:37:33.314706+00:00"
+    },
+    {
+      "step": "stopped_verification",
+      "status": "PASS",
+      "time_utc": "2026-11-29T22:37:57.820700+00:00"
+    },
+    {
+      "step": "start_existing",
+      "status": "PASS",
+      "time_utc": "2026-11-30T01:28:32+02:00"
+    },
+    {
+      "step": "stop_instances",
+      "status": "PASS",
+      "time_utc": "2026-11-29T23:56:54.536224+00:00"
+    },
+    {
+      "step": "stopped_verification",
+      "status": "PASS",
+      "time_utc": "2026-11-29T23:57:18.374560+00:00"
+    }
+  ]
+}

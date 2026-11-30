@@ -1,19 +1,32 @@
 """Guarded one-instance lifecycle. No automatic deletion or launch retries."""
 import datetime
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
+import base64
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import tempfile
 import time
 import uuid
 
 from compute_aws import AWSFailure
-from compute_security import host_fingerprint_matches
+from compute_security import host_fingerprint_matches, key_acl_restrictive
 
 ROOT=Path(__file__).resolve().parents[2]
 PREFLIGHT=ROOT/'evidence/member-2/phase-03/preflight.py'
 FIXED={'Project':'CampusLostAndFound','ManagedBy':'Member2','Phase':'03','Environment':'learner-lab'}
+HEALTH_POLL_INTERVAL_SECONDS=15
+HEALTH_MAX_WAIT_SECONDS=480
+HEALTH_FINAL_RESERVE_SECONDS=420
+SERIAL_DIAGNOSTIC_MAX_SECONDS=90
+SERIAL_ENDPOINT='serial-console.ec2-instance-connect.us-east-1.aws'
+# AWS publishes this us-east-1 Serial Console fingerprint at:
+# https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-to-serial-console.html
+SERIAL_ENDPOINT_FINGERPRINT='SHA256:dXwn5ma/xadVMeBZGEru5l2gx+yI5LDiJaLUcz0FMmw'
 
 class Blocked(RuntimeError):pass
 
@@ -89,7 +102,8 @@ def reconcile(aws,j,network):
     j.data['instance_id']=iid;j.data['state']='reconciled';j.save();return iid
 
 def describe_owned(aws,j,network):
-    rows=instance_rows(aws,['--instance-ids',j.data['instance_id']])
+    rows=aws.call(['ec2','describe-instances','--instance-ids',j.data['instance_id'],'--query','Reservations[].Instances[]'],timeout=15)
+    rows=rows if isinstance(rows,list) else []
     if len(rows)!=1 or not owned_instance(rows[0],j,network):raise Blocked('Instance ownership check failed')
     return rows[0]
 
@@ -119,7 +133,7 @@ def network_ids():
     return local['ids']
 
 def owned_group(aws,j,network):
-    rows=aws.call(['ec2','describe-security-groups','--group-ids',j.data['group_id'],'--query','SecurityGroups'])
+    rows=aws.call(['ec2','describe-security-groups','--group-ids',j.data['group_id'],'--query','SecurityGroups'],timeout=15)
     if len(rows)!=1 or rows[0].get('VpcId')!=network['vpc'] or not tagged(rows[0],j.data['run_id'],'campus-lf-ec2-sg'):raise Blocked('Security-group ownership check failed')
     return rows[0]
 
@@ -139,19 +153,215 @@ def verify_instance(aws,j,network,image,cidr):
     if row.get('IamInstanceProfile'):raise Blocked('Unexpected instance profile')
     mappings=[x for x in row.get('BlockDeviceMappings',[]) if x.get('DeviceName')==image['RootDeviceName']]
     if len(row.get('BlockDeviceMappings',[]))!=1 or len(mappings)!=1 or mappings[0].get('Ebs',{}).get('DeleteOnTermination') is not True:raise Blocked('Root mapping mismatch')
-    vid=mappings[0]['Ebs']['VolumeId'];vols=aws.call(['ec2','describe-volumes','--volume-ids',vid,'--query','Volumes'])
+    vid=mappings[0]['Ebs']['VolumeId'];vols=aws.call(['ec2','describe-volumes','--volume-ids',vid,'--query','Volumes'],timeout=10)
     if len(vols)!=1 or vols[0].get('VolumeType')!='gp3' or vols[0].get('Size')!=8 or vols[0].get('Encrypted') is not True or not tagged(vols[0],j.data['run_id'],'campus-lf-root'):raise Blocked('Root volume mismatch')
-    credit=aws.call(['ec2','describe-instance-credit-specifications','--instance-ids',j.data['instance_id'],'--query','InstanceCreditSpecifications'])
+    credit=aws.call(['ec2','describe-instance-credit-specifications','--instance-ids',j.data['instance_id'],'--query','InstanceCreditSpecifications'],timeout=10)
     if len(credit)!=1 or credit[0].get('CpuCredits')!='standard':raise Blocked('Standard CPU-credit mode not verified')
     group=owned_group(aws,j,network)
     if not exact_ssh_ingress(group,cidr):raise Blocked('Unexpected security-group ingress')
     egress=group.get('IpPermissionsEgress') or []
     if not any(r.get('IpProtocol')=='-1' and any(x.get('CidrIp')=='0.0.0.0/0' for x in r.get('IpRanges',[])) for r in egress):raise Blocked('Expected bootstrap egress unavailable')
-    if aws.call(['ec2','describe-addresses','--filters','Name=instance-id,Values='+j.data['instance_id'],'--query','Addresses']):raise Blocked('Unexpected Elastic IP association')
+    if aws.call(['ec2','describe-addresses','--filters','Name=instance-id,Values='+j.data['instance_id'],'--query','Addresses'],timeout=10):raise Blocked('Unexpected Elastic IP association')
     j.data['root_volume_id']=vid;j.data['egress']='default IPv4 outbound permitted for package repositories';j.event('independent_instance_configuration','PASS')
     return row['PublicIpAddress']
 
-def trusted_known_host(aws,iid,public_ip,known_hosts,deadline,*,runner=subprocess.run,clock=time.monotonic,sleep=time.sleep):
+def _ssh_scan_fingerprint(line):
+    fields=line.strip().split()
+    if len(fields)<3 or not fields[1].startswith(('ssh-','ecdsa-')):return None
+    try:raw=base64.b64decode(fields[2],validate=True)
+    except (ValueError,TypeError):return None
+    if len(raw)<4:return None
+    size=int.from_bytes(raw[:4],'big')
+    if size<1 or size>len(raw)-4:return None
+    try:algorithm=raw[4:4+size].decode('ascii')
+    except UnicodeDecodeError:return None
+    if algorithm!=fields[1]:return None
+    digest=base64.b64encode(hashlib.sha256(raw).digest()).decode('ascii').rstrip('=')
+    return 'SHA256:'+digest
+
+
+def serial_console_boot_diagnostic(aws,j,deadline,*,clock=time.monotonic,runner=subprocess.run,popen=subprocess.Popen):
+    """Passively collect serial boot output after verifying AWS's service identity."""
+    result={'status':'unavailable','endpoint_identity':'not_checked','guest_fingerprint_block':False,'guest_public_key_block':False,'output_received':False}
+    remaining=deadline-clock()
+    if remaining<20:return {**result,'status':'skipped_deadline'}
+    try:account=aws.call(['ec2','get-serial-console-access-status'],timeout=min(10,remaining))
+    except AWSFailure as exc:
+        if exc.code in ('ExpiredToken','ExpiredTokenException','InvalidClientTokenId','UnrecognizedClientException'):raise
+        return {**result,'error':exc.code}
+    if not isinstance(account,dict) or account.get('SerialConsoleAccessEnabled') is not True:
+        return {**result,'error':'SerialConsoleAccessDisabled'}
+    ssh=shutil.which('ssh');keygen=shutil.which('ssh-keygen');keyscan=shutil.which('ssh-keyscan')
+    if not all((ssh,keygen,keyscan)):return {**result,'error':'OpenSSHUnavailable'}
+    temp=None;process=None
+    try:
+        temp=tempfile.TemporaryDirectory(prefix='m2-serial-',dir=str(j.path.parent))
+        if not key_acl_restrictive(Path(temp.name)):
+            return {**result,'error':'TemporaryDirectoryAclUnsafe'}
+        private=Path(temp.name)/'serial-ed25519';known=Path(temp.name)/'known_hosts'
+        generated=runner([keygen,'-q','-t','ed25519','-N','','-C','m2-serial-diagnostic','-f',str(private)],capture_output=True,timeout=10)
+        public_path=Path(str(private)+'.pub')
+        if generated.returncode or not private.is_file() or not public_path.is_file():
+            return {**result,'error':'EphemeralKeyUnavailable'}
+        public_parts=public_path.read_text(encoding='ascii').strip().split()
+        if len(public_parts)<2 or public_parts[0]!='ssh-ed25519':return {**result,'error':'EphemeralKeyInvalid'}
+        scanned=runner([keyscan,'-T','4','-t','ed25519,ecdsa,rsa',SERIAL_ENDPOINT],capture_output=True,text=True,timeout=8)
+        trusted=[line for line in scanned.stdout.splitlines() if line and not line.startswith('#') and _ssh_scan_fingerprint(line)==SERIAL_ENDPOINT_FINGERPRINT]
+        if not trusted:return {**result,'endpoint_identity':'mismatch_or_unavailable','error':'PublishedEndpointFingerprintNotObserved'}
+        fields=trusted[0].split()
+        known.write_text(SERIAL_ENDPOINT+' '+fields[1]+' '+fields[2]+'\n',encoding='ascii')
+        result['endpoint_identity']='verified'
+        remaining=deadline-clock()
+        if remaining<12:return {**result,'status':'skipped_deadline'}
+        response=aws.call([
+            'ec2-instance-connect','send-serial-console-ssh-public-key',
+            '--instance-id',j.data['instance_id'],'--serial-port','0',
+            '--ssh-public-key',' '.join(public_parts[:2]),
+        ],timeout=min(15,remaining))
+        if not isinstance(response,dict) or response.get('Success') is not True:
+            return {**result,'error':'EphemeralKeyRejected'}
+        remaining=deadline-clock()
+        if remaining<3:return {**result,'status':'key_submitted_connection_skipped'}
+        command=[ssh,'-i',str(private),'-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes','-o','HostKeyAlias='+SERIAL_ENDPOINT,'-o','UserKnownHostsFile='+str(known),'-o','GlobalKnownHostsFile=NUL','-o','ConnectTimeout=5','-o','ConnectionAttempts=1','-tt',j.data['instance_id']+'.port0@'+SERIAL_ENDPOINT]
+        process=popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        timed_out=False
+        try:output,error=process.communicate(input=b'\n',timeout=min(12,max(1,remaining)))
+        except subprocess.TimeoutExpired:
+            timed_out=True;process.terminate()
+            try:output,error=process.communicate(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill();output,error=process.communicate(timeout=2)
+        text=output.decode('utf-8','replace') if isinstance(output,bytes) else str(output or '')
+        result.update({
+            'status':'connected' if output or process.returncode==0 else ('bounded_timeout' if timed_out else 'no_output'),
+            'connection_returncode':process.returncode,'output_received':bool(output),
+            'guest_fingerprint_block':bool(re.search(r'BEGIN SSH HOST KEY FINGERPRINTS',text)),
+            'guest_public_key_block':bool(re.search(r'BEGIN SSH HOST KEY KEYS',text)),
+            'trusted_evidence':text,
+        })
+        return result
+    except AWSFailure as exc:
+        if exc.code in ('ExpiredToken','ExpiredTokenException','InvalidClientTokenId','UnrecognizedClientException'):raise
+        return {**result,'error':exc.code}
+    except (OSError,ValueError,subprocess.SubprocessError) as exc:
+        return {**result,'error':type(exc).__name__}
+    finally:
+        try:
+            if process is not None and process.poll() is None:
+                process.kill()
+                try:process.communicate(timeout=2)
+                except (OSError,subprocess.SubprocessError):pass
+        finally:
+            if temp is not None:temp.cleanup()
+
+
+def _safe_status(value):
+    if not isinstance(value,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,32}',value):return 'missing'
+    return value.lower()
+
+
+def _status_reason_codes(section,record):
+    codes=[]
+    for detail in (record.get(section) or {}).get('Details') or []:
+        if not isinstance(detail,dict):continue
+        codes.append(section.lower()+':'+_safe_status(detail.get('Name'))+':'+_safe_status(detail.get('Status')))
+    return codes
+
+
+def read_instance_health(aws,j,network,*,timeout=10):
+    """Return exact-instance health; missing or initializing checks remain pending."""
+    row=describe_owned(aws,j,network)
+    state=_safe_status((row.get('State') or {}).get('Name'))
+    if state not in ('pending','running'):raise Blocked('Instance left the pending/running lifecycle during health checks')
+    checks=aws.call([
+        'ec2','describe-instance-status','--instance-ids',j.data['instance_id'],
+        '--include-all-instances','--query','InstanceStatuses',
+    ],timeout=timeout)
+    if not isinstance(checks,list):checks=[]
+    if len(checks)>1:raise Blocked('Health response was ambiguous for the exact instance')
+    record=checks[0] if checks else None
+    if record and record.get('InstanceId')!=j.data['instance_id']:
+        raise Blocked('Health response did not match the exact instance')
+    instance_status=_safe_status(((record or {}).get('InstanceStatus') or {}).get('Status'))
+    system_status=_safe_status(((record or {}).get('SystemStatus') or {}).get('Status'))
+    reason_codes=_status_reason_codes('InstanceStatus',record or {})+_status_reason_codes('SystemStatus',record or {})
+    ebs_status=_safe_status(((record or {}).get('AttachedEbsStatus') or {}).get('Status'))
+    if ebs_status=='missing' and j.data.get('root_volume_id'):
+        try:volumes=aws.call(['ec2','describe-volume-status','--volume-ids',j.data['root_volume_id'],'--query','VolumeStatuses'],timeout=timeout)
+        except AWSFailure as exc:
+            if exc.code in ('ExpiredToken','ExpiredTokenException','InvalidClientTokenId','UnrecognizedClientException'):raise
+            if exc.code in ('UnauthorizedOperation','AccessDenied','AccessDeniedException','InvalidAction','UnsupportedOperation'):
+                ebs_status='unavailable-'+exc.code
+            else:raise
+        else:
+            if not isinstance(volumes,list) or len(volumes)!=1 or volumes[0].get('VolumeId')!=j.data['root_volume_id']:
+                ebs_status='missing'
+            else:
+                status=volumes[0].get('VolumeStatus') or {}
+                ebs_status=_safe_status(status.get('Status'))
+                for detail in status.get('Details') or []:
+                    if isinstance(detail,dict):reason_codes.append('ebs:'+_safe_status(detail.get('Name'))+':'+_safe_status(detail.get('Status')))
+    elif ebs_status=='missing':
+        ebs_status='unsupported-no-volume-reference'
+    for event in (record or {}).get('Events') or []:
+        if isinstance(event,dict) and isinstance(event.get('Code'),str) and re.fullmatch(r'[A-Za-z0-9_.-]{1,64}',event['Code']):
+            reason_codes.append('event:'+event['Code'])
+    impaired=(instance_status=='impaired' or system_status=='impaired' or ebs_status in ('impaired','warning') or any(x.endswith(':failed') for x in reason_codes))
+    ebs_pending=ebs_status in ('initializing','insufficient-data','not-applicable')
+    healthy=(state=='running' and record is not None and instance_status=='ok' and system_status=='ok' and not ebs_pending and not impaired)
+    return {
+        'observed_at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        'instance_state':state,'instance_status':instance_status,'system_status':system_status,
+        'attached_ebs_status':ebs_status,'reason_codes':sorted(set(reason_codes)),
+        'readiness':'impaired' if impaired else ('ok' if healthy else 'pending'),
+    }
+
+
+def _sanitized_diagnostic(result):
+    if not isinstance(result,dict):return {'status':'not_attempted' if result is None else 'unavailable','error':None if result is None else 'InvalidDiagnosticResult'}
+    return {k:v for k,v in result.items() if k!='trusted_evidence'}
+
+
+def wait_for_instance_health(aws,j,network,deadline,*,clock=time.monotonic,sleep=time.sleep,
+                             status_reader=read_instance_health,diagnostic=None,
+                             poll_interval=HEALTH_POLL_INTERVAL_SECONDS,max_wait=HEALTH_MAX_WAIT_SECONDS):
+    """Poll exact-instance system, instance, and available EBS health within reserves."""
+    started=clock();health_deadline=min(deadline-HEALTH_FINAL_RESERVE_SECONDS,started+max_wait)
+    if health_deadline<=started:raise Blocked('Insufficient bounded time for health checks and cleanup reserve')
+    history=[];executor=None;future=None;diagnostic_result=None
+    def resolve_diagnostic(wait_seconds,propagate_auth=False):
+        try:return future.result(timeout=max(0,wait_seconds))
+        except FutureTimeout:return {'status':'bounded_timeout'}
+        except AWSFailure as exc:
+            if propagate_auth and exc.code in ('ExpiredToken','ExpiredTokenException','InvalidClientTokenId','UnrecognizedClientException'):raise
+            return {'status':'unavailable','error':exc.code}
+        except BaseException as exc:return {'status':'unavailable','error':type(exc).__name__}
+    try:
+        while clock()<health_deadline:
+            remaining=deadline-clock()
+            if remaining<=HEALTH_FINAL_RESERVE_SECONDS:raise Blocked('Health deadline reached with cleanup reserve preserved')
+            snapshot=status_reader(aws,j,network,timeout=max(1,min(10,remaining)))
+            history.append(snapshot);j.data['health_checks']=history[-40:]
+            j.event('instance_health_poll',snapshot['readiness'],detail={k:snapshot[k] for k in ('instance_state','instance_status','system_status','attached_ebs_status','reason_codes')})
+            if diagnostic and snapshot['instance_state']=='running' and future is None:
+                executor=ThreadPoolExecutor(max_workers=1,thread_name_prefix='m2-serial-diagnostic')
+                future=executor.submit(diagnostic)
+            if snapshot['readiness']=='impaired':
+                raise Blocked('EC2 instance, system, or attached-EBS health is impaired; inspect sanitized reason codes')
+            if snapshot['readiness']=='ok':
+                if future is not None:diagnostic_result=resolve_diagnostic(min(SERIAL_DIAGNOSTIC_MAX_SECONDS,max(0,deadline-clock()-HEALTH_FINAL_RESERVE_SECONDS)),propagate_auth=True)
+                j.data['instance_health_final']=snapshot;j.data['health_diagnostic']=_sanitized_diagnostic(diagnostic_result);j.save()
+                return {'health':snapshot,'history':history,'diagnostic':diagnostic_result or {'status':'not_attempted'}}
+            sleep(min(poll_interval,max(0,health_deadline-clock())))
+        raise Blocked('EC2 health checks remained pending at the bounded deadline')
+    finally:
+        if future is not None and diagnostic_result is None:
+            diagnostic_result=resolve_diagnostic(min(SERIAL_DIAGNOSTIC_MAX_SECONDS,max(0,deadline-clock()-HEALTH_FINAL_RESERVE_SECONDS)))
+            j.data['health_diagnostic']=_sanitized_diagnostic(diagnostic_result);j.save()
+        if executor is not None:executor.shutdown(wait=True)
+
+
+def trusted_known_host(aws,iid,public_ip,known_hosts,deadline,*,additional_evidence='',runner=subprocess.run,clock=time.monotonic,sleep=time.sleep):
     def probe():
         remaining = deadline - clock()
         if remaining < 1:
@@ -165,7 +375,7 @@ def trusted_known_host(aws,iid,public_ip,known_hosts,deadline,*,runner=subproces
             if exc.code in ('Timeout', 'UnclassifiedError'):
                 return False
             raise
-        if not console:
+        if not console and not additional_evidence:
             return False
         remaining = deadline - clock()
         if remaining < 1:
@@ -180,8 +390,9 @@ def trusted_known_host(aws,iid,public_ip,known_hosts,deadline,*,runner=subproces
             )
         except (OSError, subprocess.TimeoutExpired):
             return False
+        evidence='\n'.join(value for value in (console,additional_evidence) if value)
         for line in p.stdout.splitlines():
-            if line.startswith('#') or not host_fingerprint_matches(console, line):
+            if line.startswith('#') or not host_fingerprint_matches(evidence, line):
                 continue
             fields = line.split()
             entry = 'campus-phase03 ' + fields[1] + ' ' + fields[2] + '\n'
@@ -197,18 +408,40 @@ def trusted_known_host(aws,iid,public_ip,known_hosts,deadline,*,runner=subproces
     return wait_until(probe, deadline, interval=10, clock=clock, sleep=sleep)
 
 def ssh_bootstrap(key,public_ip,known_hosts,remaining,runner=subprocess.run):
-    # The accepted output contains only allowlisted OS, version and capacity fields.
-    remote="set -eu; timeout 120 cloud-init status --wait >/dev/null; . /etc/os-release; [ \"$ID\" = amzn ]; [ \"${VERSION_ID%%.*}\" = 2023 ]; [ \"$(uname -m)\" = x86_64 ]; systemctl is-active --quiet docker; printf 'CPU=%s\\n' \"$(getconf _NPROCESSORS_ONLN)\"; awk '/^MemTotal:/ {print \"MEM_KIB=\" $2}' /proc/meminfo; df -Pk / | awk 'NR==2 {print \"ROOT_KIB=\" $2}'; printf 'DOCKER=%s\\n' \"$(sudo docker version --format '{{.Server.Version}}')\"; echo OS=al2023; echo ARCH=x86_64; echo CLOUD_INIT=done; echo DOCKER_ACTIVE=yes"
+    # The guest output is reduced to allowlisted health fields; no log lines are returned.
+    remote=r'''set -eu
+timeout 45 cloud-init status --wait >/dev/null 2>&1
+. /etc/os-release
+test "$ID" = amzn
+test "${VERSION_ID%%.*}" = 2023
+test "$(uname -m)" = x86_64
+ci="$(cloud-init status --long 2>/dev/null | awk -F': ' '$1 == "status" {print $2; exit}')"
+ci_errors="$(awk 'BEGIN{IGNORECASE=1} /Traceback|(^|[[:space:]])ERROR([:[:space:]]|$)/ {n++} END{print n+0}' /var/log/cloud-init.log /var/log/cloud-init-output.log 2>/dev/null)"
+pkg="$(rpm -q --qf '%{NAME}' docker 2>/dev/null || true)"
+if grep -q 'Campus Phase 03 bootstrap completed' /var/log/campus-phase03-bootstrap.log 2>/dev/null; then bootstrap=completed; else bootstrap=missing; fi
+systemctl is-enabled --quiet docker
+systemctl is-active --quiet docker
+ver="$(sudo docker version --format '{{.Server.Version}}')"
+info="$(sudo docker info --format '{{.ServerVersion}}|{{.ContainersRunning}}|{{.Images}}')"
+count="$(sudo docker ps --quiet | wc -l | tr -d ' ')"
+cpu="$(getconf _NPROCESSORS_ONLN)"
+mem="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
+root="$(df -Pk / | awk 'NR==2 {print $2}')"
+fs="$(findmnt -n -o FSTYPE /)"
+uptime="$(awk '{print int($1)}' /proc/uptime)"
+printf 'OS=al2023\nARCH=x86_64\nUPTIME_SECONDS=%s\nCLOUD_INIT=%s\nCLOUD_INIT_LOG_ERROR_MARKERS=%s\nBOOTSTRAP=%s\nDOCKER_PACKAGE=%s\nDOCKER_ENABLED=yes\nDOCKER_ACTIVE=yes\nDOCKER=%s\nDOCKER_INFO=%s\nDOCKER_PS=%s\nCPU=%s\nMEM_KIB=%s\nROOT_KIB=%s\nFILESYSTEM=%s\n' "$uptime" "$ci" "$ci_errors" "$bootstrap" "$pkg" "$ver" "$info" "$count" "$cpu" "$mem" "$root" "$fs"'''
     cmd=['ssh','-i',str(key),'-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes','-o','HostKeyAlias=campus-phase03','-o','UserKnownHostsFile='+str(known_hosts),'-o','ConnectTimeout=8','ec2-user@'+public_ip,remote]
     try:p=runner(cmd,capture_output=True,text=True,timeout=max(1,min(150,remaining)))
     except (OSError,subprocess.TimeoutExpired) as exc:raise Blocked('SSH/bootstrap verification unavailable or timed out') from exc
     lines=p.stdout.strip().splitlines(); result={}
     for line in lines:
-        if not re.fullmatch(r'(CPU|MEM_KIB|ROOT_KIB)=[0-9]+|DOCKER=[0-9]+(?:\.[0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?|OS=al2023|ARCH=x86_64|CLOUD_INIT=done|DOCKER_ACTIVE=yes',line):raise Blocked('Unexpected bootstrap output; raw output withheld')
+        if not re.fullmatch(r'(CPU|MEM_KIB|ROOT_KIB|UPTIME_SECONDS|CLOUD_INIT_LOG_ERROR_MARKERS|DOCKER_PS)=[0-9]+|DOCKER=[0-9]+(?:\.[0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?|DOCKER_INFO=[0-9]+(?:\.[0-9]+){1,3}\|[0-9]+\|[0-9]+|OS=al2023|ARCH=x86_64|CLOUD_INIT=(?:done|running|error|disabled)|BOOTSTRAP=(?:completed|missing)|DOCKER_PACKAGE=(?:docker|missing)|DOCKER_ENABLED=yes|DOCKER_ACTIVE=yes|FILESYSTEM=(?:xfs|ext4)',line):raise Blocked('Unexpected bootstrap output; raw output withheld')
         k,v=line.split('=',1)
         if k in result:raise Blocked('Duplicate bootstrap output field')
         result[k]=v
-    if p.returncode or set(result)!={'CPU','MEM_KIB','ROOT_KIB','DOCKER','OS','ARCH','CLOUD_INIT','DOCKER_ACTIVE'} or int(result['CPU'])!=2 or int(result['MEM_KIB'])<1400000 or int(result['ROOT_KIB'])<6000000:raise Blocked('SSH/bootstrap validation failed; raw output withheld')
+    expected={'CPU','MEM_KIB','ROOT_KIB','UPTIME_SECONDS','CLOUD_INIT','CLOUD_INIT_LOG_ERROR_MARKERS','BOOTSTRAP','DOCKER_PACKAGE','DOCKER_ENABLED','DOCKER_ACTIVE','DOCKER','DOCKER_INFO','DOCKER_PS','OS','ARCH','FILESYSTEM'}
+    info=result.get('DOCKER_INFO','').split('|')
+    if p.returncode or set(result)!=expected or result['CLOUD_INIT']!='done' or int(result['CLOUD_INIT_LOG_ERROR_MARKERS'])!=0 or result['BOOTSTRAP']!='completed' or result['DOCKER_PACKAGE']!='docker' or result['DOCKER_ENABLED']!='yes' or result['DOCKER_ACTIVE']!='yes' or len(info)!=3 or info[0]!=result.get('DOCKER') or int(info[1])!=int(result['DOCKER_PS']) or int(result['CPU'])!=2 or int(result['MEM_KIB'])<1400000 or int(result['ROOT_KIB'])<6000000:raise Blocked('SSH/bootstrap validation failed; raw output withheld')
     return result
 
 def launch_args(j,network,image,key_name):
@@ -218,17 +451,17 @@ def launch_args(j,network,image,key_name):
     return ['ec2','run-instances','--image-id',image['ImageId'],'--instance-type','t3.small','--count','1:1','--key-name',key_name,'--network-interfaces',nic,'--block-device-mappings',root,'--metadata-options','HttpEndpoint=enabled,HttpTokens=required,HttpPutResponseHopLimit=1','--credit-specification','CpuCredits=standard','--client-token',j.data['client_token'],'--user-data','fileb://'+str(ROOT/'infra/member-2/bootstrap-al2023.sh'),'--tag-specifications',tag_spec('instance','campus-lf-ec2',run),tag_spec('volume','campus-lf-root',run)]
 
 def validate_running(aws,j,network,image,key_path,cidr,deadline,clock=time.monotonic):
-    def healthy():
-        row=describe_owned(aws,j,network);state=row.get('State',{}).get('Name')
-        if state in ('stopping','stopped','shutting-down','terminated'):raise Blocked('Instance left the running lifecycle during validation')
-        if state!='running':return False
-        checks=aws.call(['ec2','describe-instance-status','--instance-ids',j.data['instance_id'],'--include-all-instances','--query','InstanceStatuses'])
-        return len(checks)==1 and checks[0].get('InstanceStatus',{}).get('Status')=='ok' and checks[0].get('SystemStatus',{}).get('Status')=='ok'
-    wait_until(healthy,deadline);j.event('instance_system_checks','PASS')
+    health=wait_for_instance_health(
+        aws,j,network,deadline,clock=clock,
+                diagnostic=lambda:serial_console_boot_diagnostic(aws,j,deadline,clock=clock),
+    )
+    j.event('instance_system_checks','PASS',detail=health['health'])
     public_ip=verify_instance(aws,j,network,image,cidr)
+    j.data['current_validation_public_ip']=public_ip;j.save()
     known_hosts=j.path.with_name(j.path.stem+'-known-hosts')
-    trusted_known_host(aws,j.data['instance_id'],public_ip,known_hosts,min(deadline,clock()+180));j.event('host_key_verified_against_console','PASS')
-    j.data['bootstrap']=ssh_bootstrap(key_path,public_ip,known_hosts,max(1,deadline-clock()));j.event('ssh_bootstrap','PASS')
+    evidence=(health.get('diagnostic') or {}).get('trusted_evidence','')
+    trusted_known_host(aws,j.data['instance_id'],public_ip,known_hosts,min(deadline,clock()+60),additional_evidence=evidence);j.event('host_key_verified_against_console','PASS')
+    j.data['bootstrap']=ssh_bootstrap(key_path,public_ip,known_hosts,max(1,min(90,deadline-clock()-180)));j.event('ssh_bootstrap','PASS')
     j.data['state']='validation_complete';j.save()
 
 def apply(aws,j,network,image,key_name,key_path,cidr,deadline,*,clock=time.monotonic,resume=False):

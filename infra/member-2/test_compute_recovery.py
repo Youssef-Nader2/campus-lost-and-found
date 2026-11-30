@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from compute_aws import AWS, AWSFailure
 from compute_security import SecurityFailure, console_output_text, host_fingerprint_matches, match_key_pair
-from compute_runtime import Blocked, Journal, apply, exact_ssh_ingress, stop_owned, wait_until, ssh_bootstrap, launch_args, resume_validation, fresh_plan, trusted_known_host, validate_running
+from compute_runtime import Blocked, Journal, apply, exact_ssh_ingress, stop_owned, wait_until, ssh_bootstrap, launch_args, resume_validation, fresh_plan, trusted_known_host, validate_running, read_instance_health, wait_for_instance_health
 from compute import completed_running_seconds, cumulative_known_cost_usd, known_cost_usd
 
 NETWORK={'vpc':'vpc-example','public':'subnet-example'}
@@ -32,8 +32,8 @@ def obj_tags(run,name):
     return [{'Key':k,'Value':v} for k,v in values.items()]
 
 class FakeAWS:
-    def __init__(self,j,ambiguous=False,stop_error=False,start_ambiguous=False):
-        self.j=j;self.ambiguous=ambiguous;self.stop_error=stop_error;self.start_ambiguous=start_ambiguous;self.run_count=0;self.stop_count=0;self.start_count=0;self.sg_count=0;self.state='running'
+    def __init__(self,j,ambiguous=False,stop_error=False,start_ambiguous=False,status_sequence=None,status_error=None):
+        self.j=j;self.ambiguous=ambiguous;self.stop_error=stop_error;self.start_ambiguous=start_ambiguous;self.status_sequence=list(status_sequence or []);self.status_error=status_error;self.run_count=0;self.stop_count=0;self.start_count=0;self.sg_count=0;self.state='running'
     def call(self,args,**kwargs):
         op=args[1]
         if kwargs.get('dry'):return None
@@ -47,7 +47,13 @@ class FakeAWS:
             if '--filters' in args and self.run_count==0:return []
             return [{'InstanceId':'i-example','ImageId':IMAGE['ImageId'],'VpcId':NETWORK['vpc'],'SubnetId':NETWORK['public'],
                      'State':{'Name':self.state},'Tags':obj_tags(self.j.data['run_id'],'campus-lf-ec2')}]
-        if op=='describe-instance-status':return [{'InstanceStatus':{'Status':'ok'},'SystemStatus':{'Status':'ok'}}]
+        if op=='describe-instance-status':
+            if self.status_error:raise AWSFailure(self.status_error)
+            if self.status_sequence:
+                value=self.status_sequence.pop(0)
+                if isinstance(value,BaseException):raise value
+                return value
+            return [{'InstanceId':'i-example','InstanceStatus':{'Status':'ok','Details':[{'Name':'reachability','Status':'passed'}]},'SystemStatus':{'Status':'ok','Details':[{'Name':'reachability','Status':'passed'}]},'AttachedEbsStatus':{'Status':'ok'}}]
         if op=='start-instances':
             self.start_count+=1;self.state='running'
             if self.start_ambiguous:raise AWSFailure('Timeout')
@@ -189,6 +195,77 @@ class RecoveryTests(unittest.TestCase):
                     runner=lambda *args, **kwargs: None, clock=lambda: 2,
                 )
 
+    def test_health_wait_treats_initializing_and_missing_status_as_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j=self.make_journal(tmp);j.data.update(state='running',instance_id='i-example')
+            snapshots=[
+                {'instance_state':'running','instance_status':'initializing','system_status':'ok','attached_ebs_status':'ok','reason_codes':['instancestatus:reachability:initializing'],'readiness':'pending'},
+                {'instance_state':'running','instance_status':'missing','system_status':'missing','attached_ebs_status':'missing','reason_codes':[],'readiness':'pending'},
+                {'instance_state':'running','instance_status':'ok','system_status':'ok','attached_ebs_status':'ok','reason_codes':[],'readiness':'ok'},
+            ]
+            now=[0];pauses=[]
+            def read(*args,**kwargs):return snapshots.pop(0)
+            def sleep(seconds):pauses.append(seconds);now[0]+=seconds
+            result=wait_for_instance_health(FakeAWS(j),j,NETWORK,10000,clock=lambda:now[0],sleep=sleep,status_reader=read)
+            self.assertEqual(result['health']['readiness'],'ok')
+            self.assertEqual(pauses,[15,15])
+            self.assertEqual(len(j.data['health_checks']),3)
+
+    def test_empty_exact_instance_status_response_is_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j=self.make_journal(tmp);j.data.update(state='running',instance_id='i-example')
+            aws=FakeAWS(j,status_sequence=[[]])
+            with patch('compute_runtime.describe_owned',return_value={'State':{'Name':'running'}}):
+                result=read_instance_health(aws,j,NETWORK)
+            self.assertEqual(result['readiness'],'pending')
+            self.assertEqual((result['instance_status'],result['system_status']),('missing','missing'))
+
+    def test_impaired_health_fails_immediately_with_sanitized_reason(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j=self.make_journal(tmp);j.data.update(state='running',instance_id='i-example')
+            status=[{'InstanceId':'i-example','InstanceStatus':{'Status':'impaired','Details':[{'Name':'reachability','Status':'failed'}]},'SystemStatus':{'Status':'ok'},'AttachedEbsStatus':{'Status':'ok'}}]
+            aws=FakeAWS(j,status_sequence=[status])
+            with patch('compute_runtime.describe_owned',return_value={'State':{'Name':'running'}}):
+                result=read_instance_health(aws,j,NETWORK)
+            self.assertEqual(result['readiness'],'impaired')
+            self.assertIn('instancestatus:reachability:failed',result['reason_codes'])
+
+    def test_expired_credentials_abort_health_polling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j=self.make_journal(tmp);j.data.update(state='running',instance_id='i-example')
+            aws=FakeAWS(j,status_error='ExpiredToken')
+            with patch('compute_runtime.describe_owned',return_value={'State':{'Name':'running'}}):
+                with self.assertRaises(AWSFailure) as ctx:
+                    wait_for_instance_health(aws,j,NETWORK,10000,clock=lambda:100,status_reader=read_instance_health)
+            self.assertEqual(ctx.exception.code,'ExpiredToken')
+
+    def test_health_deadline_is_bounded_and_preserves_final_reserve(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j=self.make_journal(tmp);j.data.update(state='running',instance_id='i-example')
+            now=[0];calls=[]
+            pending={'instance_state':'running','instance_status':'initializing','system_status':'ok','attached_ebs_status':'ok','reason_codes':[],'readiness':'pending'}
+            def read(*args,**kwargs):calls.append(1);return pending
+            def sleep(seconds):now[0]+=seconds
+            with self.assertRaises(Blocked):
+                wait_for_instance_health(FakeAWS(j),j,NETWORK,500,clock=lambda:now[0],sleep=sleep,status_reader=read)
+            self.assertEqual(len(calls),6)
+            self.assertEqual(now[0],80)
+
+    def test_serial_diagnostics_start_while_instance_checks_are_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j=self.make_journal(tmp);j.data.update(state='running',instance_id='i-example')
+            now=[0];calls=[0];diagnostics=[]
+            pending={'instance_state':'running','instance_status':'initializing','system_status':'ok','attached_ebs_status':'ok','reason_codes':[],'readiness':'pending'}
+            healthy={**pending,'instance_status':'ok','readiness':'ok'}
+            def read(*args,**kwargs):
+                calls[0]+=1
+                return pending if calls[0]==1 else healthy
+            def diagnostic():diagnostics.append('started');return {'status':'connected','trusted_evidence':'synthetic'}
+            result=wait_for_instance_health(FakeAWS(j),j,NETWORK,10000,clock=lambda:now[0],sleep=lambda seconds:now.__setitem__(0,now[0]+seconds),status_reader=read,diagnostic=diagnostic)
+            self.assertEqual(diagnostics,['started'])
+            self.assertEqual(result['diagnostic']['trusted_evidence'],'synthetic')
+            self.assertNotIn('trusted_evidence',j.data['health_diagnostic'])
+
     def test_validation_uses_the_current_ephemeral_ip(self):
         with tempfile.TemporaryDirectory() as tmp:
             j = self.make_journal(tmp)
@@ -205,9 +282,10 @@ class RecoveryTests(unittest.TestCase):
                     'compute_runtime.trusted_known_host',
                     side_effect=lambda *args, **kwargs: seen.append(args[2]) or True,
                 ),
+                patch('compute_runtime.serial_console_boot_diagnostic',return_value={'status':'unavailable','trusted_evidence':''}),
                 patch('compute_runtime.ssh_bootstrap', return_value={'OS': 'al2023'}),
             )
-            with patches[0], patches[1], patches[2], patches[3]:
+            with patches[0], patches[1], patches[2], patches[3], patches[4]:
                 validate_running(aws, j, NETWORK, IMAGE, 'synthetic', CIDR, 10**12, clock=lambda: 100)
             self.assertEqual(seen,['198.51.100.24'])
     def test_ingress_rejects_extra_or_broad_rules(self):
@@ -218,10 +296,12 @@ class RecoveryTests(unittest.TestCase):
     def test_deadline_does_not_wait_forever(self):
         with self.assertRaises(Blocked):wait_until(lambda:False,0,clock=lambda:1,sleep=lambda _:None)
     def test_bootstrap_output_must_be_complete_and_allowlisted(self):
-        ok='CPU=2\nMEM_KIB=1800000\nROOT_KIB=7000000\nDOCKER=27.0.1\nOS=al2023\nARCH=x86_64\nCLOUD_INIT=done\nDOCKER_ACTIVE=yes\n'
+        ok='CPU=2\nMEM_KIB=1800000\nROOT_KIB=7000000\nUPTIME_SECONDS=60\nDOCKER=27.0.1\nDOCKER_INFO=27.0.1|0|0\nDOCKER_PS=0\nOS=al2023\nARCH=x86_64\nCLOUD_INIT=done\nCLOUD_INIT_LOG_ERROR_MARKERS=0\nBOOTSTRAP=completed\nDOCKER_PACKAGE=docker\nDOCKER_ENABLED=yes\nDOCKER_ACTIVE=yes\nFILESYSTEM=xfs\n'
         result=ssh_bootstrap('unused','203.0.113.10','unused',30,runner=lambda *a,**k:subprocess.CompletedProcess([],0,ok,''))
         self.assertEqual(result['CPU'],'2')
         with self.assertRaises(Blocked):ssh_bootstrap('unused','203.0.113.10','unused',30,runner=lambda *a,**k:subprocess.CompletedProcess([],0,ok+'UNEXPECTED=x\n',''))
+        errors=ok.replace('CLOUD_INIT_LOG_ERROR_MARKERS=0','CLOUD_INIT_LOG_ERROR_MARKERS=1')
+        with self.assertRaises(Blocked):ssh_bootstrap('unused','203.0.113.10','unused',30,runner=lambda *a,**k:subprocess.CompletedProcess([],0,errors,''))
     def test_cumulative_cost_includes_prior_intervals_and_retention_age(self):
         journal={'state':'stopped','events':[
             {'step':'run_instances','status':'PASS','time_utc':'2026-11-01T00:00:00+00:00'},
@@ -235,6 +315,15 @@ class RecoveryTests(unittest.TestCase):
     def test_cumulative_cost_refuses_incomplete_or_running_journal(self):
         with self.assertRaises(ValueError):completed_running_seconds({'events':[{'step':'run_instances','status':'PASS','time_utc':'2026-11-01T00:00:00+00:00'}]})
         with self.assertRaises(ValueError):cumulative_known_cost_usd({'state':'running','events':[]},'2026-11-01T00:00:00Z')
+
+    def test_cost_journal_accepts_only_explicit_conservative_unreconciled_interval(self):
+        journal={'events':[
+            {'step':'unreconciled_running_interval_start','status':'PASS','time_utc':'2026-11-01T00:00:00+00:00'},
+            {'step':'stop_instances','status':'PASS','time_utc':'2026-11-01T00:02:00+00:00'},
+        ]}
+        # The estimator counts at least one billed minute plus one minute of
+        # request/stop uncertainty, even when the observed interval exceeds a minute.
+        self.assertEqual(completed_running_seconds(journal),180)
 
     def test_apply_requires_confirmation_and_current_budget(self):
         import compute
