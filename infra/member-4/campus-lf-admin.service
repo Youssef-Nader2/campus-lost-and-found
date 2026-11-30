@@ -1,0 +1,20 @@
+[Unit]
+Description=Campus Lost and Found loopback-only admin panel (SSH tunnel access)
+Requires=docker.service campus-lf-compose.service
+After=docker.service campus-lf-compose.service
+
+[Service]
+Type=simple
+User=root
+UMask=0077
+ExecStartPre=/usr/bin/python3 /usr/local/sbin/campus-lf-ebs-guard.py
+ExecStart=/usr/bin/python3 /usr/local/sbin/campus-lf-admin-run.py
+ExecStopPost=-/usr/bin/docker stop --time 15 campus-lf-admin
+ExecStopPost=/usr/bin/rm -f /run/campus-lf-admin.env
+Restart=always
+RestartSec=5
+TimeoutStartSec=60
+TimeoutStopSec=25
+
+[Install]
+WantedBy=multi-user.target

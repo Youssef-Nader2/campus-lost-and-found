@@ -1,6 +1,6 @@
 # Campus Lost & Found
 
-A CSE363 campus lost-property project with instructor and full-team approval confirmed per the student statement dated 2026-11-30. The local app, PostgreSQL repository, and local/S3 photo adapters are implemented. M4 Phase 01 adds a digest-pinned Docker release and Compose configurations, verified locally; it does not deploy to AWS. M3 has verified the existing UUID-mounted EBS volume, S3 bucket, and file-level snapshot/restore. Live container credentials, AWS application deployment and endpoint, PostgreSQL-on-EBS persistence, and cloud/system acceptance remain pending. Use synthetic data only.
+A CSE363 campus lost-property project with instructor and full-team approval confirmed per the student statement dated 2026-11-30. The local app, PostgreSQL repository, and local/S3 photo adapters are implemented. M4 Phase 01 added the digest-pinned Docker release and guarded Compose configuration; M4 Phase 02 deployed the existing instance. M4 Phase 03 verified PostgreSQL-on-EBS and S3-photo persistence across guarded container recreation, enabled the isolated admin panel behind an SSH tunnel, and recorded the remaining database-backup and cleanup handoffs. The demo remains HTTP-only and operator-restricted; use synthetic data only. See the [M4 deployment report](docs/member-4/PHASE_02_REPORT.md) and [M4 Phase 03 validation](docs/member-4/PHASE_03_REPORT.md).
 
 The proposed architecture uses FastAPI/Jinja2 and PostgreSQL on one EC2 instance, EBS for DB files and private versioned S3 for optional photos. HTTP-only public administration is unsafe; later phases must provide HTTPS or an appropriately restricted SSH tunnel. See [architecture](docs/architecture.md), [security](docs/security-design.md), [scope](docs/project-scope.md), [requirements](docs/requirements.md), [traceability](docs/requirements-traceability.md), [database design](docs/database-design.md), [contracts](docs/integration-contracts.md), [Phase 04 handoff](docs/handoffs/member-1-phase-04.md) and [Phase 04 report](docs/reports/member-1/PHASE_04_REPORT.md).
 
@@ -30,7 +30,7 @@ Remove-Item Env:TEST_DATABASE_CLUSTER_ID
 
 Remove only this project's containers, networks, and disposable DB/photo volumes with `docker compose @compose down --volumes`. Remove `.env` only if you created it for this run. Do not use a global prune.
 
-For a later AWS deployment, install the repository at `/opt/campus-lf` and provide a protected `.env` with the existing private bucket, region, DB password and approved app origin. Then install the unit and enable the guarded service:
+The AWS deployment uses the existing private bucket, protected `.env`, and guarded service. On an already prepared instance, the service is installed and enabled as follows:
 
 ```bash
 sudo install -o root -g root -m 0644 infra/member-4/campus-lf-compose.service /etc/systemd/system/campus-lf-compose.service
@@ -38,7 +38,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now campus-lf-compose
 ```
 
-Its startup script runs the root-owned M3 EBS mount guard before creating the dedicated PostgreSQL child directory or invoking Compose. The AWS overlay disables container restart policies and binds the app only to host loopback. No public TLS/ingress or admin transport is configured; resolve that access path and verify container-role credentials before a public deployment.
+Its startup script runs the root-owned M3 EBS mount guard before creating the dedicated PostgreSQL child directory or invoking Compose. The AWS overlay disables container restart policies and binds the app only to host loopback. The separate `campus-lf-admin.service` uses the same preloaded image, host networking, the app's shared database network address, and a root-owned password file; the admin process binds only EC2 loopback port 8001 and has IMDS credentials disabled. Do not publish port 8001. For AWS manual testing, use an SSH local forward from local port 18001 to EC2 loopback port 8001; the current tunnel command and private password retrieval method are provided directly to the student after each start because the public IPv4 is ephemeral. The public app remains a synthetic-only HTTP demo without TLS; this is not a production access design.
 
 ## Disposable Docker test database
 
