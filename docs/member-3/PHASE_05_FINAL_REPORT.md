@@ -48,3 +48,7 @@ Phase 04 already verified the live `LabRole` identity and allowed S3 put/get; it
 - **Network:** temporary SSH ingress is absent and the baseline source remains.
 - **Focused tests:** no application code or persistent script changed in Phase 05, so no unit suite was rerun. The Phase 04 adapter tests remain documented as 25 passing in the prior report.
 - **M4–M6:** container credential delivery, deployed photo workflow, app/DB persistence, database-consistent backup/restore, independent testing, and cost review remain pending. This sample-file restore does not prove database consistency or overall assignment completion.
+
+## Git delivery
+
+The Phase 05 report and sanitized evidence were committed and pushed on `member-3/iam-storage`. Review PR [#2 — Member 3 Phase 05: snapshot restore and final audit](https://github.com/Youssef-Nader2/campus-lost-and-found/pull/2) is open; it has not been merged.
