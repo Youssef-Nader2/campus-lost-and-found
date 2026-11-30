@@ -1,0 +1,63 @@
+{
+  "collected_utc": "2026-11-30T01:02:10.495145+00:00",
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "credentials": "PASS",
+  "role": "voclabs",
+  "journal_target_matches_expected": true,
+  "journal_acl_restrictive": true,
+  "instance_state": "stopped",
+  "key_acl_restrictive": true,
+  "key_unique_match": true,
+  "authorized_source_is_current": true,
+  "existing_ssh_rule_exact": true,
+  "instance_ami_eic_supported": true,
+  "ec2_instance_connect_prefix_list": {
+    "found": true,
+    "official_name_owner_family_match": true,
+    "temporary_prefix_rule_present": false
+  },
+  "serial_console_access_enabled": true,
+  "serial_endpoint_tools_available": true,
+  "serial_endpoint_fingerprint_verified": false,
+  "eic_permission_simulation": {
+    "ec2-instance-connect:SendSerialConsoleSSHPublicKey": "allowed",
+    "ec2-instance-connect:SendSSHPublicKey": "allowed"
+  },
+  "browser_session": "no browser app surfaced by computer-use inventory",
+  "writes_performed": false,
+  "errors": [
+    "serial_endpoint_scan:NonzeroExitNoMatchingKey"
+  ],
+  "key_match_basis": "matched local key against exact instance launch key name; key name withheld",
+  "serial_endpoint_scan_retry_result": "nonzero_exit_no_matching_key",
+  "serial_endpoint_algorithms_matching_published_fingerprint": 0,
+  "instance_health_checks": "not_evaluated_stopped",
+  "current_console_observation": {
+    "read": "PASS",
+    "timestamp_utc": "2026-11-30T00:04:51+00:00",
+    "guest_fingerprint_block_present": false,
+    "guest_public_key_block_present": false,
+    "bootstrap_completion_marker_present": false,
+    "raw_output_saved": false
+  },
+  "cost_projection": {
+    "conservative_running_seconds": 3336.326871,
+    "usd_for_two_future_15m_windows_plus_30d_volume_and_unknown_buffer": "0.8375848748384598756798765430"
+  },
+  "eic_browser_access_ready": false,
+  "eic_rule_was_added": false,
+  "separate_authorization_required_for_temporary_eic_rule": true,
+  "iam_policy_simulation_scope": "read-only identity-policy evaluation only; not a live authorization guarantee",
+  "serial_key_submission_attempted": false,
+  "aws_writes_performed": false,
+  "serial_endpoint_scan_attempts": [
+    "timeout",
+    "nonzero_exit_no_matching_key"
+  ],
+  "console_query_attempts": [
+    "ParamValidation",
+    "PASS"
+  ],
+  "credential_expiration": "not exposed by configured profile; STS identity call succeeded at collection time"
+}
