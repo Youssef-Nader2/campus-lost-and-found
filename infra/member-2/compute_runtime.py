@@ -22,6 +22,7 @@ FIXED={'Project':'CampusLostAndFound','ManagedBy':'Member2','Phase':'03','Enviro
 HEALTH_POLL_INTERVAL_SECONDS=15
 HEALTH_MAX_WAIT_SECONDS=480
 HEALTH_FINAL_RESERVE_SECONDS=420
+HEALTH_READ_TIMEOUT_SECONDS=25
 SERIAL_DIAGNOSTIC_MAX_SECONDS=90
 SERIAL_ENDPOINT='serial-console.ec2-instance-connect.us-east-1.aws'
 # AWS publishes this us-east-1 Serial Console fingerprint at:
@@ -328,7 +329,7 @@ def wait_for_instance_health(aws,j,network,deadline,*,clock=time.monotonic,sleep
     """Poll exact-instance system, instance, and available EBS health within reserves."""
     started=clock();health_deadline=min(deadline-HEALTH_FINAL_RESERVE_SECONDS,started+max_wait)
     if health_deadline<=started:raise Blocked('Insufficient bounded time for health checks and cleanup reserve')
-    history=[];executor=None;future=None;diagnostic_result=None
+    history=[];executor=None;future=None;diagnostic_result=None;consecutive_timeouts=0
     def resolve_diagnostic(wait_seconds,propagate_auth=False):
         try:return future.result(timeout=max(0,wait_seconds))
         except FutureTimeout:return {'status':'bounded_timeout'}
@@ -340,7 +341,15 @@ def wait_for_instance_health(aws,j,network,deadline,*,clock=time.monotonic,sleep
         while clock()<health_deadline:
             remaining=deadline-clock()
             if remaining<=HEALTH_FINAL_RESERVE_SECONDS:raise Blocked('Health deadline reached with cleanup reserve preserved')
-            snapshot=status_reader(aws,j,network,timeout=max(1,min(10,remaining)))
+            try:snapshot=status_reader(aws,j,network,timeout=max(1,min(HEALTH_READ_TIMEOUT_SECONDS,remaining)))
+            except AWSFailure as exc:
+                if exc.code!='Timeout':raise
+                consecutive_timeouts+=1
+                j.event('instance_health_poll','read_timeout',detail={'consecutive_timeouts':consecutive_timeouts})
+                if consecutive_timeouts>=2:raise Blocked('EC2 health API timed out twice; cleanup reserve preserved') from exc
+                sleep(min(poll_interval,max(0,health_deadline-clock())))
+                continue
+            consecutive_timeouts=0
             history.append(snapshot);j.data['health_checks']=history[-40:]
             j.event('instance_health_poll',snapshot['readiness'],detail={k:snapshot[k] for k in ('instance_state','instance_status','system_status','attached_ebs_status','reason_codes')})
             if diagnostic and snapshot['instance_state']=='running' and future is None:

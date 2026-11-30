@@ -251,6 +251,32 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(len(calls),6)
             self.assertEqual(now[0],80)
 
+    def test_transient_health_cli_timeout_retries_once_with_bounded_read_timeout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j=self.make_journal(tmp);j.data.update(state='running',instance_id='i-example')
+            now=[0];calls=[]
+            healthy={'instance_state':'running','instance_status':'ok','system_status':'ok','attached_ebs_status':'ok','reason_codes':[],'readiness':'ok'}
+            def read(*_args,timeout,**_kwargs):
+                calls.append(timeout)
+                if len(calls)==1:raise AWSFailure('Timeout')
+                return healthy
+            result=wait_for_instance_health(FakeAWS(j),j,NETWORK,10000,clock=lambda:now[0],
+                sleep=lambda seconds:now.__setitem__(0,now[0]+seconds),status_reader=read)
+            self.assertEqual(result['health']['readiness'],'ok')
+            self.assertEqual(calls,[25,25])
+            self.assertEqual(sum(e['status']=='read_timeout' for e in j.data['events']),1)
+
+    def test_repeated_health_cli_timeouts_fail_after_one_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j=self.make_journal(tmp);j.data.update(state='running',instance_id='i-example')
+            calls=[]
+            def read(*_args,timeout,**_kwargs):
+                calls.append(timeout);raise AWSFailure('Timeout')
+            with self.assertRaises(Blocked):
+                wait_for_instance_health(FakeAWS(j),j,NETWORK,10000,clock=lambda:0,
+                    sleep=lambda _seconds:None,status_reader=read)
+            self.assertEqual(calls,[25,25])
+
     def test_serial_diagnostics_start_while_instance_checks_are_pending(self):
         with tempfile.TemporaryDirectory() as tmp:
             j=self.make_journal(tmp);j.data.update(state='running',instance_id='i-example')

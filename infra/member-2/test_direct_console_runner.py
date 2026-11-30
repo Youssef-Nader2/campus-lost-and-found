@@ -1,8 +1,10 @@
 """Mock-only regressions for the bounded direct-console recovery runner."""
 import json
+import io
 import pathlib
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from compute_aws import AWSFailure
@@ -97,6 +99,73 @@ class FakeAWS:
 
 
 class DirectConsoleRunnerTests(unittest.TestCase):
+    def test_fingerprint_handoff_allows_30_minutes_and_keeps_cleanup_reserve(self):
+        now = 100.0
+        self.assertEqual(runner.fingerprint_handoff_deadline(now + 3600, now), now + 1800)
+        self.assertLessEqual(runner.fingerprint_handoff_deadline(now + 2400, now), now + 2100)
+
+    def test_fingerprint_evidence_accepts_exact_schema_and_utf8_without_bom(self):
+        fingerprint = "SHA256:" + "A" * 43
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "fingerprint.json"
+            path.write_text(json.dumps({"fingerprint": fingerprint,
+                "browser_session_closed": True}), encoding="utf-8")
+            with patch.object(runner, "key_acl_restrictive", return_value=True):
+                self.assertEqual(runner.validate_fingerprint_evidence(path), fingerprint)
+
+    def test_fingerprint_evidence_accepts_optional_base64_padding(self):
+        fingerprint = "SHA256:" + "A" * 43 + "="
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "fingerprint.json"
+            path.write_text(json.dumps({"fingerprint": fingerprint,
+                "browser_session_closed": True}), encoding="utf-8")
+            with patch.object(runner, "key_acl_restrictive", return_value=True):
+                self.assertEqual(runner.validate_fingerprint_evidence(path), fingerprint[:-1])
+
+    def test_fingerprint_evidence_rejects_malformed_json_schema_bom_and_format(self):
+        documents = (
+            b'{"fingerprint":"' + b"A" * 81 + b'":true}',
+            json.dumps({"fingerprint": "SHA256:" + "A" * 43,
+                        "browser_session_closed": False}).encode("utf-8"),
+            json.dumps({"fingerprint": "SHA256:bad",
+                        "browser_session_closed": True}).encode("utf-8"),
+            b"\xef\xbb\xbf" + json.dumps({"fingerprint": "SHA256:" + "A" * 43,
+                        "browser_session_closed": True}).encode("utf-8"),
+        )
+        with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "key_acl_restrictive", return_value=True):
+            path = pathlib.Path(tmp) / "fingerprint.json"
+            for raw in documents:
+                with self.subTest(raw_length=len(raw)):
+                    path.write_bytes(raw)
+                    with self.assertRaises(Blocked):
+                        runner.validate_fingerprint_evidence(path)
+
+    def test_fingerprint_evidence_rejects_unrestricted_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "fingerprint.json"
+            path.write_text(json.dumps({"fingerprint": "SHA256:" + "A" * 43,
+                "browser_session_closed": True}), encoding="utf-8")
+            with patch.object(runner, "key_acl_restrictive", return_value=False):
+                with self.assertRaises(Blocked):
+                    runner.validate_fingerprint_evidence(path)
+
+    def test_manual_handoff_prints_powerShell51_script_command_without_fingerprint(self):
+        fingerprint = "SHA256:" + "A" * 43
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "phase03-guest-fingerprint-000000000001.json"
+            path.write_text(json.dumps({"fingerprint": fingerprint,
+                "browser_session_closed": True}), encoding="utf-8")
+            output = io.StringIO()
+            with patch.object(runner, "key_acl_restrictive", return_value=True), \
+                 patch.object(runner.time, "monotonic", return_value=0), \
+                 redirect_stdout(output):
+                self.assertEqual(runner.manual_fp(path, 1), fingerprint)
+            printed = output.getvalue()
+            self.assertIn("WindowsPowerShell\\v1.0\\powershell.exe", printed)
+            self.assertIn("-NoProfile -ExecutionPolicy Bypass -File", printed)
+            self.assertIn("write-phase03-fingerprint.ps1", printed)
+            self.assertNotIn(fingerprint, printed)
+
     def test_baseline_and_temporary_source_require_exact_single_ssh_rule(self):
         self.assertEqual(runner.validate_ingress_stage([ssh_rule()], GROUP, "baseline", cidr=OLD)["ssh"]["SecurityGroupRuleId"], SSH_ID)
         self.assertEqual(runner.validate_ingress_stage([ssh_rule(CURRENT)], GROUP, "temporary_source", cidr=CURRENT)["ssh"]["CidrIpv4"], CURRENT)
@@ -190,12 +259,12 @@ class DirectConsoleRunnerTests(unittest.TestCase):
             self.assertTrue(path.exists())
             self.assertEqual(j.data["state"], "stopped")
 
-    def _run_mocked_phase03(self, *, browser_error=None, report_error=False):
+    def _run_mocked_phase03(self, *, browser_error=None, report_error=False, initial_state="stopped"):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = pathlib.Path(tmp)
             source_path = tmp_path / "ssh-cidr.txt"
             source_path.write_text(OLD, encoding="utf-8")
-            aws = FakeAWS([ssh_rule()])
+            aws = FakeAWS([ssh_rule()], state=initial_state)
             j = Journal(tmp_path / "journal.json")
             def row(*_args, **_kwargs):
                 return {"State": {"Name": aws.state}, "PublicIpAddress": "198.51.100.20"}
@@ -249,6 +318,12 @@ class DirectConsoleRunnerTests(unittest.TestCase):
         self.assertEqual(aws.ingress, [ssh_rule()])
         self.assertEqual(sum(op == "start-instances" and not dry for op, dry in aws.operations), 1)
         self.assertTrue(any(op == "revoke-security-group-ingress" and not dry for op, dry in aws.operations))
+
+    def test_running_instance_does_not_issue_redundant_start(self):
+        result, aws, _ = self._run_mocked_phase03(initial_state="running")
+        self.assertEqual(result["checks"]["start"], "NOT_NEEDED_ALREADY_RUNNING")
+        self.assertFalse(any(op == "start-instances" and not dry for op, dry in aws.operations))
+        self.assertEqual(aws.state, "stopped")
 
     def test_handoff_and_report_failures_still_cleanup_and_stop(self):
         result, aws, _ = self._run_mocked_phase03(browser_error="mock handoff unavailable", report_error=True)

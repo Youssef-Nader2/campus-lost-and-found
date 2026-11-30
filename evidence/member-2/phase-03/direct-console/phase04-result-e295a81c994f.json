@@ -1,0 +1,81 @@
+{
+  "collected_at_utc": "2026-11-30T11:43:35.063410+00:00",
+  "outcome": "PASS",
+  "checks": {
+    "tcp_5432_8001_denied_by_sg_configuration": true,
+    "network_configuration": {
+      "vpc_identity_cidr_state_tags": true,
+      "dns_support_and_hostnames": true,
+      "exactly_two_subnets": true,
+      "public_subnet": true,
+      "private_subnet": true,
+      "gateway_owned_and_attached": true,
+      "three_project_route_tables": true,
+      "public_route_and_association": true,
+      "private_local_only_and_association": true,
+      "main_route_local_only": true,
+      "only_inherent_default_network_acl": true
+    },
+    "project_nat_gateway_absent": true,
+    "no_elastic_ip": true,
+    "positive_strict_ssh": "PASS",
+    "runtime_recheck": "PASS",
+    "positive_control_listeners": "PASS",
+    "external_5432_blocked": true,
+    "external_8001_blocked": true,
+    "controlled_sg_enforcement_evidence": true
+  },
+  "probes": {
+    "5432": "TIMEOUT",
+    "8001": "TIMEOUT"
+  },
+  "services_listening": {
+    "before_control": {
+      "status": "PASS",
+      "5432_listening": false,
+      "8001_listening": false
+    },
+    "positive_control": {
+      "status": "PASS",
+      "5432_listening": true,
+      "8001_listening": true,
+      "ttl_seconds": 90
+    },
+    "during_probe": {
+      "status": "PASS",
+      "5432_listening": true,
+      "8001_listening": true
+    }
+  },
+  "cleanup": {
+    "temporary_control_listeners_removed": true,
+    "original_ssh_source_restored": true,
+    "instance_stopped": true,
+    "root_volume_preserved": true
+  },
+  "attempt_token": "e295a81c994f",
+  "bootstrap": {
+    "OS": "al2023",
+    "ARCH": "x86_64",
+    "UPTIME_SECONDS": "254",
+    "CLOUD_INIT": "done",
+    "CLOUD_INIT_LOG_ERROR_MARKERS": "0",
+    "BOOTSTRAP": "completed",
+    "DOCKER_PACKAGE": "docker",
+    "DOCKER_ENABLED": "yes",
+    "DOCKER_ACTIVE": "yes",
+    "DOCKER": "25.0.18",
+    "DOCKER_INFO": "25.0.18|0|0",
+    "DOCKER_PS": "0",
+    "CPU": "2",
+    "MEM_KIB": "1954060",
+    "ROOT_KIB": "8310764",
+    "FILESYSTEM": "xfs"
+  },
+  "probe_method": {
+    "command": "socket.create_connection((instance_public_ipv4, port), timeout=4)",
+    "source": "locally verified current public IPv4 /32 (withheld)",
+    "timeout_seconds": 4
+  },
+  "report": "C:\\Users\\youyo\\OneDrive\\Documents\\ChatGPT\\Campus Lost & Found\\member2-phase01-40a58a7e3f12\\docs\\reports\\member-2\\PHASE_04_REPORT.md"
+}

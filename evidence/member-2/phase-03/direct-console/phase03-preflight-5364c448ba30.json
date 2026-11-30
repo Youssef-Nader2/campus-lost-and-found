@@ -1,0 +1,17 @@
+{
+  "collected_at_utc": "2026-11-30T11:30:01.396616+00:00",
+  "profile_region": "campus-lab/us-east-1",
+  "identity_role": "voclabs",
+  "instance_state": "stopped",
+  "saved_ssh_source_still_exact": true,
+  "current_source_verified_privately": true,
+  "temporary_source_replacement_needed": true,
+  "key_acl_and_keypair_match": true,
+  "aws_owned_eic_prefix_list": true,
+  "dry_runs": {
+    "source_rule_update": "PASS",
+    "eic_ingress": "PASS",
+    "existing_instance_start": "PASS"
+  },
+  "aws_writes": "none before this evidence"
+}

@@ -1,0 +1,27 @@
+{
+  "collected_at_utc": "2026-11-30T10:44:58.147258+00:00",
+  "outcome": "BLOCKED",
+  "checks": {
+    "preflight": "PASS",
+    "source_update": "PASS",
+    "eic_rule": "PASS",
+    "start": "PASS",
+    "health": "PASS",
+    "browser_host_identity": "NOT_RUN",
+    "strict_ssh": "NOT_RUN",
+    "bootstrap": "NOT_RUN"
+  },
+  "cleanup": {
+    "temporary_eic_rule_absent": true,
+    "original_ssh_source_restored": true,
+    "instance_stopped": true,
+    "root_volume_preserved": true,
+    "stop_error": "Timeout"
+  },
+  "health": null,
+  "bootstrap": null,
+  "error": "Manual trusted console fingerprint timed out",
+  "attempt_token": "5f9ef2a6f30b",
+  "evidence": "C:\\Users\\youyo\\OneDrive\\Documents\\ChatGPT\\Campus Lost & Found\\member2-phase01-40a58a7e3f12\\evidence\\member-2\\phase-03\\direct-console\\phase03-result-5f9ef2a6f30b.json",
+  "report": "C:\\Users\\youyo\\OneDrive\\Documents\\ChatGPT\\Campus Lost & Found\\member2-phase01-40a58a7e3f12\\docs\\reports\\member-2\\PHASE_03_FINAL_VALIDATION_REPORT_2026-11-30_ATTEMPT_5f9ef2a6f30b.md"
+}

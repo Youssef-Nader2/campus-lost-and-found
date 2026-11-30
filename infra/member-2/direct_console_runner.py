@@ -10,9 +10,13 @@ PRIVATE=Path.home()/".ssh/campus-lab"
 JPATH=PRIVATE/"phase03-journal.json";KEY=PRIVATE/"lab-key.pem";SOURCE=PRIVATE/"ssh-cidr.txt"
 EVIDENCE=ROOT/"evidence/member-2/phase-03/direct-console";REPORTS=ROOT/"docs/reports/member-2";MANIFEST=ROOT/"evidence/member-2/phase-02/project-manifest.json"
 EIC_NAME="com.amazonaws.us-east-1.ec2-instance-connect";PORTS=(5432,8001)
+PHASE03_TIMEOUT_SECONDS=2700;FINGERPRINT_HANDOFF_SECONDS=1800;PHASE03_CLEANUP_RESERVE_SECONDS=300
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def safe(e):return e.code if isinstance(e,AWSFailure) else (str(e)[:180] if isinstance(e,Blocked) else type(e).__name__)
+def fingerprint_handoff_deadline(deadline,now=None):
+    now=time.monotonic() if now is None else now
+    return min(deadline-PHASE03_CLEANUP_RESERVE_SECONDS,now+FINGERPRINT_HANDOFF_SECONDS)
 def record_event(j,*args,**kwargs):
     try:j.event(*args,**kwargs);return True
     except BaseException:return False
@@ -250,24 +254,36 @@ def verify_ingress_cleanup(a,j,n,*,rule_ids=(),final=False):
     if final and not exact_ssh_ingress(owned_group(a,j,n),cidr):
         raise Blocked("Original baseline SSH rule did not independently verify")
     return True
+def validate_fingerprint_evidence(path):
+    """Apply the same private-file, exact-schema and SHA256 checks used by Phase 03."""
+    path=Path(path)
+    if not key_acl_restrictive(path):raise Blocked("Guest fingerprint file ACL is not restrictive")
+    try:
+        raw=path.read_bytes()
+        if raw.startswith(b"\xef\xbb\xbf"):raise Blocked("Guest fingerprint evidence must be UTF-8 without BOM")
+        x=json.loads(raw.decode("utf-8"))
+    except (OSError,UnicodeError,ValueError):raise Blocked("Guest fingerprint evidence file invalid") from None
+    if not isinstance(x,dict) or set(x)!={"fingerprint","browser_session_closed"} or x.get("browser_session_closed") is not True:
+        raise Blocked("Guest fingerprint evidence schema invalid")
+    fp=x.get("fingerprint")
+    if not isinstance(fp,str) or not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}=?",fp):
+        raise Blocked("Guest fingerprint format invalid")
+    return fp.rstrip("=")
 def manual_fp(path,deadline):
     print("\nMANUAL EC2 CONSOLE ACTION REQUIRED",flush=True)
     print("In the signed-in AWS Console: EC2 > Instances > select campus-lf-ec2 > Connect > EC2 Instance Connect > Connect (public IP, user ec2-user).",flush=True)
     print("If the browser reports a host-key validation error, stop; do not bypass it.",flush=True)
     print("In the connected guest terminal run: sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256",flush=True)
-    print("Copy only the SHA256:... token, disconnect the browser session, then create this private JSON file outside the repository:",flush=True)
+    print("Copy only the SHA256:... token, disconnect the browser session, then run the PowerShell 5.1 handoff script below. It writes and validates the private JSON file outside the repository:",flush=True)
     print(str(path),flush=True)
-    print("$p = '"+str(path)+"'; Set-Content -LiteralPath $p -NoNewline -Value '{\"fingerprint\":\"SHA256:PASTE_ONLY_FINGERPRINT_TOKEN\",\"browser_session_closed\":true}'",flush=True)
+    script=ROOT/"infra/member-2/write-phase03-fingerprint.ps1"
+    quote=lambda value:"'"+str(value).replace("'","''")+"'"
+    powershell=Path(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe")
+    print("& "+quote(powershell)+" -NoProfile -ExecutionPolicy Bypass -File "+quote(script)+" -OutputPath "+quote(path),flush=True)
     print("Do not paste fingerprints or key material into chat.",flush=True)
     while time.monotonic()<deadline:
         if path.exists():
-            if not key_acl_restrictive(path):raise Blocked("Guest fingerprint file ACL is not restrictive")
-            try:x=json.loads(path.read_text(encoding="utf-8"))
-            except (OSError,ValueError):raise Blocked("Guest fingerprint evidence file invalid")
-            fp=x.get("fingerprint") if set(x)=={"fingerprint","browser_session_closed"} and x.get("browser_session_closed") is True else ""
-            fp=fp.rstrip("=") if isinstance(fp,str) else ""
-            if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}",fp):raise Blocked("Guest fingerprint format invalid")
-            return fp
+            return validate_fingerprint_evidence(path)
         time.sleep(3)
     raise Blocked("Manual trusted console fingerprint timed out")
 def listen_state(key,ip,known,deadline):
@@ -295,6 +311,11 @@ def report_path(stem):
 def write_p03(r):
     p=report_path("PHASE_03_FINAL_VALIDATION_REPORT_"+datetime.datetime.now().strftime("%Y-%m-%d")+"_ATTEMPT_"+r["attempt_token"])
     c=r["checks"];cl=r["cleanup"]
+    start_call_result=("not issued because the instance was already running at preflight."
+                       if c.get("start")=="NOT_NEEDED_ALREADY_RUNNING" else "issued for the existing instance.")
+    stop_call_result=("request returned "+str(cl.get("stop_error"))+"; independent state verification confirmed stopped."
+                      if cl.get("stop_error") and cl.get("instance_stopped") else
+                      ("independently verified stopped." if cl.get("instance_stopped") else "not verified stopped."))
     lines=["# Member 2 Phase 03 Final Validation — "+datetime.datetime.now().strftime("%Y-%m-%d"),"",
       "**Outcome: "+r["outcome"]+".**","",
       "The latest instruction superseded earlier numeric budget prompts and authorized one existing-instance Phase 03 window, one temporary TCP/22 AWS-owned regional EIC IPv4 prefix-list rule and automatic Phase 04 only after Phase 03 PASS. The user separately authorized temporarily replacing the existing SSH /32 with the locally verified current /32 after a source mismatch, then restoring the original. No extra instance, storage, IAM resource, app deployment or unrelated resource was authorized or created.","",
@@ -302,14 +323,14 @@ def write_p03(r):
       "| Exact instance, role, key match and source checks | "+c.get("preflight","NOT_RUN")+" |",
       "| Temporary SSH source update | "+c.get("source_update","NOT_RUN")+"; original restored |",
       "| Temporary EIC prefix-list ingress | "+c.get("eic_rule","NOT_RUN")+"; exact rule removed |",
-      "| Start and EC2 health | "+c.get("start","NOT_RUN")+" / "+c.get("health","NOT_RUN")+" |",
+      "| Existing instance running / EC2 health | "+c.get("start","NOT_RUN")+" / "+c.get("health","NOT_RUN")+" |",
       "| Trusted browser host fingerprint matched scanned guest key | "+c.get("browser_host_identity","NOT_RUN")+" |",
       "| Strict SSH using existing lab key | "+c.get("strict_ssh","NOT_RUN")+" |",
       "| OS, cloud-init, bootstrap and Docker | "+c.get("bootstrap","NOT_RUN")+" |",
       "| Independently stopped / root preserved | "+str(cl.get("instance_stopped"))+" / "+str(cl.get("root_volume_preserved"))+" |","",
       ("The guest ED25519 fingerprint was received by private local file after EC2 Instance Connect browser access and matched the scanned key before strict host-key pinning." if c.get("browser_host_identity")=="PASS" else "No trusted browser guest fingerprint was obtained, so strict SSH and guest validation are not claimed."),
       "No fingerprint, IP, account/resource ID, private key, raw identity or raw console output is included.","",
-      "AWS calls used profile campus-lab, region us-east-1, no pager and JSON output, with AWS environment overrides removed, metadata fallback disabled and CLI history checked disabled. Call patterns: STS identity; exact-instance and root-volume describes; security-group rule describes; one TCP/22 rule update/restore; one TCP/22 EIC prefix-list authorize/revoke by exact rule ID; one existing-instance start/stop; system health and strict SSH bootstrap validation. All IDs and addresses remained in the private local journal.","",
+      "AWS calls used profile campus-lab, region us-east-1, no pager and JSON output, with AWS environment overrides removed, metadata fallback disabled and CLI history checked disabled. Call patterns: STS identity; exact-instance, security-group rule and root-volume describes; one TCP/22 source update/restore; one TCP/22 EIC prefix-list authorize/revoke by exact rule ID; and EC2 health checks. Start-instances API call: "+start_call_result+" Stop-instances result: "+stop_call_result+" Strict SSH/bootstrap validation was not run unless the corresponding checks below pass. All IDs and addresses remained in the private local journal.","",
       "Sanitized evidence: [Phase 03 result](../../../evidence/member-2/phase-03/direct-console/"+Path(r["evidence"]).name+").","",
       "Temporary EIC rule absent: **"+str(cl.get("temporary_eic_rule_absent"))+"**. Original SSH /32 restored: **"+str(cl.get("original_ssh_source_restored"))+"**. Instance stopped: **"+str(cl.get("instance_stopped"))+"**. Root preserved: **"+str(cl.get("root_volume_preserved"))+"**.","",
       ("Phase 04 proceeds automatically because Phase 03 and cleanup passed." if r["outcome"]=="PASS" else "Phase 04 was not started because Phase 03 did not pass."),"",
@@ -338,7 +359,7 @@ def persist_phase_result(r,j,evidence_path,report_writer):
     except BaseException as exc:r["evidence_error"]=safe(exc)
     return r
 def phase03(a,j,n,image):
-    deadline=time.monotonic()+900;token=uuid.uuid4().hex[:12]
+    deadline=time.monotonic()+PHASE03_TIMEOUT_SECONDS;token=uuid.uuid4().hex[:12]
     c={"preflight":"FAIL","source_update":"NOT_RUN","eic_rule":"NOT_RUN","start":"NOT_RUN","health":"NOT_RUN","browser_host_identity":"NOT_RUN","strict_ssh":"NOT_RUN","bootstrap":"NOT_RUN"};ctx={};failure=None;eic_attempt=False
     try:
         a.require_history_disabled();a.identity()
@@ -369,8 +390,9 @@ def phase03(a,j,n,image):
                                cidr=new,ssh_rule_id=ssh["SecurityGroupRuleId"])
         eic_attempt=True;add_eic(a,j,prefix,desc);c["eic_rule"]="PASS"
         row=describe_owned(a,j,n)
-        if (row.get("State") or {}).get("Name")=="stopped":row=start_running(a,j,n,deadline)
-        c["start"]="PASS"
+        if (row.get("State") or {}).get("Name")=="stopped":
+            row=start_running(a,j,n,deadline);c["start"]="PASS"
+        else:c["start"]="NOT_NEEDED_ALREADY_RUNNING"
         health=wait_for_instance_health(a,j,n,deadline,diagnostic=None)
         if health.get("health",{}).get("readiness")!="ok":raise Blocked("EC2 health gate failed")
         c["health"]="PASS";row=describe_owned(a,j,n);ip=row.get("PublicIpAddress")
@@ -379,7 +401,7 @@ def phase03(a,j,n,image):
         validate_ingress_stage(live,j.data["group_id"],"eic_active",cidr=new,
                                ssh_rule_id=ssh["SecurityGroupRuleId"],prefix_list_id=prefix,
                                eic_description=desc,eic_rule_id=j.data["temporary_eic_rule_ids"][0])
-        fp=manual_fp(fpfile,min(deadline-300,time.monotonic()+600))
+        fp=manual_fp(fpfile,fingerprint_handoff_deadline(deadline))
         evidence="BEGIN SSH HOST KEY FINGERPRINTS-----\n"+fp+"\nEND SSH HOST KEY FINGERPRINTS"
         if not trusted_known_host(a,j.data["instance_id"],ip,known,min(deadline-240,time.monotonic()+90),additional_evidence=evidence):raise Blocked("Scanned guest key did not match browser fingerprint")
         if not key_acl_restrictive(known.parent) or not key_acl_restrictive(known):raise Blocked("Pinned known_hosts ACL not restrictive")
@@ -603,6 +625,14 @@ def main():
     print(json.dumps({"phase03":"PASS","phase04":p04["outcome"],"phase03_report":p03.get("report"),"phase04_report":p04.get("report"),"cleanup":p04["cleanup"]},indent=2),flush=True)
     return 0 if p04["outcome"]=="PASS" else 2
 if __name__=="__main__":
+    if len(sys.argv)==3 and sys.argv[1]=="--validate-fingerprint-evidence":
+        try:
+            validate_fingerprint_evidence(sys.argv[2])
+        except BaseException:
+            print("FAIL",flush=True)
+            raise SystemExit(1)
+        print("PASS",flush=True)
+        raise SystemExit(0)
     if sys.argv[1:]!=["--execute"]:
         print("Use --execute after the approved manual console handoff is ready.",flush=True)
         raise SystemExit(2)
