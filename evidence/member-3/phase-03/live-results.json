@@ -1,0 +1,55 @@
+{
+  "schema": "member3-phase03-live-results-v1",
+  "recorded_at_utc": "2026-11-30T15:56:27.3575658Z",
+  "aws_profile": "campus-lab",
+  "aws_region": "us-east-1",
+  "approval_record": "docs/member-3/PROJECT_APPROVAL_RECORD.md",
+  "instance": {
+    "existing_project_instance_reused": true,
+    "state_after_cleanup": "stopped",
+    "stop_start_health_checks": "passed",
+    "original_root_mapping_unchanged": true,
+    "instance_profile_associated": "LabInstanceProfile"
+  },
+  "data_volume": {
+    "separate": true,
+    "type": "gp3",
+    "size_gib": 8,
+    "encrypted": true,
+    "same_availability_zone": true,
+    "attached": true,
+    "delete_on_termination": false,
+    "formatted_once_after_blank_device_verification": true
+  },
+  "guest_storage": {
+    "filesystem": "xfs",
+    "mountpoint": "/srv/campus-lf/postgres",
+    "uuid_based_fstab": true,
+    "findmnt_verify": true,
+    "fail_closed_guard_installed": true,
+    "guard_passed_after_restart": true,
+    "fixture_remount_checksum_match": true,
+    "fixture_stop_start_checksum_match": true
+  },
+  "access_cleanup": {
+    "strict_ssh": true,
+    "prior_trusted_ed25519_host_key_reused": true,
+    "temporary_ssh_ingress_restored_to_original": true,
+    "instance_independently_verified_stopped": true
+  },
+  "not_performed": [
+    "postgresql_deployment",
+    "container_recreation_test",
+    "snapshot",
+    "restore",
+    "s3_bucket_or_object",
+    "iam_policy_or_role_mutation"
+  ],
+  "outstanding": [
+    "database_and_container_persistence",
+    "snapshot_restore",
+    "s3_and_versioning",
+    "live_runtime_iam_allow_deny_tests",
+    "m6_independent_acceptance"
+  ]
+}

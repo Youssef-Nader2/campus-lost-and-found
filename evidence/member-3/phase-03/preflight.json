@@ -1,0 +1,71 @@
+{
+  "api_calls": [
+    {
+      "exit_code": 0,
+      "operation": "sts.get-caller-identity",
+      "status": "PASS"
+    },
+    {
+      "exit_code": 0,
+      "operation": "sts.get-caller-identity",
+      "status": "PASS"
+    },
+    {
+      "error": "UnauthorizedOperation",
+      "exit_code": 254,
+      "operation": "ec2.describe-instances",
+      "status": "BLOCKED"
+    },
+    {
+      "exit_code": 0,
+      "operation": "sts.get-caller-identity",
+      "status": "PASS"
+    },
+    {
+      "error": "UnauthorizedOperation",
+      "exit_code": 254,
+      "operation": "ec2.describe-instances",
+      "purpose": "one diagnostic read-only confirmation",
+      "status": "BLOCKED"
+    }
+  ],
+  "authorization_gate": {
+    "reason": "Project proposal records instructor approval pending for chargeable infrastructure.",
+    "status": "BLOCKED",
+    "volume_create_attempted": false
+  },
+  "aws_write_or_guest_operations_attempted": false,
+  "identity": {
+    "account_or_arn_retained": false,
+    "role": "voclabs",
+    "status": "PASS"
+  },
+  "limitations": [
+    "No project volume inventory or guest inspection was obtained.",
+    "The private journal state and prior phase evidence are historical and do not establish current EC2 state.",
+    "No account ID, ARN, resource ID, address, key, UUID, fingerprint, token, or private path is retained."
+  ],
+  "outcome": "PARTIAL",
+  "private_local_inputs": {
+    "authorized_ssh_source_present_and_acl_restrictive": true,
+    "direct_console_known_hosts_present_and_acl_restrictive": true,
+    "host_identity_match_to_current_instance": "NOT_VERIFIED",
+    "journal_acl": "PASS",
+    "journal_recorded_state": "stopped",
+    "journal_state_is_fresh_ec2_evidence": false,
+    "private_key_present_and_acl_restrictive": true,
+    "project_manifest_consistency": "PASS"
+  },
+  "profile": "campus-lab",
+  "recorded_at_utc": "2026-11-30T14:32:08.342877+00:00",
+  "region": "us-east-1",
+  "resource_reconciliation": {
+    "current_instance_state": "UNVERIFIED",
+    "profile_association": "UNVERIFIED",
+    "project_volume_inventory": "NOT_READ",
+    "reason": "ec2.describe-instances returned UnauthorizedOperation",
+    "root_mapping": "UNVERIFIED",
+    "security_group": "UNVERIFIED"
+  },
+  "schema_version": 1
+}

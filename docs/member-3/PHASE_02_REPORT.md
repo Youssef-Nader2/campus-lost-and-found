@@ -80,3 +80,11 @@ M3 handoff: do not use the unattached LabRole as the runtime credential path. M4
 ## Git delivery
 
 Phase 02 changes are committed and pushed normally to `member-3/iam-storage` after staged-name, diff, Markdown-link and scoped privacy checks. The final commit is recorded in the delivery summary. No PR or merge was created, and Phase 03 was not started.
+
+## Course-brief and approval reconciliation — 2026-11-30
+
+The report body above is the Phase 02 snapshot as written before the user supplied the course-brief correction and current project approval. Its statement that no profile was attached and its self-imposed narrow-role gate were accurate for that earlier snapshot; they are superseded for the current project state.
+
+The official CSE363 assignment page 8 expressly provides the pre-provisioned LabInstanceProfile/LabRole as the AWS Academy alternative when custom IAM roles or policies are restricted. The user subsequently confirmed that instructor and full-team approval covers the project and required AWS resources. See the [approval record](PROJECT_APPROVAL_RECORD.md). No separate instructor document was inspected; this records the user's confirmation.
+
+During the later authorized Phase 03 work, the existing LabInstanceProfile was associated once with the exact project instance and fresh AWS CLI reads confirmed it remained associated. LabRole was not modified. The broad trust/policy findings, three unreadable customer-managed policy documents, and all simulator results above remain valid historical findings. They do not establish least privilege or live S3 authorization. R3/T6 remain incomplete until safe live runtime allowed/denied evidence exists.

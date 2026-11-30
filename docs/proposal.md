@@ -1,6 +1,6 @@
 # Milestone A proposal: Campus Lost & Found
 
-**Status:** Proposed; topic, team details, deployment and instructor approval are pending. Assignment sections 4–6, pp. 3–5, take precedence over the student-confirmed blueprint. This is a local MVP and a proposed AWS design, not a deployed system.
+**Status:** Proposed design; instructor and full-team approval for the project and required AWS resources is confirmed per the user statement on 2026-11-30. Names and student IDs remain unconfirmed, and the deployed system and end-to-end acceptance are incomplete. See the [approval record](member-3/PROJECT_APPROVAL_RECORD.md).
 
 ## Problem, users and workflows
 
@@ -27,4 +27,4 @@ Names and student IDs are **unconfirmed placeholders** for all six members; role
 | M5 | To be confirmed | CLI automation, monitoring, cost and cleanup |
 | M6 | To be confirmed | Independent system tests and team submission |
 
-Instructor approval, actual AWS resource identifiers, an as-built diagram and all cloud tests remain pending. Assignment requirements R1–R8 are on pp. 3–5 and test requirements T1–T8 are on p. 7.
+Names and IDs, complete as-built documentation, production deployment and cloud acceptance tests remain pending. The separate EBS data volume and IAM profile association now have live Phase 03 evidence; see the Member 3 report. Assignment requirements R1–R8 are on pp. 3–5 and test requirements T1–T8 are on p. 7.
