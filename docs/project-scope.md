@@ -2,7 +2,7 @@
 
 ## Problem and users
 
-Lost-property information is scattered. The proposed campus service gives students a shared place to report and find items and gives authorized lost-property staff a protected status update. The course requires an original practical application with at least two meaningful workflows, persistent data and a legitimate object-storage use (assignment pp. 1–2). The blueprint proposes this topic (pp. 2–4); instructor approval is pending.
+Lost-property information is scattered. The proposed campus service gives students a shared place to report and find items and gives authorized lost-property staff a protected status update. The course requires an original practical application with at least two meaningful workflows, persistent data and a legitimate object-storage use (assignment pp. 1–2). The blueprint proposes this topic (pp. 2–4); instructor and full-team approval is confirmed per the user statement dated 2026-11-30. See the [approval record](member-3/PROJECT_APPROVAL_RECORD.md).
 
 ## MVP and acceptance
 
@@ -14,4 +14,4 @@ These are proposed product details; core course technical requirements are in [r
 
 ## Assumptions and limits
 
-The proposed design uses one EC2 and PostgreSQL on EBS, not a managed DB. Region, AMI, AZ, size, permissions, cost, instructor approval, deployment and as-built verification are pending. Single-instance downtime and data loss between backups remain risks. See [security](security-design.md) and [architecture](architecture.md).
+The proposed design uses one EC2 and PostgreSQL on EBS, not a managed DB. Project approval is confirmed. Region, AMI, AZ, permissions, cost, remaining deployment, and as-built verification require phase-specific checks. Single-instance downtime and data loss between backups remain risks. See [security](security-design.md) and [architecture](architecture.md).

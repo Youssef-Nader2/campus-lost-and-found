@@ -1,6 +1,6 @@
 # PostgreSQL database design — Phase 02
 
-Implemented locally with SQLAlchemy 2 and Alembic revision `20261129_01`. Assignment pp. 2–4 and the student-confirmed renamed blueprint `CSE363_Campus_Lost_and_Found.pdf` pp. 2–4 motivate this design. Instructor approval and production deployment remain pending. PostgreSQL stores report metadata, not photo bytes; S3 and EBS are future integrations.
+Implemented locally with SQLAlchemy 2 and Alembic revision `20261129_01`. Assignment pp. 2–4 and the student-confirmed renamed blueprint `CSE363_Campus_Lost_and_Found.pdf` pp. 2–4 motivate this design. Instructor and team approval is confirmed per the user statement and the [approval record](member-3/PROJECT_APPROVAL_RECORD.md). The separate EBS data mount is now implemented; production PostgreSQL deployment and S3 remain future integrations. PostgreSQL stores report metadata, not photo bytes.
 
 | Field | PostgreSQL type | Null | Default / constraints |
 |---|---|---|---|

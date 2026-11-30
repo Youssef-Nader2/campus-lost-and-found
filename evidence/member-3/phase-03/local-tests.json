@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-11-30T16:16:53.2154856Z",
+  "checks": [
+    {
+      "name": "member-3-regression",
+      "status": "PASS",
+      "tests_run": 34,
+      "errors": 0,
+      "failures": 0,
+      "command": "py -B -m unittest discover -s infra/member-3 -p 'test_*.py'"
+    },
+    {
+      "name": "member-2-regression",
+      "status": "PASS",
+      "tests_run": 74,
+      "errors": 0,
+      "failures": 0,
+      "command": "py -B -m unittest discover -s infra/member-2 -p 'test_*.py'"
+    },
+    {
+      "name": "python-compile",
+      "status": "PASS",
+      "exit_code": 0,
+      "command": "py -B -m py_compile infra/member-3/ebs_phase03.py infra/member-3/test_ebs_phase03.py"
+    }
+  ]
+}

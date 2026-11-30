@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "command": "py -B -m unittest discover -s infra/member-3 -p 'test_*.py'",
+      "errors": 0,
+      "failures": 0,
+      "name": "member-3-regression",
+      "status": "PASS",
+      "tests_run": 17
+    },
+    {
+      "command": "py -B -m unittest discover -s infra/member-2 -p 'test_*.py'",
+      "errors": 0,
+      "failures": 0,
+      "name": "member-2-regression",
+      "status": "PASS",
+      "tests_run": 74
+    },
+    {
+      "command": "py -B -m py_compile infra/member-3/iam_phase02.py infra/member-3/test_iam_phase02.py",
+      "name": "python-compile",
+      "status": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "name": "git-diff-check",
+      "status": "PASS"
+    }
+  ],
+  "recorded_at_utc": "2026-11-30T14:03:15.582032+00:00",
+  "schema_version": 1
+}

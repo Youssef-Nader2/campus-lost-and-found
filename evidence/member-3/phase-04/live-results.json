@@ -1,0 +1,42 @@
+{
+  "phase": "Member 3 Phase 04 S3 implementation",
+  "result": "PASS",
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "bucket": {
+    "private": true,
+    "block_public_access_all_four": true,
+    "bucket_owner_enforced": true,
+    "versioning_enabled": true,
+    "default_encryption": "SSE-S3",
+    "public_policy_or_acl_added": false
+  },
+  "operator_object_validation": {
+    "synthetic_versions_created": 2,
+    "current_and_prior_read_back": true,
+    "contents_differ": true,
+    "presigned_https_get_matches_current": true,
+    "anonymous_get_http_status": 403
+  },
+  "guest_validation": {
+    "instance_role_name": "LabRole",
+    "sts_identity_succeeded": true,
+    "synthetic_s3_put_get_succeeded": true,
+    "checksum_match": true,
+    "object_version_retained": true,
+    "safe_iam_list_users_read": "allowed; no denied permission demonstrated"
+  },
+  "cleanup": {
+    "instance_state": "stopped",
+    "lab_instance_profile_associated": true,
+    "root_volume_attached": true,
+    "encrypted_8_gib_gp3_data_volume_attached": true,
+    "temporary_ssh_rule_absent": true,
+    "original_ssh_rule_present": true
+  },
+  "limitations": [
+    "No prefix-specific IAM isolation is claimed.",
+    "Container credential delivery and application-container S3 access were not tested.",
+    "No IAM permissions were changed."
+  ]
+}

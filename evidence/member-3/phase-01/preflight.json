@@ -1,0 +1,245 @@
+{
+  "api_calls": [
+    {
+      "error": null,
+      "operation": "sts.get-caller-identity",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "ec2.describe-vpcs",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "ec2.describe-subnets",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "ec2.describe-vpc-attribute.dns-support",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "ec2.describe-vpc-attribute.dns-hostnames",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "iam.get-role",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "iam.list-attached-role-policies",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "iam.list-role-policies",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "iam.get-instance-profile",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "ec2.describe-volumes-project",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "ec2.describe-snapshots",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "resourcegroupstaggingapi.get-resources",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "ec2.describe-instances",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "ec2.describe-volumes-attached-to-instance",
+      "status": "PASS"
+    },
+    {
+      "error": null,
+      "operation": "ec2.describe-security-groups",
+      "status": "PASS"
+    }
+  ],
+  "collected_at_utc": "2026-11-30T13:13:52.459545+00:00",
+  "identity": {
+    "role": "voclabs",
+    "status": "PASS"
+  },
+  "limitations": [
+    "IAM simulation uses resource '*' and is not live authorization, prefix isolation, bucket-policy, or resource-policy evidence.",
+    "Only project-tagged resources are inventoried; untagged resources are outside this ownership query.",
+    "No AWS resource mutation was performed by this preflight."
+  ],
+  "local_ownership": {
+    "journal_has_instance": true,
+    "journal_has_root_volume": true,
+    "journal_state": "stopped",
+    "phase02_manifest_consistency": "PASS",
+    "phase03_private_journal": "PASS"
+  },
+  "outcome": "PASS",
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "resources": {
+    "compute": {
+      "attached_volume_count": 1,
+      "attached_volumes": [
+        {
+          "attachment_state": [
+            "attached"
+          ],
+          "az": "us-east-1a",
+          "encrypted": true,
+          "size_gib": 8,
+          "state": "in-use",
+          "type": "gp3"
+        }
+      ],
+      "az": "us-east-1a",
+      "inbound": {
+        "rules": [
+          {
+            "from_port": 22,
+            "group_reference_count": 0,
+            "ipv4_cidr_count": 1,
+            "ipv4_prefix_lengths": [
+              32
+            ],
+            "ipv6_cidr_count": 0,
+            "prefix_list_count": 0,
+            "protocol": "tcp",
+            "to_port": 22
+          }
+        ],
+        "ssh_only_single_ipv4_32": true
+      },
+      "inbound_ports": [
+        22
+      ],
+      "instance_profile_attached": false,
+      "instance_profile_name": null,
+      "matches_journal_root_volume": true,
+      "matches_project_vpc": true,
+      "matches_public_subnet": true,
+      "root_delete_on_termination": true,
+      "root_mapping_count": 1,
+      "security_group_count": 1,
+      "state": "stopped",
+      "status": "PASS",
+      "type": "t3.small"
+    },
+    "ebs_inventory": {
+      "project_volume_count": 1,
+      "status": "PASS",
+      "volumes": [
+        {
+          "attachment_state": [
+            "attached"
+          ],
+          "az": "us-east-1a",
+          "encrypted": true,
+          "size_gib": 8,
+          "state": "in-use",
+          "type": "gp3"
+        }
+      ]
+    },
+    "iam": {
+      "instance_profile": {
+        "available": true,
+        "role_names": [
+          "LabRole"
+        ],
+        "status": "PASS"
+      },
+      "lab_role": {
+        "available": true,
+        "inline_policy_count": 0,
+        "managed_policy_count": 7,
+        "policy_inventory_status": "PASS",
+        "status": "PASS"
+      },
+      "policy_simulation": {
+        "decisions": [
+          {
+            "Action": "s3:ListBucket",
+            "Decision": "allowed"
+          },
+          {
+            "Action": "s3:GetObject",
+            "Decision": "allowed"
+          },
+          {
+            "Action": "s3:PutObject",
+            "Decision": "allowed"
+          },
+          {
+            "Action": "s3:DeleteObject",
+            "Decision": "allowed"
+          }
+        ],
+        "is_live_authorization": false,
+        "resource_scope": "* (unscoped; does not prove prefix or bucket access)",
+        "status": "PASS"
+      }
+    },
+    "network": {
+      "dns_hostnames": true,
+      "dns_support": true,
+      "expected_topology_match": true,
+      "private_subnet": {
+        "auto_public_ipv4": false,
+        "available": true,
+        "az": "us-east-1a",
+        "cidr": "10.0.2.0/24",
+        "matches_project_vpc": true,
+        "tags_match": true
+      },
+      "public_subnet": {
+        "auto_public_ipv4": false,
+        "available": true,
+        "az": "us-east-1a",
+        "cidr": "10.0.1.0/24",
+        "matches_project_vpc": true,
+        "tags_match": true
+      },
+      "status": "PASS",
+      "vpc_available": true,
+      "vpc_cidr": "10.0.0.0/16"
+    },
+    "s3": {
+      "bucket_metadata": [],
+      "object_listing_performed": false,
+      "project_bucket_count": 0,
+      "status": "PASS"
+    },
+    "snapshots": {
+      "encrypted_count": 0,
+      "project_snapshot_count": 0,
+      "states": [],
+      "status": "PASS"
+    }
+  },
+  "schema_version": 1
+}

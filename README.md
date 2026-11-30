@@ -1,6 +1,6 @@
 # Campus Lost & Found
 
-A proposed CSE363 campus lost-property system for students and authorized staff. **Phase 04 implements a server-rendered local app, PostgreSQL metadata and local photo storage; Phase 05 adds research and a local image comparison.** Production Compose, AWS deployment, instructor approval and cloud/system tests remain pending. Use synthetic data only.
+A CSE363 campus lost-property project with instructor and full-team approval confirmed per the user statement dated 2026-11-30. Phase 04 implements a local server-rendered app, PostgreSQL metadata and local photo storage; Phase 05 adds research and a local image comparison. Member 3 Phase 03 now has a live UUID-mounted EBS volume and file-level stop/start persistence evidence. Production Compose, application deployment, S3, snapshots, database/container persistence and cloud/system acceptance remain pending. Use synthetic data only.
 
 The proposed architecture uses FastAPI/Jinja2 and PostgreSQL on one EC2 instance, EBS for DB files and private versioned S3 for optional photos. HTTP-only public administration is unsafe; later phases must provide HTTPS or an appropriately restricted SSH tunnel. See [architecture](docs/architecture.md), [security](docs/security-design.md), [scope](docs/project-scope.md), [requirements](docs/requirements.md), [traceability](docs/requirements-traceability.md), [database design](docs/database-design.md), [contracts](docs/integration-contracts.md), [Phase 04 handoff](docs/handoffs/member-1-phase-04.md) and [Phase 04 report](docs/reports/member-1/PHASE_04_REPORT.md).
 
@@ -133,7 +133,7 @@ See the [local validation](evidence/member-1/phase-06/validation.md), [security 
 
 ## Phase 07 proposal and integration
 
-Review the [proposal](docs/proposal.md) ([PDF](docs/proposal.pdf)), [Member 1 consolidated report](docs/MEMBER_1_FINAL_REPORT.md), [remediation status](docs/security-remediation-status.md), [current validation](evidence/member-1/phase-07/validation.md) and handoffs for [M2](docs/handoffs/member-2.md), [M3](docs/handoffs/member-3.md), [M4](docs/handoffs/member-4.md), [M5](docs/handoffs/member-5.md) and [M6](docs/handoffs/member-6.md). The local research candidate still has 19 high scanner findings; no production release, cloud deployment or instructor approval is claimed. Names, full costs and cloud testing remain pending.
+Review the [proposal](docs/proposal.md) ([original proposal PDF with historical status](docs/proposal.pdf)), [Member 1 consolidated report](docs/MEMBER_1_FINAL_REPORT.md), [remediation status](docs/security-remediation-status.md), [current validation](evidence/member-1/phase-07/validation.md) and handoffs for [M2](docs/handoffs/member-2.md), [M3](docs/handoffs/member-3.md), [M4](docs/handoffs/member-4.md), [M5](docs/handoffs/member-5.md) and [M6](docs/handoffs/member-6.md). The local research candidate still has 19 high scanner findings. No production release or integrated cloud acceptance is claimed. Project approval is recorded in docs/member-3/PROJECT_APPROVAL_RECORD.md; names, full costs and cloud testing remain pending.
 
 ## Member 2 infrastructure and handoffs
 

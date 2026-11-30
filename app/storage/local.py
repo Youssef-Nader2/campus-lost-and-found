@@ -130,10 +130,18 @@ class LocalStorage:
 
 def make_storage() -> PhotoStorage:
     mode = os.getenv("STORAGE_MODE", "local").lower()
+    if mode == "s3":
+        from app.storage.s3 import S3Storage
+
+        bucket = os.getenv("S3_BUCKET", "").strip()
+        if not bucket or bucket == "REPLACE_WHEN_NEEDED":
+            raise ValueError("S3_BUCKET must name the configured project bucket")
+        region = os.getenv("AWS_REGION", "us-east-1").strip()
+        if not region:
+            raise ValueError("AWS_REGION must not be empty")
+        return S3Storage(bucket=bucket, region=region)
     if mode != "local":
-        raise ValueError(
-            "Only local storage is implemented; S3 requires Member 3 integration"
-        )
+        raise ValueError("STORAGE_MODE must be 'local' or 's3'")
     location = os.getenv("LOCAL_STORAGE_DIR", ".local-data/photos")
     if not location.strip():
         raise ValueError("LOCAL_STORAGE_DIR must not be empty")
