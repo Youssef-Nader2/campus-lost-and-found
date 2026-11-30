@@ -92,10 +92,100 @@ def test_storage_rejects_linked_object_directory(tmp_path, monkeypatch):
 
 
 def test_unknown_storage_modes_do_not_fall_back(monkeypatch):
-    for mode in ("s3", "unknown"):
+    for mode in ("unknown",):
         monkeypatch.setenv("STORAGE_MODE", mode)
-        with pytest.raises(ValueError, match="Only local"):
+        with pytest.raises(ValueError, match="STORAGE_MODE"):
             make_storage()
+
+
+class FakeS3:
+    def __init__(self):
+        self.objects = {}
+        self.last_put = None
+
+    def put_object(self, **kwargs):
+        self.last_put = kwargs
+        self.objects[kwargs["Key"]] = kwargs["Body"]
+
+    def get_object(self, **kwargs):
+        key = kwargs["Key"]
+        if key not in self.objects:
+            error = RuntimeError("missing")
+            error.response = {"Error": {"Code": "NoSuchKey"}}
+            raise error
+        return {"Body": BytesIO(self.objects[key])}
+
+    def delete_object(self, **kwargs):
+        self.objects.pop(kwargs["Key"], None)
+
+
+def test_s3_storage_round_trip_and_mime_type():
+    from app.storage.s3 import S3Storage
+
+    client = FakeS3()
+    storage = S3Storage("project-bucket", "us-east-1", client=client)
+    payload = b"\x89PNG\r\n\x1a\nsynthetic-png"
+    key = storage.put(payload)
+    assert key.startswith("reports/") and key.endswith("/photo")
+    assert client.last_put["ContentType"] == "image/png"
+    assert storage.read(key) == payload and storage.exists(key)
+    storage.delete(key)
+    assert storage.read(key) is None
+
+
+@pytest.mark.parametrize("key", ["../other", "reports/private/photo"])
+def test_s3_storage_rejects_untrusted_keys(key):
+    from app.storage.s3 import S3Storage
+
+    with pytest.raises(StorageError, match="Invalid object key"):
+        S3Storage("project-bucket", "us-east-1", client=FakeS3()).read(key)
+
+
+def test_s3_storage_factory_uses_configured_bucket(monkeypatch):
+    import app.storage.s3 as s3_module
+
+    monkeypatch.setenv("STORAGE_MODE", "s3")
+    monkeypatch.setenv("S3_BUCKET", "project-bucket")
+    monkeypatch.setenv("AWS_REGION", "us-east-1")
+    monkeypatch.setattr(
+        s3_module,
+        "S3Storage",
+        lambda bucket, region: (bucket, region),
+    )
+    assert make_storage() == ("project-bucket", "us-east-1")
+
+
+def test_s3_storage_factory_rejects_placeholder_bucket(monkeypatch):
+    monkeypatch.setenv("STORAGE_MODE", "s3")
+    monkeypatch.setenv("S3_BUCKET", "REPLACE_WHEN_NEEDED")
+    with pytest.raises(ValueError, match="S3_BUCKET"):
+        make_storage()
+
+
+def test_failed_session_creation_compensates_s3_upload():
+    from app.schemas.reports import ReportCreate
+    from app.services.report_creation import create
+    from app.storage.s3 import S3Storage
+
+    client = FakeS3()
+    storage = S3Storage("project-bucket", "us-east-1", client=client)
+    payload = ReportCreate.model_validate(
+        {
+            "title": "Synthetic",
+            "description": "Example",
+            "kind": "lost",
+            "category": "other",
+            "location": "Library",
+            "event_date": "2026-11-01",
+        }
+    )
+
+    def fail_factory():
+        raise RuntimeError("injected failure")
+
+    with pytest.raises(RuntimeError, match="injected"):
+        create(fail_factory, storage, payload, png_bytes())
+    assert not client.objects
 
 
 def test_failed_atomic_write_leaves_no_photo(tmp_path, monkeypatch):

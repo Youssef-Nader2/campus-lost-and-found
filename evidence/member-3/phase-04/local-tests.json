@@ -1,0 +1,13 @@
+{
+  "command": "uv run --no-project --with-requirements requirements.txt --with pytest pytest -q tests/unit/test_storage_phase04.py",
+  "result": "PASS",
+  "passed": 25,
+  "failed": 0,
+  "coverage_scope": [
+    "S3 adapter and factory behavior",
+    "Local storage compatibility",
+    "Image normalization validation",
+    "Report-creation storage compensation"
+  ],
+  "environment_note": "System Python lacked Alembic; the isolated uv environment installed the pinned project requirements and the test run passed."
+}
