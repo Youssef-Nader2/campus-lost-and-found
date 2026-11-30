@@ -1,0 +1,17 @@
+[Unit]
+Description=Campus Lost and Found AWS Compose stack (guarded by M3 EBS check)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=root
+WorkingDirectory=/opt/campus-lf
+ExecStart=/usr/bin/python3 /opt/campus-lf/scripts/deploy/start_aws_compose.py
+ExecStop=/usr/bin/docker compose --project-name campus-lf --file compose.yaml --file compose.aws.yaml stop --timeout 45
+TimeoutStartSec=300
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

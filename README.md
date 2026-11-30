@@ -1,8 +1,44 @@
 # Campus Lost & Found
 
-A CSE363 campus lost-property project with instructor and full-team approval confirmed per the user statement dated 2026-11-30. Phase 04 implements a local server-rendered app, PostgreSQL metadata and local photo storage; Phase 05 adds research and a local image comparison. Member 3 Phase 03 now has a live UUID-mounted EBS volume and file-level stop/start persistence evidence. Production Compose, application deployment, S3, snapshots, database/container persistence and cloud/system acceptance remain pending. Use synthetic data only.
+A CSE363 campus lost-property project with instructor and full-team approval confirmed per the student statement dated 2026-11-30. The local app, PostgreSQL repository, and local/S3 photo adapters are implemented. M4 Phase 01 adds a digest-pinned Docker release and Compose configurations, verified locally; it does not deploy to AWS. M3 has verified the existing UUID-mounted EBS volume, S3 bucket, and file-level snapshot/restore. Live container credentials, AWS application deployment and endpoint, PostgreSQL-on-EBS persistence, and cloud/system acceptance remain pending. Use synthetic data only.
 
 The proposed architecture uses FastAPI/Jinja2 and PostgreSQL on one EC2 instance, EBS for DB files and private versioned S3 for optional photos. HTTP-only public administration is unsafe; later phases must provide HTTPS or an appropriately restricted SSH tunnel. See [architecture](docs/architecture.md), [security](docs/security-design.md), [scope](docs/project-scope.md), [requirements](docs/requirements.md), [traceability](docs/requirements-traceability.md), [database design](docs/database-design.md), [contracts](docs/integration-contracts.md), [Phase 04 handoff](docs/handoffs/member-1-phase-04.md) and [Phase 04 report](docs/reports/member-1/PHASE_04_REPORT.md).
+
+## Local Compose release — Member 4 Phase 01
+
+Requires Docker Desktop with Linux containers and a local `.env`. Copy `.env.example` to `.env`, then set a long random URL-safe `POSTGRES_PASSWORD`. Compose runs migrations before the FastAPI service. The app is bound to loopback port 18080; PostgreSQL 5432 and admin 8001 are not published. Admin stays disabled.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+$projectName = 'campus-lf-local-' + [guid]::NewGuid().ToString('N')
+$compose = @('--project-name', $projectName, '--file', 'compose.yaml', '--file', 'compose.local.yaml')
+docker compose @compose up --detach --build --wait
+Invoke-RestMethod http://127.0.0.1:18080/health
+docker compose @compose ps
+docker compose @compose logs --tail=100 app db migrate
+```
+
+To run the isolated unit/integration suite, create its dedicated disposable database and pass its cluster identifier; the test container shares only PostgreSQL's network namespace and does not publish a host DB port:
+
+```powershell
+$clusterId = docker compose @compose exec --no-TTY db psql -U campus -d postgres -Atc 'SELECT system_identifier FROM pg_control_system();'
+docker compose @compose exec --no-TTY db createdb -U campus campus_phase02_test
+$env:TEST_DATABASE_CLUSTER_ID = $clusterId.Trim()
+docker compose --project-name $projectName --file compose.yaml --file compose.local.yaml --file compose.test.yaml run --rm test
+Remove-Item Env:TEST_DATABASE_CLUSTER_ID
+```
+
+Remove only this project's containers, networks, and disposable DB/photo volumes with `docker compose @compose down --volumes`. Remove `.env` only if you created it for this run. Do not use a global prune.
+
+For a later AWS deployment, install the repository at `/opt/campus-lf` and provide a protected `.env` with the existing private bucket, region, DB password and approved app origin. Then install the unit and enable the guarded service:
+
+```bash
+sudo install -o root -g root -m 0644 infra/member-4/campus-lf-compose.service /etc/systemd/system/campus-lf-compose.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now campus-lf-compose
+```
+
+Its startup script runs the root-owned M3 EBS mount guard before creating the dedicated PostgreSQL child directory or invoking Compose. The AWS overlay disables container restart policies and binds the app only to host loopback. No public TLS/ingress or admin transport is configured; resolve that access path and verify container-role credentials before a public deployment.
 
 ## Disposable Docker test database
 
