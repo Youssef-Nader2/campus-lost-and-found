@@ -1,5 +1,13 @@
 # M3 handoff: IAM, EBS and S3
 
+## Phase 02 status — 2026-11-30
+
+The bounded AWS CLI IAM review is **PARTIAL**. The existing instance is still stopped and has no instance profile. `LabInstanceProfile` contains `LabRole`, but the role trust allows EC2 plus 52 other AWS service principals and an AWS principal; it has seven managed policies, no inline policies or permissions boundary, and three customer-managed policy documents could not be read (`AccessDenied`). The four visible AWS-managed policies include SSM, EKS, EC2/networking, load-balancing, ECR and IAM service-linked-role permissions broader than the intended photo runtime. The policy simulator also allowed S3 actions outside `reports/*` and several bucket/control-plane actions.
+
+The exact actor/action/resource/condition matrix, proposed **NOT DEPLOYED** runtime policy, simulation results and future live-test plan are in the [Phase 02 IAM matrix](../member-3/PHASE_02_IAM_MATRIX.md). The [Phase 02 report](../member-3/PHASE_02_REPORT.md) and [sanitized evidence](../../evidence/member-3/phase-02/iam-review.json) record 38 bounded reads/simulations, 3 denied policy reads, no dry-run, no AWS write and no attachment. No instructor-approved exception for a broad runtime role was recorded, so do not attach LabRole or treat it as approved. R3 and T6 cloud acceptance remain pending; simulations are not live access tests.
+
+**Next:** Coordinate an approved least-privilege runtime role/profile with the course before M4 deployment. Keep application S3 permissions limited to the future `reports/*` prefix; keep operator EBS/snapshot and maintenance permissions separate. M6 must run live allowed and denied checks after approved resources exist. Phase 03 EBS and Phase 04 S3 remain separate pending phases; Phase 02 did not start them.
+
 ## Phase 01 status — 2026-11-30
 
 The bounded read-only IAM/storage preflight completed successfully at `2026-11-30T13:13:52Z`. The current observation found the existing project instance stopped with no instance profile, only its encrypted 8 GiB gp3 root volume, no project-tagged S3 bucket and no project-tagged snapshot. LabRole and LabInstanceProfile exist; a wildcard IAM simulation is not live permission evidence. No AWS resources were changed. See the [Phase 01 report](../member-3/PHASE_01_REPORT.md), [sanitized preflight result](../../evidence/member-3/phase-01/preflight.json), [implementation contracts](../member-3/PHASE_01_IMPLEMENTATION_CONTRACTS.md) and [test/cleanup matrix](../member-3/PHASE_01_TEST_MATRIX.md).

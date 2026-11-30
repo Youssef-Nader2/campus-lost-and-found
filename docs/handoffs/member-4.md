@@ -1,5 +1,11 @@
 # M4 handoff: production packaging and deployment
 
+## M3 Phase 02 IAM gate — 2026-11-30
+
+The existing project EC2 instance remains stopped with no instance profile. M3 verified that `LabInstanceProfile` contains `LabRole`, but did not attach it: its trust includes 52 AWS service principals and an AWS principal, its visible SSM/EKS/EC2/networking/load-balancing/ECR/IAM permissions exceed app runtime needs, the simulator allowed out-of-prefix S3 and control-plane actions, and three customer-managed policy documents were denied on read. No approved broad-role exception was recorded. See [M3 Phase 02 report](../member-3/PHASE_02_REPORT.md) and [IAM matrix](../member-3/PHASE_02_IAM_MATRIX.md).
+
+Do not deploy with assumed LabRole credentials or claim live runtime permission tests. Keep the app/profile integration blocked until a course-approved, fully reviewed least-privilege path is available. Runtime photo actions should be limited to the approved bucket's `reports/*` prefix; maintenance and infrastructure duties require separate operator scope. IMDSv2 remains required with hop limit 1, so container credential-provider compatibility still needs a separately reviewed M4 design and validation.
+
 - **Ownership:** production `Dockerfile`, `.dockerignore`, `compose.yaml`, deployment/health/mount guidance and R6 proof; coordinate shared dependency files, `app/admin_server.py`, `docs/integration-contracts.md`, architecture and security docs with M1/M2/M3.
 - **Inputs/dependencies:** app revision `0f9bc6318785b3723850fc0115f7a95212e7e54c`, current `requirements.txt`, PostgreSQL 18-compatible volume path, M2 network and M3 storage/role. Python 3.12, FastAPI 0.165.0, Starlette 1.10.0, Pillow 13.0.0 and python-multipart 0.0.31 were locally tested. Direct packages are pinned, transitives are not fully hash locked.
 - **Entry points/config:** apply `python -m alembic upgrade head` to the intended DB before serving; public `uvicorn app.main:app --host ... --no-proxy-headers`; admin `python -m app.admin_server` binds host loopback and requires explicit strong secret. Health `/health` depends on DB. Internal service DNS and PostgreSQL :5432 must match the actual Compose configuration; do not publish the DB port. Verify filesystem ownership, EBS mount and ingress body limits; use a non-root production runtime where feasible.

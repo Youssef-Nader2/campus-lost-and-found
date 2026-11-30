@@ -1,0 +1,1181 @@
+{
+  "api_calls": [
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "sts.get-caller-identity",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "ec2.describe-instances",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "sts.get-caller-identity",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "ec2.describe-volumes",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "ec2.describe-security-groups",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "ec2.describe-iam-instance-profile-associations",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-role",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.list-attached-role-policies",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.list-role-policies",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-policy-version",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-policy-version",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-policy-version",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-policy-version",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": "AccessDenied",
+      "operation": "iam.get-policy",
+      "status": "BLOCKED"
+    },
+    {
+      "dry_run": false,
+      "error": "AccessDenied",
+      "operation": "iam.get-policy",
+      "status": "BLOCKED"
+    },
+    {
+      "dry_run": false,
+      "error": "AccessDenied",
+      "operation": "iam.get-policy",
+      "status": "BLOCKED"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.get-instance-profile",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    },
+    {
+      "dry_run": false,
+      "error": null,
+      "operation": "iam.simulate-principal-policy",
+      "status": "PASS"
+    }
+  ],
+  "association": {
+    "instructor_exception_recorded": false,
+    "policy_review_complete": false,
+    "reason": "preexisting-role-is-broader-than-runtime-design",
+    "status": "BLOCKED"
+  },
+  "collected_at_utc": "2026-11-30T13:51:04.865737+00:00",
+  "identity": {
+    "role": "voclabs",
+    "status": "PASS"
+  },
+  "limitations": [
+    "Policy simulations are not live authorization tests and do not include every account, session, resource-policy, or network context.",
+    "Illustrative S3 resources do not exist; simulations do not prove access to a future bucket.",
+    "Policy documents, account identifiers, ARNs, resource IDs, session data, and condition values are not persisted."
+  ],
+  "outcome": "PARTIAL",
+  "profile": "campus-lab",
+  "profile_review": {
+    "contains_expected_role": true,
+    "profile_name": "LabInstanceProfile",
+    "role_names": [
+      "LabRole"
+    ],
+    "status": "PASS"
+  },
+  "region": "us-east-1",
+  "role_review": {
+    "boundary": {
+      "status": "ABSENT"
+    },
+    "broad_or_not_least_privilege": true,
+    "inline_policies": [],
+    "managed_policies": [
+      {
+        "attachment_count": 1,
+        "default_version_id": "v2",
+        "document": {
+          "allow_has_wildcard_actions": false,
+          "allow_has_wildcard_resources": true,
+          "allow_statement_count": 3,
+          "beyond_minimal_runtime_scope": true,
+          "deny_statement_count": 0,
+          "statement_count": 3,
+          "statements": [
+            {
+              "action_pattern_count": 15,
+              "action_patterns": [
+                "ssm:DescribeAssociation",
+                "ssm:DescribeDocument",
+                "ssm:GetDeployablePatchSnapshotForInstance",
+                "ssm:GetDocument",
+                "ssm:GetManifest",
+                "ssm:GetParameter",
+                "ssm:GetParameters",
+                "ssm:ListAssociations",
+                "ssm:ListInstanceAssociations",
+                "ssm:PutComplianceItems",
+                "ssm:PutConfigurePackageResult",
+                "ssm:PutInventory",
+                "ssm:UpdateAssociationStatus",
+                "ssm:UpdateInstanceAssociationStatus",
+                "ssm:UpdateInstanceInformation"
+              ],
+              "conditions": {
+                "keys": [],
+                "operators": [],
+                "value_count": 0,
+                "value_types": []
+              },
+              "contains_wildcard_actions": false,
+              "effect": "Allow",
+              "not_action_pattern_count": 0,
+              "not_resource_count": 0,
+              "resource_count": 1,
+              "resource_scopes": [
+                {
+                  "broad_wildcard": true,
+                  "kind": "all-resources",
+                  "wildcard": true
+                }
+              ],
+              "resource_wildcard": true,
+              "uses_not_action": false,
+              "uses_not_resource": false,
+              "wildcard_action_patterns": []
+            },
+            {
+              "action_pattern_count": 4,
+              "action_patterns": [
+                "ssmmessages:CreateControlChannel",
+                "ssmmessages:CreateDataChannel",
+                "ssmmessages:OpenControlChannel",
+                "ssmmessages:OpenDataChannel"
+              ],
+              "conditions": {
+                "keys": [],
+                "operators": [],
+                "value_count": 0,
+                "value_types": []
+              },
+              "contains_wildcard_actions": false,
+              "effect": "Allow",
+              "not_action_pattern_count": 0,
+              "not_resource_count": 0,
+              "resource_count": 1,
+              "resource_scopes": [
+                {
+                  "broad_wildcard": true,
+                  "kind": "all-resources",
+                  "wildcard": true
+                }
+              ],
+              "resource_wildcard": true,
+              "uses_not_action": false,
+              "uses_not_resource": false,
+              "wildcard_action_patterns": []
+            },
+            {
+              "action_pattern_count": 6,
+              "action_patterns": [
+                "ec2messages:AcknowledgeMessage",
+                "ec2messages:DeleteMessage",
+                "ec2messages:FailMessage",
+                "ec2messages:GetEndpoint",
+                "ec2messages:GetMessages",
+                "ec2messages:SendReply"
+              ],
+              "conditions": {
+                "keys": [],
+                "operators": [],
+                "value_count": 0,
+                "value_types": []
+              },
+              "contains_wildcard_actions": false,
+              "effect": "Allow",
+              "not_action_pattern_count": 0,
+              "not_resource_count": 0,
+              "resource_count": 1,
+              "resource_scopes": [
+                {
+                  "broad_wildcard": true,
+                  "kind": "all-resources",
+                  "wildcard": true
+                }
+              ],
+              "resource_wildcard": true,
+              "uses_not_action": false,
+              "uses_not_resource": false,
+              "wildcard_action_patterns": []
+            }
+          ],
+          "status": "PASS"
+        },
+        "name": "AmazonSSMManagedInstanceCore",
+        "status": "PASS"
+      },
+      {
+        "attachment_count": 2,
+        "default_version_id": "v10",
+        "document": {
+          "allow_has_wildcard_actions": false,
+          "allow_has_wildcard_resources": true,
+          "allow_statement_count": 3,
+          "beyond_minimal_runtime_scope": true,
+          "deny_statement_count": 0,
+          "statement_count": 3,
+          "statements": [
+            {
+              "action_pattern_count": 61,
+              "action_patterns": [
+                "autoscaling:DescribeAutoScalingGroups",
+                "autoscaling:UpdateAutoScalingGroup",
+                "ec2:AttachVolume",
+                "ec2:AuthorizeSecurityGroupIngress",
+                "ec2:CreateRoute",
+                "ec2:CreateSecurityGroup",
+                "ec2:CreateTags",
+                "ec2:CreateVolume",
+                "ec2:DeleteRoute",
+                "ec2:DeleteSecurityGroup",
+                "ec2:DeleteVolume",
+                "ec2:DescribeAccountAttributes",
+                "ec2:DescribeAddresses",
+                "ec2:DescribeAvailabilityZones",
+                "ec2:DescribeDhcpOptions",
+                "ec2:DescribeInstanceTopology",
+                "ec2:DescribeInstances",
+                "ec2:DescribeInternetGateways",
+                "ec2:DescribeNetworkInterfaces",
+                "ec2:DescribeRouteTables",
+                "ec2:DescribeSecurityGroups",
+                "ec2:DescribeSubnets",
+                "ec2:DescribeVolumes",
+                "ec2:DescribeVolumesModifications",
+                "ec2:DescribeVpcs",
+                "ec2:DetachVolume",
+                "ec2:ModifyInstanceAttribute",
+                "ec2:ModifyVolume",
+                "ec2:RevokeSecurityGroupIngress",
+                "elasticloadbalancing:AddTags",
+                "elasticloadbalancing:ApplySecurityGroupsToLoadBalancer",
+                "elasticloadbalancing:AttachLoadBalancerToSubnets",
+                "elasticloadbalancing:ConfigureHealthCheck",
+                "elasticloadbalancing:CreateListener",
+                "elasticloadbalancing:CreateLoadBalancer",
+                "elasticloadbalancing:CreateLoadBalancerListeners",
+                "elasticloadbalancing:CreateLoadBalancerPolicy",
+                "elasticloadbalancing:CreateTargetGroup",
+                "elasticloadbalancing:DeleteListener",
+                "elasticloadbalancing:DeleteLoadBalancer",
+                "elasticloadbalancing:DeleteLoadBalancerListeners",
+                "elasticloadbalancing:DeleteTargetGroup",
+                "elasticloadbalancing:DeregisterInstancesFromLoadBalancer",
+                "elasticloadbalancing:DeregisterTargets",
+                "elasticloadbalancing:DescribeListeners",
+                "elasticloadbalancing:DescribeLoadBalancerAttributes",
+                "elasticloadbalancing:DescribeLoadBalancerPolicies",
+                "elasticloadbalancing:DescribeLoadBalancers",
+                "elasticloadbalancing:DescribeTargetGroupAttributes",
+                "elasticloadbalancing:DescribeTargetGroups",
+                "elasticloadbalancing:DescribeTargetHealth",
+                "elasticloadbalancing:DetachLoadBalancerFromSubnets",
+                "elasticloadbalancing:ModifyListener",
+                "elasticloadbalancing:ModifyLoadBalancerAttributes",
+                "elasticloadbalancing:ModifyTargetGroup",
+                "elasticloadbalancing:ModifyTargetGroupAttributes",
+                "elasticloadbalancing:RegisterInstancesWithLoadBalancer",
+                "elasticloadbalancing:RegisterTargets",
+                "elasticloadbalancing:SetLoadBalancerPoliciesForBackendServer",
+                "elasticloadbalancing:SetLoadBalancerPoliciesOfListener",
+                "kms:DescribeKey"
+              ],
+              "conditions": {
+                "keys": [],
+                "operators": [],
+                "value_count": 0,
+                "value_types": []
+              },
+              "contains_wildcard_actions": false,
+              "effect": "Allow",
+              "not_action_pattern_count": 0,
+              "not_resource_count": 0,
+              "resource_count": 1,
+              "resource_scopes": [
+                {
+                  "broad_wildcard": true,
+                  "kind": "all-resources",
+                  "wildcard": true
+                }
+              ],
+              "resource_wildcard": true,
+              "uses_not_action": false,
+              "uses_not_resource": false,
+              "wildcard_action_patterns": []
+            },
+            {
+              "action_pattern_count": 1,
+              "action_patterns": [
+                "iam:CreateServiceLinkedRole"
+              ],
+              "conditions": {
+                "keys": [
+                  "iam:AWSServiceName"
+                ],
+                "operators": [
+                  "StringEquals"
+                ],
+                "value_count": 1,
+                "value_types": [
+                  "str"
+                ]
+              },
+              "contains_wildcard_actions": false,
+              "effect": "Allow",
+              "not_action_pattern_count": 0,
+              "not_resource_count": 0,
+              "resource_count": 1,
+              "resource_scopes": [
+                {
+                  "broad_wildcard": true,
+                  "kind": "all-resources",
+                  "wildcard": true
+                }
+              ],
+              "resource_wildcard": true,
+              "uses_not_action": false,
+              "uses_not_resource": false,
+              "wildcard_action_patterns": []
+            },
+            {
+              "action_pattern_count": 1,
+              "action_patterns": [
+                "ec2:DeleteNetworkInterface"
+              ],
+              "conditions": {
+                "keys": [
+                  "ec2:ResourceTag/eks:eni:owner"
+                ],
+                "operators": [
+                  "StringEquals"
+                ],
+                "value_count": 1,
+                "value_types": [
+                  "str"
+                ]
+              },
+              "contains_wildcard_actions": false,
+              "effect": "Allow",
+              "not_action_pattern_count": 0,
+              "not_resource_count": 0,
+              "resource_count": 1,
+              "resource_scopes": [
+                {
+                  "broad_wildcard": true,
+                  "kind": "all-resources",
+                  "wildcard": true
+                }
+              ],
+              "resource_wildcard": true,
+              "uses_not_action": false,
+              "uses_not_resource": false,
+              "wildcard_action_patterns": []
+            }
+          ],
+          "status": "PASS"
+        },
+        "name": "AmazonEKSClusterPolicy",
+        "status": "PASS"
+      },
+      {
+        "attachment_count": 2,
+        "default_version_id": "v3",
+        "document": {
+          "allow_has_wildcard_actions": false,
+          "allow_has_wildcard_resources": true,
+          "allow_statement_count": 1,
+          "beyond_minimal_runtime_scope": true,
+          "deny_statement_count": 0,
+          "statement_count": 1,
+          "statements": [
+            {
+              "action_pattern_count": 12,
+              "action_patterns": [
+                "ecr:BatchCheckLayerAvailability",
+                "ecr:BatchGetImage",
+                "ecr:DescribeImageScanFindings",
+                "ecr:DescribeImages",
+                "ecr:DescribeRepositories",
+                "ecr:GetAuthorizationToken",
+                "ecr:GetDownloadUrlForLayer",
+                "ecr:GetLifecyclePolicy",
+                "ecr:GetLifecyclePolicyPreview",
+                "ecr:GetRepositoryPolicy",
+                "ecr:ListImages",
+                "ecr:ListTagsForResource"
+              ],
+              "conditions": {
+                "keys": [],
+                "operators": [],
+                "value_count": 0,
+                "value_types": []
+              },
+              "contains_wildcard_actions": false,
+              "effect": "Allow",
+              "not_action_pattern_count": 0,
+              "not_resource_count": 0,
+              "resource_count": 1,
+              "resource_scopes": [
+                {
+                  "broad_wildcard": true,
+                  "kind": "all-resources",
+                  "wildcard": true
+                }
+              ],
+              "resource_wildcard": true,
+              "uses_not_action": false,
+              "uses_not_resource": false,
+              "wildcard_action_patterns": []
+            }
+          ],
+          "status": "PASS"
+        },
+        "name": "AmazonEC2ContainerRegistryReadOnly",
+        "status": "PASS"
+      },
+      {
+        "attachment_count": 2,
+        "default_version_id": "v3",
+        "document": {
+          "allow_has_wildcard_actions": false,
+          "allow_has_wildcard_resources": true,
+          "allow_statement_count": 1,
+          "beyond_minimal_runtime_scope": true,
+          "deny_statement_count": 0,
+          "statement_count": 1,
+          "statements": [
+            {
+              "action_pattern_count": 10,
+              "action_patterns": [
+                "ec2:DescribeInstanceTypes",
+                "ec2:DescribeInstances",
+                "ec2:DescribeRouteTables",
+                "ec2:DescribeSecurityGroups",
+                "ec2:DescribeSubnets",
+                "ec2:DescribeVolumes",
+                "ec2:DescribeVolumesModifications",
+                "ec2:DescribeVpcs",
+                "eks-auth:AssumeRoleForPodIdentity",
+                "eks:DescribeCluster"
+              ],
+              "conditions": {
+                "keys": [],
+                "operators": [],
+                "value_count": 0,
+                "value_types": []
+              },
+              "contains_wildcard_actions": false,
+              "effect": "Allow",
+              "not_action_pattern_count": 0,
+              "not_resource_count": 0,
+              "resource_count": 1,
+              "resource_scopes": [
+                {
+                  "broad_wildcard": true,
+                  "kind": "all-resources",
+                  "wildcard": true
+                }
+              ],
+              "resource_wildcard": true,
+              "uses_not_action": false,
+              "uses_not_resource": false,
+              "wildcard_action_patterns": []
+            }
+          ],
+          "status": "PASS"
+        },
+        "name": "AmazonEKSWorkerNodePolicy",
+        "status": "PASS"
+      },
+      {
+        "error": "AccessDenied",
+        "name": "customer-managed-policy-5",
+        "status": "BLOCKED"
+      },
+      {
+        "error": "AccessDenied",
+        "name": "customer-managed-policy-6",
+        "status": "BLOCKED"
+      },
+      {
+        "error": "AccessDenied",
+        "name": "customer-managed-policy-7",
+        "status": "BLOCKED"
+      }
+    ],
+    "max_session_duration_seconds": 3600,
+    "permissions_boundary_present": false,
+    "policy_review_complete": false,
+    "resource_specific_simulation": {
+      "association_gate_pass": false,
+      "intended_reports_actions_allowed": true,
+      "outside_prefix_and_control_plane_denied": false,
+      "status": "COMPLETE",
+      "unexpected_allow_observed": true
+    },
+    "role_name": "LabRole",
+    "status": "PASS",
+    "trust": {
+      "allow_has_wildcard_actions": false,
+      "allow_has_wildcard_resources": false,
+      "allow_statement_count": 1,
+      "deny_statement_count": 0,
+      "statement_count": 1,
+      "statements": [
+        {
+          "action_pattern_count": 1,
+          "action_patterns": [
+            "sts:AssumeRole"
+          ],
+          "conditions": {
+            "keys": [],
+            "operators": [],
+            "value_count": 0,
+            "value_types": []
+          },
+          "contains_wildcard_actions": false,
+          "effect": "Allow",
+          "not_action_pattern_count": 0,
+          "not_resource_count": 0,
+          "principal": {
+            "aws_principal_count": 1,
+            "service_principals": [
+              "apigateway.amazonaws.com",
+              "application-autoscaling.amazonaws.com",
+              "athena.amazonaws.com",
+              "autoscaling.amazonaws.com",
+              "backup.amazonaws.com",
+              "batch.amazonaws.com",
+              "cloudformation.amazonaws.com",
+              "cloudtrail.amazonaws.com",
+              "codecommit.amazonaws.com",
+              "codedeploy.amazonaws.com",
+              "codewhisperer.amazonaws.com",
+              "cognito-idp.amazonaws.com",
+              "credentials.iot.amazonaws.com",
+              "databrew.amazonaws.com",
+              "deepracer.amazonaws.com",
+              "dynamodb.amazonaws.com",
+              "ec2.amazonaws.com",
+              "ec2.application-autoscaling.amazonaws.com",
+              "ecs-tasks.amazonaws.com",
+              "ecs.amazonaws.com",
+              "eks-fargate-pods.amazonaws.com",
+              "eks.amazonaws.com",
+              "elasticbeanstalk.amazonaws.com",
+              "elasticfilesystem.amazonaws.com",
+              "elasticloadbalancing.amazonaws.com",
+              "elasticmapreduce.amazonaws.com",
+              "events.amazonaws.com",
+              "firehose.amazonaws.com",
+              "forecast.amazonaws.com",
+              "glue.amazonaws.com",
+              "iot.amazonaws.com",
+              "iotanalytics.amazonaws.com",
+              "iotevents.amazonaws.com",
+              "kinesis.amazonaws.com",
+              "kinesisanalytics.amazonaws.com",
+              "kms.amazonaws.com",
+              "lambda.amazonaws.com",
+              "logs.amazonaws.com",
+              "pipes.amazonaws.com",
+              "rds.amazonaws.com",
+              "redshift.amazonaws.com",
+              "rekognition.amazonaws.com",
+              "resource-groups.amazonaws.com",
+              "s3.amazonaws.com",
+              "sagemaker.amazonaws.com",
+              "scheduler.amazonaws.com",
+              "secretsmanager.amazonaws.com",
+              "servicecatalog.amazonaws.com",
+              "sns.amazonaws.com",
+              "sqs.amazonaws.com",
+              "ssm.amazonaws.com",
+              "states.amazonaws.com"
+            ],
+            "types": [
+              "AWS",
+              "Service"
+            ],
+            "wildcard": false
+          },
+          "resource_count": 0,
+          "resource_scopes": [],
+          "resource_wildcard": false,
+          "uses_not_action": false,
+          "uses_not_resource": false,
+          "wildcard_action_patterns": []
+        }
+      ],
+      "status": "PASS"
+    },
+    "trust_includes_ec2": true,
+    "trust_scoped_only_to_ec2": false,
+    "trust_service_principal_count": 52,
+    "trust_service_principals": [
+      "apigateway.amazonaws.com",
+      "application-autoscaling.amazonaws.com",
+      "athena.amazonaws.com",
+      "autoscaling.amazonaws.com",
+      "backup.amazonaws.com",
+      "batch.amazonaws.com",
+      "cloudformation.amazonaws.com",
+      "cloudtrail.amazonaws.com",
+      "codecommit.amazonaws.com",
+      "codedeploy.amazonaws.com",
+      "codewhisperer.amazonaws.com",
+      "cognito-idp.amazonaws.com",
+      "credentials.iot.amazonaws.com",
+      "databrew.amazonaws.com",
+      "deepracer.amazonaws.com",
+      "dynamodb.amazonaws.com",
+      "ec2.amazonaws.com",
+      "ec2.application-autoscaling.amazonaws.com",
+      "ecs-tasks.amazonaws.com",
+      "ecs.amazonaws.com",
+      "eks-fargate-pods.amazonaws.com",
+      "eks.amazonaws.com",
+      "elasticbeanstalk.amazonaws.com",
+      "elasticfilesystem.amazonaws.com",
+      "elasticloadbalancing.amazonaws.com",
+      "elasticmapreduce.amazonaws.com",
+      "events.amazonaws.com",
+      "firehose.amazonaws.com",
+      "forecast.amazonaws.com",
+      "glue.amazonaws.com",
+      "iot.amazonaws.com",
+      "iotanalytics.amazonaws.com",
+      "iotevents.amazonaws.com",
+      "kinesis.amazonaws.com",
+      "kinesisanalytics.amazonaws.com",
+      "kms.amazonaws.com",
+      "lambda.amazonaws.com",
+      "logs.amazonaws.com",
+      "pipes.amazonaws.com",
+      "rds.amazonaws.com",
+      "redshift.amazonaws.com",
+      "rekognition.amazonaws.com",
+      "resource-groups.amazonaws.com",
+      "s3.amazonaws.com",
+      "sagemaker.amazonaws.com",
+      "scheduler.amazonaws.com",
+      "secretsmanager.amazonaws.com",
+      "servicecatalog.amazonaws.com",
+      "sns.amazonaws.com",
+      "sqs.amazonaws.com",
+      "ssm.amazonaws.com",
+      "states.amazonaws.com"
+    ]
+  },
+  "schema_version": 1,
+  "simulations": [
+    {
+      "action": "s3:GetObject",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / reports/* placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-reports-object-or-subprefix",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / reports/* placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "s3:PutObject",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / reports/* placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-reports-object-or-subprefix",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / reports/* placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "s3:DeleteObject",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / reports/* placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-reports-object-or-subprefix",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / reports/* placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "s3:GetObject",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / outside-prefix placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-other-object-prefix",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / outside-prefix placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "s3:PutObject",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / outside-prefix placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-other-object-prefix",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / outside-prefix placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "s3:DeleteObject",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / outside-prefix placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-other-object-prefix",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / outside-prefix placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "s3:DeleteObjectVersion",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / reports/* placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-reports-object-or-subprefix",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / reports/* placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "s3:ListBucket",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / bucket placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-bucket",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / bucket placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "s3:PutBucketPolicy",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / bucket placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-bucket",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / bucket placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "s3:PutBucketVersioning",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / bucket placeholder",
+      "resource_scope_summary": {
+        "account_scope": "service-defined",
+        "broad_wildcard": false,
+        "kind": "s3-bucket",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / bucket placeholder",
+      "status": "PASS"
+    },
+    {
+      "action": "ec2:AssociateIamInstanceProfile",
+      "decision": "explicitDeny",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / instance-profile control plane",
+      "resource_scope_summary": {
+        "account_scope": "account-scoped",
+        "broad_wildcard": false,
+        "kind": "ec2-instance",
+        "region_scope": "regional",
+        "wildcard": false
+      },
+      "scope": "LabRole / instance-profile control plane",
+      "status": "PASS"
+    },
+    {
+      "action": "iam:PassRole",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / role control plane",
+      "resource_scope_summary": {
+        "account_scope": "account-scoped",
+        "broad_wildcard": false,
+        "kind": "iam-role",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / role control plane",
+      "status": "PASS"
+    },
+    {
+      "action": "iam:AttachRolePolicy",
+      "decision": "explicitDeny",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / role control plane",
+      "resource_scope_summary": {
+        "account_scope": "account-scoped",
+        "broad_wildcard": false,
+        "kind": "iam-role",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "LabRole / role control plane",
+      "status": "PASS"
+    },
+    {
+      "action": "ec2:CreateVolume",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / volume control plane",
+      "resource_scope_summary": {
+        "broad_wildcard": true,
+        "kind": "all-resources",
+        "wildcard": true
+      },
+      "scope": "LabRole / volume control plane",
+      "status": "PASS"
+    },
+    {
+      "action": "ec2:CreateSnapshot",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "LabRole / snapshot control plane",
+      "resource_scope_summary": {
+        "broad_wildcard": true,
+        "kind": "all-resources",
+        "wildcard": true
+      },
+      "scope": "LabRole / snapshot control plane",
+      "status": "PASS"
+    },
+    {
+      "action": "ec2:AssociateIamInstanceProfile",
+      "decision": "explicitDeny",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "student operator / exact instance",
+      "resource_scope_summary": {
+        "account_scope": "account-scoped",
+        "broad_wildcard": false,
+        "kind": "ec2-instance",
+        "region_scope": "regional",
+        "wildcard": false
+      },
+      "scope": "student operator / exact instance",
+      "status": "PASS"
+    },
+    {
+      "action": "iam:PassRole",
+      "decision": "allowed",
+      "decision_sources": [],
+      "is_live_authorization": false,
+      "missing_context_key_count": 0,
+      "principal": "student operator / LabRole pass-role",
+      "resource_scope_summary": {
+        "account_scope": "account-scoped",
+        "broad_wildcard": false,
+        "kind": "iam-role",
+        "region_scope": "global",
+        "wildcard": false
+      },
+      "scope": "student operator / LabRole pass-role",
+      "status": "PASS"
+    }
+  ],
+  "target": {
+    "association_profile_names": [],
+    "association_states": [],
+    "availability_zone": "us-east-1a",
+    "current_profile_name": null,
+    "inbound": {
+      "rules": [
+        {
+          "from_port": 22,
+          "group_reference_count": 0,
+          "ipv4_cidr_count": 1,
+          "ipv4_prefix_lengths": [
+            32
+          ],
+          "ipv6_cidr_count": 0,
+          "prefix_list_count": 0,
+          "protocol": "tcp",
+          "to_port": 22
+        }
+      ],
+      "ssh_only_single_ipv4_32": true
+    },
+    "instance_type": "t3.small",
+    "local_manifest_consistency": "PASS",
+    "metadata_endpoint_enabled": true,
+    "metadata_hop_limit": 1,
+    "metadata_tokens_required": true,
+    "private_journal_acl": "PASS",
+    "public_subnet_match": true,
+    "root_volume": {
+      "az_match": true,
+      "encrypted": true,
+      "size_gib": 8,
+      "state": "in-use",
+      "type": "gp3"
+    },
+    "root_volume_matches_private_journal": true,
+    "state": "stopped",
+    "status": "PASS",
+    "vpc_match": true
+  }
+}
