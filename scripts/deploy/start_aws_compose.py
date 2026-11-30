@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import stat
 import subprocess
 import sys
@@ -16,6 +17,82 @@ EBS_GUARD = "/usr/local/sbin/campus-lf-ebs-guard.py"
 POSTGRES_UID = 999
 POSTGRES_GID = 999
 PROJECT_NAME = "campus-lf"
+IMDS_ADDRESS = "169.254.169.254/32"
+IMDS_CHAIN = "CAMPUS-LF-IMDS"
+APP_EGRESS_IP = "172.30.240.10/32"
+
+IMDS_RULES = [
+    ["-A", IMDS_CHAIN, "-s", APP_EGRESS_IP, "-d", IMDS_ADDRESS, "-j", "ACCEPT"],
+    ["-A", IMDS_CHAIN, "-i", "docker0", "-d", IMDS_ADDRESS, "-j", "DROP"],
+    ["-A", IMDS_CHAIN, "-i", "br+", "-d", IMDS_ADDRESS, "-j", "DROP"],
+    ["-A", IMDS_CHAIN, "-d", IMDS_ADDRESS, "-j", "DROP"],
+]
+IMDS_JUMP = ["-A", "DOCKER-USER", "-d", IMDS_ADDRESS, "-j", IMDS_CHAIN]
+
+
+def _iptables(command: Sequence[str], runner: Callable) -> tuple[int | None, str]:
+    try:
+        result = runner(
+            ["iptables", *command],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except OSError:
+        return None, ""
+    return int(result.returncode), str(result.stdout or "")
+
+
+def ensure_metadata_firewall(*, runner: Callable = subprocess.run) -> bool:
+    """Allow IMDS only from the static app IP; block all Docker bridges."""
+    docker_user_status, docker_user_output = _iptables(["-S", "DOCKER-USER"], runner)
+    if docker_user_status != 0:
+        return False
+
+    chain_status, chain_output = _iptables(["-S", IMDS_CHAIN], runner)
+    if chain_status != 0:
+        created, _ = _iptables(["-N", IMDS_CHAIN], runner)
+        if created != 0:
+            return False
+        existing_rules: list[list[str]] = []
+    else:
+        try:
+            existing_rules = [
+                shlex.split(line)
+                for line in chain_output.splitlines()
+                if line.startswith("-A ")
+            ]
+        except ValueError:
+            return False
+
+    if existing_rules != IMDS_RULES[: len(existing_rules)]:
+        return False
+    for rule in IMDS_RULES[len(existing_rules) :]:
+        status, _ = _iptables(rule, runner)
+        if status != 0:
+            return False
+
+    try:
+        user_rules = [
+            shlex.split(line)
+            for line in docker_user_output.splitlines()
+            if line.startswith("-A DOCKER-USER ")
+        ]
+    except ValueError:
+        return False
+    jumps = [rule for rule in user_rules if rule == IMDS_JUMP]
+    if len(jumps) > 1:
+        return False
+    if not jumps:
+        inserted, _ = _iptables(["-I", "DOCKER-USER", "1", *IMDS_JUMP[2:]], runner)
+        return inserted == 0
+    if user_rules[0] == IMDS_JUMP:
+        return True
+    removed, _ = _iptables(["-D", "DOCKER-USER", *IMDS_JUMP[2:]], runner)
+    if removed != 0:
+        return False
+    inserted, _ = _iptables(["-I", "DOCKER-USER", "1", *IMDS_JUMP[2:]], runner)
+    return inserted == 0
 
 
 def prepare_postgres_data_root() -> None:
@@ -67,11 +144,15 @@ def start(
 ) -> int:
     """Run the M3 guard before any host data-directory or Docker operation."""
     try:
-        if _run([guard], root=root, runner=runner) != 0:
+        if _run([sys.executable, guard], root=root, runner=runner) != 0:
             print("BLOCKED: M3 EBS mount guard failed; Compose was not started.", file=sys.stderr)
             return 1
     except OSError:
         print("BLOCKED: M3 EBS mount guard could not run; Compose was not started.", file=sys.stderr)
+        return 1
+
+    if not ensure_metadata_firewall(runner=runner):
+        print("BLOCKED: instance metadata access could not be restricted to the app container.", file=sys.stderr)
         return 1
 
     try:
