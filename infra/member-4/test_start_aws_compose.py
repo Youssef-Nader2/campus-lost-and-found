@@ -127,5 +127,5 @@ def test_success_runs_guard_before_compose_and_waits_for_health(tmp_path, capsys
     assert calls[-1][:5] == [
         "docker", "compose", "--project-name", start_aws_compose.PROJECT_NAME, "--file"
     ]
-    assert calls[-1][-4:] == ["up", "--detach", "--build", "--wait"]
+    assert calls[-1][-3:] == ["up", "--detach", "--wait"]
     assert "PASS" in capsys.readouterr().out

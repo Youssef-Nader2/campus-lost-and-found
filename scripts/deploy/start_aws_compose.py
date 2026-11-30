@@ -164,7 +164,7 @@ def start(
     command = [
         "docker", "compose", "--project-name", PROJECT_NAME,
         "--file", "compose.yaml", "--file", "compose.aws.yaml",
-        "up", "--detach", "--build", "--wait",
+        "up", "--detach", "--wait",
     ]
     try:
         if _run(command, root=root, runner=runner) != 0:
