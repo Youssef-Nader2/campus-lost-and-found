@@ -1,5 +1,11 @@
 # M3 handoff: IAM, EBS and S3
 
+## Phase 01 status — 2026-11-30
+
+The bounded read-only IAM/storage preflight completed successfully at `2026-11-30T13:13:52Z`. The current observation found the existing project instance stopped with no instance profile, only its encrypted 8 GiB gp3 root volume, no project-tagged S3 bucket and no project-tagged snapshot. LabRole and LabInstanceProfile exist; a wildcard IAM simulation is not live permission evidence. No AWS resources were changed. See the [Phase 01 report](../member-3/PHASE_01_REPORT.md), [sanitized preflight result](../../evidence/member-3/phase-01/preflight.json), [implementation contracts](../member-3/PHASE_01_IMPLEMENTATION_CONTRACTS.md) and [test/cleanup matrix](../member-3/PHASE_01_TEST_MATRIX.md).
+
+**Next:** Phase 02 IAM/profile integration is pending a course-approved permission path; Phase 03 dedicated EBS data storage, Phase 04 private versioned S3 and Phase 05 coordinated restore/audit remain pending. Use the Phase 01 contracts and matrix; do not treat the role simulator as authorization or the root volume as R4 completion.
+
 - **Ownership:** IAM/storage configuration and implementation in agreed M3 paths. Coordinate `app/storage/`, `docs/integration-contracts.md`, security and storage documentation with M1/M4 before edits.
 - **Dependencies/inputs:** approved lab, EC2 and AZ from M2, actual LabInstanceProfile/LabRole policy, permitted S3/EBS operations, private bucket and KMS choices if authorized. Use instance-role credentials; never commit permanent keys.
 - **Contract/tasks:** local `PhotoStorage` exposes `put(bytes)->key`, `read(key)->bytes|None`, `delete(key)`, `exists(key)`; keys use `reports/<32 lowercase UUID hex>/photo`. The present adapter is local only. Agree S3 content type, private versioning, authorized/presigned retrieval, key handling, rollback compensation, uncertain-commit inventory reconciliation and failure semantics with M1/M4 before extending it. Keep Block Public Access.
