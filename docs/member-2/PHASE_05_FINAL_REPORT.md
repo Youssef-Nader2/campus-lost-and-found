@@ -63,4 +63,18 @@ Results below describe the actual Phase 05 execution. The report does not contai
 | Privacy and whitespace | Staged-file scan for credentials, fingerprints, source `/32`, AWS resource IDs, account-like values and absolute user paths; `git diff --cached --check` | PASS — no sensitive-pattern matches; no whitespace errors. |
 | AWS mutation | Not performed in Phase 05 | Confirmed none |
 
-Git delivery and pull request status will be added after the commit is pushed and the remote head is checked. This report does not contain its own final commit hash.
+### Git delivery and pull request
+
+- Branch: `member-2/aws-compute-networking`; base: `main`. `origin/main` did not advance beyond the recorded merge base; the branch was 20 commits ahead before this audit's documentation commit and 0 commits behind. No merge was performed.
+- Phase 05 documentation commit `71c248c1b98f24aa4b2382337675dc4293fb3a5d` was pushed normally. Immediately after push, `git ls-remote` matched the remote branch head to that local commit. This final report-status update was pushed in a later commit and the remote branch head matched local `HEAD` at delivery. This document intentionally omits its own final commit hash; it is provided in the terminal response.
+- No PR existed for this branch (`gh pr list --state all` returned an empty list). Creation was blocked: the shell policy rejected `gh pr create`, and the connected GitHub PR tool returned GitHub API 404 `Not Found` for the private repository. No PR URL exists; no PR was created. The push remains on the Member 2 branch for review.
+
+Ready-to-use PR title: `Member 2: AWS network and EC2 handoffs`
+
+Ready-to-use PR description:
+
+> Reconciles Member 2 Phase 01–04 evidence and records the successful Phase 03/04 results with timestamps and limitations. Adds the R1–R8/T1–T8 evidence matrix, updated as-built records and Mermaid diagram, a safe operator runbook, M3–M6 handoffs, and updates the README, AI assistance declaration and contribution log. Prior failure evidence remains preserved. The EC2 stopped state is historical; Phase 05 performed no AWS writes or restart.
+>
+> Verification: 74 Member 2 tests passed; Python compilation, Bash syntax, Windows PowerShell 5.1 parsing, staged Markdown links, staged-file privacy scan and whitespace checks passed. No Mermaid renderer was installed, so no rendered image is included.
+>
+> This PR does not claim overall project completion. EC2 application deployment, IAM, separate data EBS/snapshot, private S3, full cross-service CLI demonstration, monitoring/cost review and integrated T1–T8 acceptance remain with M3–M6.
