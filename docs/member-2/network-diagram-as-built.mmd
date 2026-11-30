@@ -1,24 +1,35 @@
 flowchart LR
-  Internet["Internet — no application service deployed"]
-  IGW["CREATED: attached internet gateway"]
+  Internet["Internet"]
+  IGW["Existing attached Internet Gateway"]
   Internet --- IGW
-  subgraph VPC["CREATED: campus-lf-vpc 10.0.0.0/16 — us-east-1"]
-    IGW
-    subgraph Public["CREATED: public 10.0.1.0/24 — us-east-1a"]
-      PRT["Public route table: local + 0.0.0.0/0 to IGW"]
-      EC2["CREATED: t3.small EC2 — stopped; SSH /32 only"]
-      FutureApp["FUTURE: application deployment; Docker unverified"]
+
+  subgraph VPC["Existing VPC · 10.0.0.0/16 · us-east-1"]
+    MainRT["AWS-created main route table · local route only"]
+    subgraph Public["Public subnet · 10.0.1.0/24 · us-east-1a"]
+      PublicRT["Explicit route table · local + default route to IGW"]
+      EC2["Existing EC2 · t3.small · AL2023 x86-64 · STOPPED"]
+      SG["Existing security group · inbound TCP 22 from approved /32 only"]
+      Root["Attached root EBS · 8 GiB encrypted gp3 · retained"]
+      App["FUTURE · M4 application / Compose deployment"]
     end
-    subgraph Private["CREATED: private 10.0.2.0/24 — us-east-1a"]
-      QRT["Private route table: local only"]
+    subgraph Private["Private subnet · 10.0.2.0/24 · us-east-1a · empty"]
+      PrivateRT["Explicit route table · local route only"]
+      FutureData["FUTURE · M3 separate data EBS / database placement"]
     end
-    Main["CREATED BY AWS: main route table, default SG and ACL"]
-    Root["CREATED: encrypted 8 GiB gp3 root EBS"]
-    FutureEBS["FUTURE: M3 data EBS in EC2 AZ"]
   end
-  PRT --> IGW
+
+  IGW --- PublicRT
+  PublicRT -. "subnet association" .- Public
+  PrivateRT -. "subnet association" .- Private
+  EC2 --- SG
   EC2 --- Root
-  EC2 -. "future deployment" .-> FutureApp
-  EC2 -. "future data volume" .-> FutureEBS
-  FutureS3["FUTURE ONLY: S3"]
-  EC2 -. "future integration" .-> FutureS3
+  EC2 -. "not deployed" .-> App
+  FutureData -. "requires separately approved design" .- Private
+  FutureS3["FUTURE · private, versioned S3"]
+  EC2 -. "not configured" .-> FutureS3
+  FutureRole["FUTURE · approved instance role"]
+  EC2 -. "none attached" .-> FutureRole
+  NoNat["No NAT gateway or project EIP"]
+  NoIngress["No HTTP, PostgreSQL 5432, or admin 8001 ingress"]
+  VPC --- NoNat
+  SG --- NoIngress

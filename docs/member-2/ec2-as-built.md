@@ -1,17 +1,20 @@
-# Phase 03 EC2 as built — partial validation
+# Member 2 EC2 as built
 
-On 2026-11-29, one authorized project EC2 instance was created and independently confirmed **stopped**. No application was deployed. Project-only IDs below are recorded in a verified private repository; account IDs, addresses and keys are excluded.
+**Last verified run: 2026-11-30.** The Phase 03 guest bootstrap and Phase 04 network validation passed on the existing project instance. The instance was stopped during cleanup and its encrypted root volume was retained. This is a historical observation, not a claim about its live state today; Phase 05 made no AWS writes, and its optional read-only check did not yield a retained result.
 
-| Resource | Actual observation |
+| Property | Verified value |
 | --- | --- |
-| Instance | `i-016a84a09432e5e7b`, `t3.small`, Amazon-owned AL2023 x86-64 image `ami-0ba6f88277b01a779`, `us-east-1a`, project public subnet; stopped |
-| Root volume | `vol-0bd5ccf59cf0e03cb`, 8 GiB encrypted gp3, delete-on-termination enabled; attached and retained while stopped |
-| Security group | `sg-01622f275d00e010d`, project-owned; sole inbound rule TCP 22 from the privately approved current `/32`; default outbound IPv4 permitted for package bootstrap |
-| Metadata and profile | IMDSv2 required, endpoint enabled and hop limit 1 verified while running; no instance profile attached; T3 standard CPU credits verified |
-| Addressing | An ephemeral public IPv4 was observed while running; no public IPv4 was present after stop. The actual address and approved source are not recorded here. A later start can receive a different address. |
+| Instance | One existing project instance; `t3.small`; Amazon Linux 2023; x86-64; `us-east-1a`; custom public subnet |
+| Root storage | One attached, retained 8 GiB encrypted `gp3` root volume; delete-on-termination was enabled |
+| Bootstrap | Cloud-init completed without recorded error markers; Docker package installed, service enabled and active; `docker ps` succeeded with no containers |
+| Metadata | IMDSv2 required; endpoint enabled; hop limit 1 |
+| Instance profile | None attached in the recorded final verification |
+| Ingress | Baseline inbound rule was one TCP/22 rule from the privately approved source `/32`; no HTTP, PostgreSQL 5432 or admin 8001 ingress |
+| Address | Temporary public IPv4 was present while running; there is no project Elastic IP. A later start may assign a different public address. |
+| Final cleanup observation | Instance stopped; temporary EC2 Instance Connect ingress absent; original SSH source restored; no temporary positive-control listeners; root volume preserved. Result captured at `2026-11-30T11:43:35.063410Z`. |
 
-The instance, root volume and SG carry the expected project/phase/run ownership tags. Both EC2 system and instance health checks passed while running. Independent post-stop reads found exactly one non-terminated instance in the project VPC, one root volume mapping, no project NAT gateway or project-tagged EIP, and no attached instance profile. These scoped checks do not establish global account state. See [sanitized independent inventory](../../evidence/member-2/phase-03/recovery/final-inventory.json) for project-only IDs, checks and actual API outcomes.
+The guest identity was obtained through the signed-in EC2 console and pinned before strict SSH validation. No host fingerprint, source address, local key path or credential is published here. Docker readiness is not an application deployment: no project container, web endpoint, database service or admin endpoint was deployed or tested on EC2.
 
-**Bootstrap and SSH remain unverified.** On 2026-11-29, fresh cached and latest AWS CLI console reads were inspected in JSON and text forms. The logs contain a cloud-init completion marker but no trusted host fingerprint or host public key. The CLI JSON parser was verified against AWS's decoded-output behavior; no raw log was retained. The project user data matches the local bootstrap script, but execution and Docker status are not established. The last successful live state read independently confirmed the instance stopped; a later post-push read was blocked by `ExpiredToken`, with no restart or AWS write after the successful check. Serial Console account access and simulated IAM permission are available as a candidate read-only boot-log path while running; no session or restart was attempted because this follow-up lacked fresh dashboard values and explicit restart authorization. See [bootstrap validation](ec2-bootstrap-validation.md), the [trusted SSH evidence](../../evidence/member-2/phase-03/trusted-ssh/investigation.json), and the [completion report](../reports/member-2/PHASE_03_COMPLETION_REPORT.md). R1 remains partial; R2 and T1–T8 still require their assigned future acceptance tests.
+The evidence and private project manifest contain exact resource identifiers. Operators should match ownership tags and those private records before acting; do not identify or recreate the instance by name alone. See the [combined Phase 03–04 report](../reports/member-2/PHASE_04_REPORT.md), [sanitized Phase 03 result](../../evidence/member-2/phase-03/direct-console/phase03-result-5364c448ba30.json), [sanitized Phase 04 result](../../evidence/member-2/phase-03/direct-console/phase04-result-e295a81c994f.json), and [operator runbook](network-recovery-and-cleanup.md).
 
-The instance was provisioned in the [Phase 02 public subnet](network-as-built.md) with an ephemeral IPv4 explicitly requested because subnet auto-assignment is disabled. M3 owns any later LabRole/profile decision and separate same-AZ data EBS; M4 owns Compose/application deployment and later service ingress. No role, data EBS, S3, public app ingress, NAT or EIP was created in this phase.
+M3 owns any separately approved instance-profile integration, dedicated same-AZ data volume, snapshot/restore and private S3. The root disk is not the dedicated application data volume. M4 owns deployment and must obtain review for any public HTTP exposure; ports 5432 and 8001 must remain unpublished. No NAT gateway, EIP, additional EC2 instance or S3 bucket was created by M2.
