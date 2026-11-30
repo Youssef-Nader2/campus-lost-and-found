@@ -1,0 +1,9 @@
+{
+  "command": "python -B infra/member-2/compute.py",
+  "exit_code": 0,
+  "result": {
+    "read_only_plan": "PASS",
+    "authorization_key_budget_and_ssh": "NOT_CHECKED",
+    "apply": "NOT_IMPLEMENTED"
+  }
+}

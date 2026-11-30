@@ -1,0 +1,68 @@
+{
+  "collected_utc": "2026-11-29T14:54:40.807216+00:00",
+  "aws_cli_version": "2.42.5",
+  "help": {
+    "exit_code": 0,
+    "latest_supported": true,
+    "no_latest_supported": true,
+    "windows_cat_helper_error_on_first_attempt": true,
+    "git_for_windows_helper_path_retry_succeeded": true
+  },
+  "identity_role_expected_voclabs": true,
+  "journal_ids_match_supplied_project_ids": true,
+  "manifest_network_fields_match_instance": true,
+  "ownership_tags_match_journal": true,
+  "instance_state": "stopped",
+  "instance_type_match": true,
+  "instance_profile_attached": false,
+  "root_volume_encrypted_8gib_gp3_attached": true,
+  "security_group_rule_matches_approved_current_source": true,
+  "source_recheck_pass": true,
+  "private_key_acl_pass": true,
+  "private_key_pair_match_pass": true,
+  "console_cached_json": {
+    "chars": 10775,
+    "fingerprint_block": false,
+    "public_key_block": false,
+    "sha256_marker": false,
+    "cloud_init_finished": true
+  },
+  "console_latest_json": {
+    "chars": 10775,
+    "fingerprint_block": false,
+    "public_key_block": false,
+    "sha256_marker": false,
+    "cloud_init_finished": true
+  },
+  "console_json_text_line_content_equal": true,
+  "console_text_chars": 10880,
+  "console_text_extra_blank_lines": 104,
+  "raw_console_saved": false,
+  "ssh_auth_attempted": false,
+  "configured_user_data_matches_local_bootstrap": true,
+  "ssm": {
+    "status": "PASS",
+    "managed_node_count": 0,
+    "ping_status": null
+  },
+  "serial_console_access_enabled": true,
+  "iam_policy_simulation": {
+    "ec2-instance-connect:SendSerialConsoleSSHPublicKey": "allowed",
+    "ssm:StartSession": "allowed"
+  },
+  "serial_console_session_attempted": false,
+  "account_id_or_arn_saved": false,
+  "historical_running_seconds_from_journal": 501.6,
+  "conservative_running_seconds_with_60s_per_start_reserve": 621.6,
+  "estimated_current_known_cost_usd": 0.004443,
+  "cumulative_projection_usd_next_15m_plus_30d_retention_plus_0.15_buffer": 0.801782,
+  "projection_is_actual_bill": false,
+  "fresh_dashboard_credit_or_time_supplied": false,
+  "volume_age_hours_at_collection": 0.94,
+  "estimated_current_compute_usd": 0.002912,
+  "estimated_current_ipv4_usd": 0.000697,
+  "estimated_current_storage_usd": 0.000835,
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "caller_role_name": "voclabs"
+}

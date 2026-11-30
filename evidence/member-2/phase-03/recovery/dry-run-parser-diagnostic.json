@@ -1,0 +1,9 @@
+{
+  "operation": "run-instances dry-run only",
+  "exit_code": 252,
+  "unrecognized_count_flags": [
+    "--min-count",
+    "--max-count"
+  ],
+  "stderr_withheld": true
+}

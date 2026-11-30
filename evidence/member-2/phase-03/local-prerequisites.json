@@ -1,0 +1,9 @@
+{
+  "checked_utc": "2026-11-29T13:23:56.978099+00:00",
+  "private_key_file_exists": false,
+  "authorized_cidr_file_exists": false,
+  "private_key_permissions": "BLOCKED: file unavailable",
+  "private_key_match": "BLOCKED: file unavailable",
+  "authorized_source_validation": "BLOCKED: file unavailable",
+  "lab_credit_and_session_time": "BLOCKED: provided values were placeholders"
+}

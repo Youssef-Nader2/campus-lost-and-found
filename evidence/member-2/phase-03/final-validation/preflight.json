@@ -1,0 +1,152 @@
+{
+  "collected_utc": "2026-11-29T19:50:48.565406+00:00",
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "authenticated_role": "voclabs",
+  "worktree_branch": "member-2/aws-compute-networking",
+  "worktree_commit": "4ac23b9e65bf7583b3b0212b27dc6180cf98da61",
+  "remote_branch_matches": true,
+  "repository_private": true,
+  "authorization": {
+    "combined_bounded_scope_selected_by_user": true,
+    "fresh_dashboard_available_credit_usd": null,
+    "fresh_dashboard_remaining_minutes": null,
+    "paid_validation_started": false
+  },
+  "instance": {
+    "instance_id": "i-016a84a09432e5e7b",
+    "security_group_id": "sg-01622f275d00e010d",
+    "root_volume_id": "vol-0bd5ccf59cf0e03cb",
+    "private_journal_manifest_and_live_ownership_verified": true,
+    "state_at_final_independent_read": "stopped",
+    "stop_preserve_action_during_preflight": true,
+    "stop_event_cloudtrail_success_at": "2026-11-29T19:24:28+00:00",
+    "instance_type": "t3.small",
+    "network_interface_count": 1,
+    "post_push_state_recheck_utc": "2026-11-29T19:50:48.565406+00:00",
+    "stop_issued_during_post_push_recheck": false
+  },
+  "read_only_configuration_checks": {
+    "approved_ssh_source_current": true,
+    "dns_support_and_hostnames": true,
+    "encrypted_attached_root_gp3_8g": true,
+    "exactly_one_project_vpc_instance": true,
+    "exactly_two_subnets": true,
+    "expected_vpc_security_groups": true,
+    "gateway_owned_and_attached": true,
+    "instance_attached_group_exact": true,
+    "main_route_local_only": true,
+    "no_elastic_ip_associated": true,
+    "no_profile_imdsv2_required_hop1": true,
+    "no_project_nat_gateways": true,
+    "no_project_tagged_eips": true,
+    "only_inherent_default_network_acl": true,
+    "private_key_matches_existing_lab_pair": true,
+    "private_local_only_and_association": true,
+    "private_subnet": true,
+    "public_route_and_association": true,
+    "public_subnet": true,
+    "ssh_rule_matches_current_approved_source": true,
+    "standard_cpu_credits": true,
+    "three_project_route_tables": true,
+    "vpc_identity_cidr_state_tags": true,
+    "single_expected_network_interface": true
+  },
+  "configuration_check_total": "24/24 PASS",
+  "private_key_acl_restricted": true,
+  "private_key_matches_one_existing_lab_key_pair": true,
+  "approved_ssh_source_matches_current_client": true,
+  "source_value_saved": false,
+  "latest_console_log": {
+    "api_read": "PASS",
+    "cloud_init_finished_marker": true,
+    "trusted_guest_fingerprint_block_found": false,
+    "trusted_guest_public_key_block_found": false,
+    "raw_output_saved": false
+  },
+  "serial_console_account_access_enabled": true,
+  "serial_console_session_attempted": false,
+  "ssh_authentication_attempted": false,
+  "os_cloud_init_docker_validation_completed": false,
+  "cost_projection": {
+    "combined_usd": 0.81832,
+    "cap_usd": 1.0,
+    "historical_conservative_running_seconds": 1318.289362,
+    "future_validation_runtime": "2 x 15 minutes plus 60 seconds per start",
+    "root_retention": "volume age plus 30 additional days",
+    "unknown_charge_buffer_usd": 0.15,
+    "actual_billing": false
+  },
+  "phase_03_status": "BLOCKED: fresh dashboard values missing and trusted guest host key unavailable",
+  "phase_04_status": "NOT STARTED (Phase 03 gate not passed)",
+  "raw_credentials_keys_ips_account_ids_arns_console_logs_saved": false,
+  "aws_calls_this_final_state_check": [
+    {
+      "operation": "sts get-caller-identity",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    }
+  ],
+  "note": "All AWS service requests used the explicit profile and region with no pager and JSON output; inherited AWS overrides were removed, metadata fallback disabled, and configured endpoint overrides ignored.",
+  "reconciled_lifecycle_events": [
+    {
+      "time": "2026-11-29T13:58:18.835475+00:00",
+      "operation": "RunInstances",
+      "outcome": "success_from_private_journal",
+      "source": "private_journal"
+    },
+    {
+      "time": "2026-11-29T14:01:03+00:00",
+      "operation": "StopInstances",
+      "outcome": "success",
+      "source": "CloudTrail"
+    },
+    {
+      "time": "2026-11-29T14:05:30+00:00",
+      "operation": "StartInstances",
+      "outcome": "DryRunOperation",
+      "source": "CloudTrail"
+    },
+    {
+      "time": "2026-11-29T14:06:28+00:00",
+      "operation": "StartInstances",
+      "outcome": "DryRunOperation",
+      "source": "CloudTrail"
+    },
+    {
+      "time": "2026-11-29T14:06:30+00:00",
+      "operation": "StartInstances",
+      "outcome": "success",
+      "source": "CloudTrail"
+    },
+    {
+      "time": "2026-11-29T14:12:07+00:00",
+      "operation": "StopInstances",
+      "outcome": "success",
+      "source": "CloudTrail"
+    },
+    {
+      "time": "2026-11-29T19:13:52+00:00",
+      "operation": "StartInstances",
+      "outcome": "success",
+      "source": "CloudTrail"
+    },
+    {
+      "time": "2026-11-29T19:24:28+00:00",
+      "operation": "StopInstances",
+      "outcome": "success",
+      "source": "CloudTrail"
+    }
+  ],
+  "errors": [
+    "An initial local harness failed before any AWS call due to an import mismatch; the corrected harness completed the preflight.",
+    "The first stop command yielded no captured shell output within its tool wait window; the lifecycle event was reconciled using CloudTrail and a separate exact-instance state describe."
+  ]
+}

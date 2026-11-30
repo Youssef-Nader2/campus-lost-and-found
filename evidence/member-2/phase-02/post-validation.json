@@ -1,0 +1,248 @@
+{
+  "collected_utc": "2026-11-29T13:06:18.253851+00:00",
+  "status": "PASS",
+  "checks": {
+    "vpc_identity_cidr_state_tags": true,
+    "dns_support_and_hostnames": true,
+    "exactly_two_subnets": true,
+    "public_subnet": true,
+    "private_subnet": true,
+    "gateway_owned_and_attached": true,
+    "three_project_route_tables": true,
+    "public_route_and_association": true,
+    "private_local_only_and_association": true,
+    "main_route_local_only": true,
+    "no_project_instances": true,
+    "no_project_nat_gateways": true,
+    "no_project_tagged_eips": true,
+    "only_inherent_default_security_group": true,
+    "only_inherent_default_network_acl": true
+  },
+  "calls": [
+    {
+      "check": "identity",
+      "arguments": [
+        "sts",
+        "get-caller-identity",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "vpc",
+      "arguments": [
+        "ec2",
+        "describe-vpcs",
+        "--vpc-ids",
+        "vpc-075df67be0e2755b0",
+        "--query",
+        "Vpcs",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "dns_support",
+      "arguments": [
+        "ec2",
+        "describe-vpc-attribute",
+        "--vpc-id",
+        "vpc-075df67be0e2755b0",
+        "--attribute",
+        "enableDnsSupport",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "dns_hostnames",
+      "arguments": [
+        "ec2",
+        "describe-vpc-attribute",
+        "--vpc-id",
+        "vpc-075df67be0e2755b0",
+        "--attribute",
+        "enableDnsHostnames",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "subnets",
+      "arguments": [
+        "ec2",
+        "describe-subnets",
+        "--filters",
+        "Name=vpc-id,Values=vpc-075df67be0e2755b0",
+        "--query",
+        "Subnets",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "igw",
+      "arguments": [
+        "ec2",
+        "describe-internet-gateways",
+        "--internet-gateway-ids",
+        "igw-0fd7e26c421b78335",
+        "--query",
+        "InternetGateways",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "route_tables",
+      "arguments": [
+        "ec2",
+        "describe-route-tables",
+        "--filters",
+        "Name=vpc-id,Values=vpc-075df67be0e2755b0",
+        "--query",
+        "RouteTables",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "groups",
+      "arguments": [
+        "ec2",
+        "describe-security-groups",
+        "--filters",
+        "Name=vpc-id,Values=vpc-075df67be0e2755b0",
+        "--query",
+        "SecurityGroups[].{GroupId:GroupId,GroupName:GroupName}",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "acls",
+      "arguments": [
+        "ec2",
+        "describe-network-acls",
+        "--filters",
+        "Name=vpc-id,Values=vpc-075df67be0e2755b0",
+        "--query",
+        "NetworkAcls[].{NetworkAclId:NetworkAclId,IsDefault:IsDefault}",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "instances",
+      "arguments": [
+        "ec2",
+        "describe-instances",
+        "--filters",
+        "Name=vpc-id,Values=vpc-075df67be0e2755b0",
+        "--query",
+        "length(Reservations[].Instances[])",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "nat_gateways",
+      "arguments": [
+        "ec2",
+        "describe-nat-gateways",
+        "--filter",
+        "Name=vpc-id,Values=vpc-075df67be0e2755b0",
+        "--query",
+        "NatGateways[].State",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "tagged_eips",
+      "arguments": [
+        "ec2",
+        "describe-addresses",
+        "--filters",
+        "Name=tag:Project,Values=CampusLostAndFound",
+        "--query",
+        "length(Addresses[])",
+        "--profile",
+        "campus-lab",
+        "--region",
+        "us-east-1",
+        "--no-cli-pager",
+        "--output",
+        "json"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "note": "Command arguments contain only project IDs. No connectivity or unrelated-resource content comparison was performed."
+}

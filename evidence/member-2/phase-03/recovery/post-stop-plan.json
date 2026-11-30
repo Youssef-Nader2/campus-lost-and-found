@@ -1,0 +1,6 @@
+{
+  "command": "python -B infra/member-2/compute.py",
+  "powershell_wrapper_exit_code": 1,
+  "output": "BLOCKED: Duplicate or unverified instances",
+  "result": "PASS: read-only duplicate guard detected the existing project instance; no create call was made."
+}

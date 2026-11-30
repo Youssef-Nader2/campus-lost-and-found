@@ -1,0 +1,830 @@
+{
+  "collected_utc": "2026-11-29T14:17:08.125061+00:00",
+  "status": "PASS",
+  "checks": {
+    "stopped": true,
+    "instance_owned": true,
+    "one_project_vpc_instance": true,
+    "instance_type_t3_small": true,
+    "az_us_east_1a": true,
+    "public_subnet": true,
+    "imdsv2_required": true,
+    "single_project_security_group": true,
+    "ssh_only_approved_source": true,
+    "default_ipv4_outbound_only": true,
+    "no_attached_profile": true,
+    "one_root_volume": true,
+    "root_delete_on_termination": true,
+    "root_encrypted_gp3_8gib": true,
+    "root_project_tags": true,
+    "standard_t3_credits": true,
+    "no_project_nat_gateways": true,
+    "no_project_tagged_eip": true
+  },
+  "project_only_ids": {
+    "instance": "i-016a84a09432e5e7b",
+    "security_group": "sg-01622f275d00e010d",
+    "root_volume": "vol-0bd5ccf59cf0e03cb",
+    "vpc": "vpc-075df67be0e2755b0",
+    "public_subnet": "subnet-0aa3f7f9b6ed2c83c"
+  },
+  "observed": {
+    "state": "stopped",
+    "image": "ami-0ba6f88277b01a779",
+    "instance_type": "t3.small",
+    "az": "us-east-1a",
+    "private_address_present": true,
+    "public_address_present": false,
+    "root_gib": 8,
+    "root_type": "gp3",
+    "root_encrypted": true,
+    "security_group_outbound": "all protocols to IPv4 internet",
+    "instance_profile_attached": false,
+    "cpu_credits": "standard"
+  },
+  "events": [
+    {
+      "time_utc": "2026-11-29T13:53:13.077957+00:00",
+      "step": "security_group_dry_run",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T13:53:14.772977+00:00",
+      "step": "security_group_create",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T13:53:19.147979+00:00",
+      "step": "ssh_ingress",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T13:53:21.277068+00:00",
+      "step": "apply",
+      "status": "FAIL",
+      "detail": "UnclassifiedError"
+    },
+    {
+      "time_utc": "2026-11-29T13:58:13.038764+00:00",
+      "step": "existing_group_reconciled",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T13:58:16.359756+00:00",
+      "step": "run_instances_dry_run",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T13:58:18.835475+00:00",
+      "step": "run_instances",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:00:51.946439+00:00",
+      "step": "instance_system_checks",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:00:59.021671+00:00",
+      "step": "independent_instance_configuration",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:01:00.875654+00:00",
+      "step": "apply",
+      "status": "FAIL",
+      "detail": "UnclassifiedError"
+    },
+    {
+      "time_utc": "2026-11-29T14:01:03.828126+00:00",
+      "step": "stop_instances",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:01:24.151139+00:00",
+      "step": "stopped_verification",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:06:28.525018+00:00",
+      "step": "start_existing_dry_run",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:06:30.590308+00:00",
+      "step": "start_existing",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:08:52.464220+00:00",
+      "step": "instance_system_checks",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:08:59.418131+00:00",
+      "step": "independent_instance_configuration",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:12:04.156755+00:00",
+      "step": "resume_validation",
+      "status": "FAIL",
+      "detail": "Blocked"
+    },
+    {
+      "time_utc": "2026-11-29T14:12:07.175821+00:00",
+      "step": "stop_instances",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "time_utc": "2026-11-29T14:12:27.535622+00:00",
+      "step": "stopped_verification",
+      "status": "PASS",
+      "detail": null
+    }
+  ],
+  "aws_call_results": [
+    {
+      "operation": "sts get-caller-identity",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-key-pairs",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 create-security-group",
+      "exit_code": 254,
+      "error": "DryRunOperation",
+      "dry_run": true
+    },
+    {
+      "operation": "ec2 create-security-group",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-security-groups",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 authorize-security-group-ingress",
+      "exit_code": 254,
+      "error": "DryRunOperation",
+      "dry_run": true
+    },
+    {
+      "operation": "ec2 authorize-security-group-ingress",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-security-groups",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 run-instances",
+      "exit_code": 252,
+      "error": "UnclassifiedError",
+      "dry_run": true
+    },
+    {
+      "operation": "sts get-caller-identity",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-key-pairs",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-security-groups",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-security-groups",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 run-instances",
+      "exit_code": 254,
+      "error": "DryRunOperation",
+      "dry_run": true
+    },
+    {
+      "operation": "ec2 run-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-volumes",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-credit-specifications",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-security-groups",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-addresses",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 255,
+      "error": "UnclassifiedError",
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 stop-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "sts get-caller-identity",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-key-pairs",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-security-groups",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 start-instances",
+      "exit_code": 254,
+      "error": "DryRunOperation",
+      "dry_run": true
+    },
+    {
+      "operation": "ec2 start-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-status",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-volumes",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instance-credit-specifications",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-security-groups",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-addresses",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 get-console-output",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 stop-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    },
+    {
+      "operation": "ec2 describe-instances",
+      "exit_code": 0,
+      "error": null,
+      "dry_run": false
+    }
+  ],
+  "privacy_note": "No account ID, address, key, raw identity or console output is stored."
+}

@@ -1,0 +1,15 @@
+flowchart LR
+  User["Approved demo source"] -->|"TCP 80 after release"| IGW["Proposed internet gateway"]
+  Student["Authorized student /32"] -->|"TCP 22"| IGW
+  subgraph VPC["Proposed custom VPC 10.0.0.0/16 — us-east-1"]
+    IGW --> Public["Public subnet 10.0.1.0/24 — us-east-1a"]
+    Public --> Host["One EC2: public IPv4 when needed"]
+    Host --> App["Application via approved port 80 mapping"]
+    App --> DB["PostgreSQL: internal Docker network"]
+    Host --> Admin["Admin: host loopback only"]
+    Host --- EBS["M3 same-AZ persistent EBS"]
+    Private["Private subnet 10.0.2.0/24 — local route only"]
+  end
+  Host -. "Lab profile if approved" .-> S3["S3 storage, M3 handoff"]
+  Public -. "Explicit table: 0.0.0.0/0 to IGW" .-> IGW
+  Private -. "Explicit private route table; no NAT" .-> Local["VPC local route"]

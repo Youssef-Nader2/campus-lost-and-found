@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "cidr_subnet_validation": "PASS",
+  "synthetic_tests_command": "python -B -m unittest discover -s infra/member-2 -p test_validate.py -v",
+  "synthetic_tests_exit_code": 0,
+  "synthetic_test_output": "test_extra_nat_is_rejected (test_validate.Checks.test_extra_nat_is_rejected) ... ok\ntest_missing_owner_tag_is_rejected (test_validate.Checks.test_missing_owner_tag_is_rejected) ... ok\ntest_private_default_route_is_rejected (test_validate.Checks.test_private_default_route_is_rejected) ... ok\ntest_public_ip_mapping_is_rejected (test_validate.Checks.test_public_ip_mapping_is_rejected) ... ok\ntest_valid_fixture (test_validate.Checks.test_valid_fixture) ... ok\ntest_wrong_association_is_rejected (test_validate.Checks.test_wrong_association_is_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.000s\n\nOK",
+  "plan_repetition": "PASS",
+  "markdown_links_and_sensitive_pattern_scan": "PASS",
+  "diagram_source": "PASS",
+  "diagram_render": "BLOCKED: Mermaid and Graphviz renderers unavailable",
+  "live_configuration_validation": "PASS",
+  "issues": []
+}

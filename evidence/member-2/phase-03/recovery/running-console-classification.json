@@ -1,0 +1,22 @@
+{
+  "cached": {
+    "status": "PASS",
+    "chars": 0,
+    "fingerprint_marker": false,
+    "key_marker": false,
+    "sha256_marker": false,
+    "ssh_host_mentions": 0,
+    "bootstrap_marker": false,
+    "cloudinit_finished": false
+  },
+  "latest": {
+    "status": "PASS",
+    "chars": 6928,
+    "fingerprint_marker": false,
+    "key_marker": false,
+    "sha256_marker": false,
+    "ssh_host_mentions": 0,
+    "bootstrap_marker": false,
+    "cloudinit_finished": true
+  }
+}

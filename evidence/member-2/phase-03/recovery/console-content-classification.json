@@ -1,0 +1,10 @@
+{
+  "console_read": "PASS",
+  "fingerprint_marker": false,
+  "public_key_marker": false,
+  "sha256_marker": false,
+  "ssh_public_key_line": false,
+  "cloud_init_completion_marker": false,
+  "bootstrap_completed_marker": false,
+  "output_saved": false
+}

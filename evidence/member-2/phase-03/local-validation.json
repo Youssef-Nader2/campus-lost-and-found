@@ -1,0 +1,23 @@
+[
+  {
+    "check": "compute_tests",
+    "command": "python -B -m unittest discover -s infra/member-2 -p test_compute.py -v",
+    "exit_code": 0,
+    "status": "PASS",
+    "output": "test_broad_ssh_rejected (test_compute.Checks.test_broad_ssh_rejected) ... ok\ntest_duplicate_or_ambiguous_intent_rejected (test_compute.Checks.test_duplicate_or_ambiguous_intent_rejected) ... ok\ntest_excess_spend_rejected (test_compute.Checks.test_excess_spend_rejected) ... ok\ntest_ipv6_ssh_rejected (test_compute.Checks.test_ipv6_ssh_rejected) ... ok\ntest_known_cost_and_token (test_compute.Checks.test_known_cost_and_token) ... ok\ntest_running_after_session_rejected (test_compute.Checks.test_running_after_session_rejected) ... ok\ntest_unknown_credit_rejected (test_compute.Checks.test_unknown_credit_rejected) ... ok\ntest_unverified_ami_rejected (test_compute.Checks.test_unverified_ami_rejected) ... ok\ntest_unverified_key_rejected (test_compute.Checks.test_unverified_key_rejected) ... ok\ntest_valid_assumptions (test_compute.Checks.test_valid_assumptions) ... ok\ntest_wrong_az_rejected (test_compute.Checks.test_wrong_az_rejected) ... ok\ntest_wrong_vpc_or_subnet_rejected (test_compute.Checks.test_wrong_vpc_or_subnet_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.001s\n\nOK"
+  },
+  {
+    "check": "bootstrap_syntax",
+    "command": "Git Bash -n infra/member-2/bootstrap-al2023.sh",
+    "exit_code": 0,
+    "status": "PASS",
+    "output": ""
+  },
+  {
+    "check": "apply_fail_closed",
+    "command": "python -B infra/member-2/compute.py --apply",
+    "exit_code": 2,
+    "status": "PASS",
+    "output": "BLOCKED: launch, secure SSH verification and automatic stop are not implemented in this scaffold."
+  }
+]

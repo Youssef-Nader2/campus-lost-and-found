@@ -1,0 +1,7 @@
+{
+  "private_key_exists": true,
+  "source_file_exists": true,
+  "key_acl": "PASS",
+  "key_matches_existing_lab_pair": "PASS",
+  "source_matches_current": "PASS"
+}

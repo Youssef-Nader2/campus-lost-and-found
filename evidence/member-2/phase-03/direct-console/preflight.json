@@ -1,0 +1,12 @@
+{
+  "collected_at_utc": "2026-11-30T01:41:20.523312+00:00",
+  "profile_region": "campus-lab/us-east-1",
+  "writes": "none; dry runs only",
+  "checks": {
+    "credentials_role": "PASS:voclabs",
+    "project_inventory": "PASS",
+    "instance_state": "stopped"
+  },
+  "outcome": "BLOCKED",
+  "failure": "SecurityFailure"
+}

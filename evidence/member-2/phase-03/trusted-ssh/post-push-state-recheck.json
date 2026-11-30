@@ -1,0 +1,10 @@
+{
+  "attempted_date_utc": "2026-11-29",
+  "status": "BLOCKED",
+  "sanitized_error": "ExpiredToken",
+  "last_successful_instance_state": "stopped",
+  "last_successful_state_check_utc": "2026-11-29T15:08:54.376054+00:00",
+  "state_after_last_successful_check": "not_reverified",
+  "aws_writes_or_restarts_after_last_successful_check": false,
+  "manual_action_if_console_shows_running": "EC2 > Instances > select the exact project instance > Instance state > Stop instance; verify Stopped; do not terminate."
+}

@@ -1,0 +1,29 @@
+{
+  "vpcs": {
+    "count": 1,
+    "project_or_name_matches": 0,
+    "overlap": 0
+  },
+  "subnets": {
+    "count": 6,
+    "project_or_name_matches": 0,
+    "overlap": 0
+  },
+  "routes": {
+    "count": 1,
+    "project_or_name_matches": 0,
+    "overlap": 0
+  },
+  "gateways": {
+    "count": 1,
+    "project_or_name_matches": 0,
+    "overlap": 0
+  },
+  "groups": {
+    "count": 1,
+    "project_or_name_matches": 0,
+    "overlap": 0
+  },
+  "selected_zone_available": true,
+  "clear_for_new_network": true
+}
