@@ -9,7 +9,7 @@
 - [x] README includes fresh-clone/local commands, URLs, secure admin setup, private AWS profile/manifest workflow, troubleshooting and retention guidance.
 - [x] Member 6 Phase 02 live and cleanup results are sanitized; no credentials, addresses, raw identities, user records or S3 photos are included.
 - [x] Existing instance is stopped; only the saved SSH ingress remains; temporary run state and tunnel are closed.
-- [x] M6 implementation/report artifacts are committed and pushed to `member-6/testing-documentation`; the PR to `main` remains open for review and is not merged.
+- [x] M6 implementation/report artifacts are committed and pushed to `member-6/testing-documentation`; [PR #5](https://github.com/Youssef-Nader2/campus-lost-and-found/pull/5) targets `main` and remains open and unmerged. No checks were reported when verified.
 
 ## Human actions still required
 

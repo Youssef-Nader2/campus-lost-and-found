@@ -47,4 +47,8 @@ The application demo was HTTP-only and source-restricted. The TCP timeouts do no
 
 ## Git and PR delivery
 
-The existing `origin/main` and M6 branch relationship were checked before changes; the branch was clean and already included the latest M5 integration. No other worktree or branch was changed. Commit, push and pull-request status are recorded here after final delivery.
+The existing `origin/main` and M6 branch relationship were checked before changes; `origin/main` remained an ancestor and already included the latest M5 integration. No other worktree or branch was changed.
+
+- **Package commit:** `f06500bf83289b64c3f986809a58ee05a6e8730e` (`docs(member6): finalize integrated verification and submission`).
+- **Push:** verified the remote `member-6/testing-documentation` tip matched the package commit; the final delivery-record commit is pushed on the same branch.
+- **Pull request:** [#5](https://github.com/Youssef-Nader2/campus-lost-and-found/pull/5) targets `main`, is open and unmerged. No checks were reported on the branch when verified.
