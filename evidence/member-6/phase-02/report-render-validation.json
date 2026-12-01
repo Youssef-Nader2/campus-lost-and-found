@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-01",
+  "docx": "docs/member-6/FINAL_TECHNICAL_REPORT.docx",
+  "pdf": "docs/member-6/FINAL_TECHNICAL_REPORT.pdf",
+  "docx_metadata_scrub": "PASS; bundled privacy_scrub.py removed rsid attributes and scrubbed core properties",
+  "pdf_renderer": "Microsoft Word for Microsoft 365 export",
+  "pdf_info": {
+    "pages": 10,
+    "technical_body_pages": 8,
+    "cover_and_references_pages": 2,
+    "page_size": "A4",
+    "encrypted": false,
+    "author_or_local_user_path_exposed": false
+  },
+  "visual_review": {
+    "pdf_pages_rendered_to_png": 10,
+    "all_pages_inspected": true,
+    "diagram_source": "docs/member-6/aws-as-built.svg",
+    "diagram_render": "docs/member-6/aws-as-built.png",
+    "diagram_visually_inspected": true,
+    "layout_result": "PASS; no clipped text or split tables observed"
+  },
+  "renderer_note": "The bundled render_docx.py could not locate LibreOffice. Microsoft Word successfully exported the final PDF, which was then rendered and visually checked."
+}

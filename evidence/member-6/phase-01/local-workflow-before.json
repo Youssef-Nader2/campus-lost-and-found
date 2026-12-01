@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-01",
+  "stage": "before",
+  "checks": {
+    "health_200": "PASS",
+    "homepage_200": "PASS",
+    "create_lost_201": "PASS",
+    "create_found_201": "PASS",
+    "search_filter_found": "PASS",
+    "api_report_detail_200": "PASS",
+    "ui_report_detail_200": "PASS",
+    "photo_create_201": "PASS",
+    "photo_retrieval_200_png": "PASS",
+    "public_admin_route_404": "PASS",
+    "admin_unauthenticated_401": "PASS",
+    "admin_authenticated_login_200": "PASS",
+    "admin_csrf_token_present": "PASS",
+    "admin_wrong_origin_denied_403": "PASS",
+    "admin_wrong_csrf_denied_403": "PASS",
+    "admin_csrf_status_update_303": "PASS",
+    "admin_status_confirmed_resolved": "PASS"
+  },
+  "observations": {
+    "health_200": {
+      "status": 200
+    },
+    "homepage_200": {
+      "status": 200
+    },
+    "create_lost_201": {
+      "status": 201
+    },
+    "create_found_201": {
+      "status": 201
+    },
+    "search_filter_found": {
+      "status": 200,
+      "total": 1
+    },
+    "api_report_detail_200": {
+      "status": 200
+    },
+    "ui_report_detail_200": {
+      "status": 200
+    },
+    "photo_create_201": {
+      "status": 201
+    },
+    "photo_retrieval_200_png": {
+      "status": 200,
+      "bytes": 91,
+      "sha256": "56079c765fd194c56996a14079a863f02ebc992a9e6c902a56f39588add6bb29"
+    },
+    "public_admin_route_404": {
+      "status": 404
+    },
+    "admin_unauthenticated_401": {
+      "status": 401
+    },
+    "admin_authenticated_login_200": {
+      "status": 200
+    },
+    "admin_wrong_origin_denied_403": {
+      "status": 403
+    },
+    "admin_wrong_csrf_denied_403": {
+      "status": 403
+    },
+    "admin_csrf_status_update_303": {
+      "status": 303
+    },
+    "admin_status_confirmed_resolved": {
+      "status": 200,
+      "report_status": "resolved"
+    }
+  },
+  "records": {
+    "lost": {
+      "id": "3d448dac-b3ca-42a2-b053-91978ace3680",
+      "title": "M6 synthetic lost ef7a6f47fc69",
+      "kind": "lost",
+      "status": "open"
+    },
+    "found": {
+      "id": "b464d53e-eac7-4640-a13d-f77cc83b8eb9",
+      "title": "M6 synthetic found ef7a6f47fc69",
+      "kind": "found",
+      "status": "open"
+    },
+    "photo": {
+      "id": "ce3fa305-cc2a-4e3e-bcfb-318f10c819f2",
+      "title": "M6 synthetic photo ef7a6f47fc69",
+      "kind": "lost",
+      "status": "open"
+    }
+  },
+  "photo_sha256": "56079c765fd194c56996a14079a863f02ebc992a9e6c902a56f39588add6bb29",
+  "result": "PASS",
+  "browser_screenshots": "captured separately by Microsoft Edge headless",
+  "check_count": 17
+}

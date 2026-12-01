@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Campus Lost and Found AWS as-built architecture</title>
+  <desc id="desc">Verified AWS architecture at M6 closeout. One stopped EC2 instance in a public subnet, an empty private subnet, a temporary operator-restricted HTTP route during the demo, SSH-tunnel-only admin, private EBS and S3 storage, and no NAT gateway.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#42566b"/></marker>
+    <marker id="arrowTeal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker>
+    <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #14263a; }
+      .title { font-size: 30px; font-weight: 700; }
+      .subtitle { font-size: 15px; fill: #465b70; }
+      .vpc { fill: #f5f8fc; stroke: #42607a; stroke-width: 3; }
+      .subnet { fill: #ffffff; stroke: #8799aa; stroke-width: 2; }
+      .public { fill: #f3f8ff; stroke: #3b82a0; stroke-width: 2; }
+      .private { fill: #f5f5f5; stroke: #687a8c; stroke-width: 2; stroke-dasharray: 8 5; }
+      .box { fill: #ffffff; stroke: #557087; stroke-width: 1.7; }
+      .app { fill: #e8f5f4; stroke: #0f766e; stroke-width: 1.7; }
+      .storage { fill: #f1edff; stroke: #6355a5; stroke-width: 1.7; }
+      .warning { fill: #fff7e8; stroke: #b45309; stroke-width: 1.7; }
+      .good { fill: #eaf5ed; stroke: #327a4d; stroke-width: 1.7; }
+      .head { font-size: 18px; font-weight: 700; }
+      .label { font-size: 15px; }
+      .small { font-size: 13px; fill: #465b70; }
+      .tiny { font-size: 12px; fill: #465b70; }
+      .line { fill: none; stroke: #42566b; stroke-width: 2.2; marker-end: url(#arrow); }
+      .line-teal { fill: none; stroke: #0f766e; stroke-width: 2.4; marker-end: url(#arrowTeal); }
+      .line-amber { fill: none; stroke: #b45309; stroke-width: 2.2; stroke-dasharray: 8 6; marker-end: url(#arrowAmber); }
+      .divider { stroke: #d2dce5; stroke-width: 1; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1600" height="1080" fill="#ffffff"/>
+  <text x="42" y="48" class="title">Campus Lost &amp; Found — AWS as-built</text>
+  <text x="42" y="77" class="subtitle">Member 6 final verification · 2026-12-01 · us-east-1 · current closeout state: EC2 stopped; retained data resources preserved</text>
+
+  <!-- Operator -->
+  <rect x="26" y="300" width="215" height="190" rx="14" class="box"/>
+  <text x="45" y="332" class="head">Operator</text>
+  <text x="45" y="360" class="label">Browser + Windows host</text>
+  <text x="45" y="388" class="small">Verified source /32</text>
+  <text x="45" y="412" class="small">Website: TCP/8080</text>
+  <line x1="43" y1="427" x2="221" y2="427" class="divider"/>
+  <text x="45" y="451" class="small">Admin tunnel endpoint</text>
+  <text x="45" y="473" class="small">127.0.0.1:18001</text>
+
+  <!-- VPC and subnets -->
+  <rect x="270" y="125" width="990" height="875" rx="20" class="vpc"/>
+  <text x="294" y="160" class="head">Custom VPC · 10.0.0.0/16</text>
+  <text x="294" y="184" class="small">DNS enabled · one Availability Zone (us-east-1a) · two explicit subnet route tables</text>
+  <rect x="293" y="210" width="944" height="474" rx="14" class="public"/>
+  <text x="316" y="242" class="head">Public subnet · 10.0.1.0/24</text>
+  <text x="316" y="264" class="small">Auto-assign public IPv4 disabled; start workflow assigns an ephemeral IPv4 explicitly</text>
+  <rect x="293" y="706" width="944" height="268" rx="14" class="private"/>
+  <text x="316" y="740" class="head">Private subnet · 10.0.2.0/24 · empty</text>
+
+  <!-- Routes and controls -->
+  <rect x="316" y="288" width="176" height="82" rx="10" class="box"/>
+  <text x="334" y="316" class="label" font-weight="700">Attached IGW</text>
+  <text x="334" y="341" class="small">Internet edge</text>
+  <text x="334" y="359" class="tiny">Existing VPC gateway</text>
+
+  <rect x="514" y="288" width="236" height="82" rx="10" class="box"/>
+  <text x="532" y="316" class="label" font-weight="700">Public route table</text>
+  <text x="532" y="341" class="small">0.0.0.0/0 → IGW</text>
+  <text x="532" y="359" class="tiny">Associated with public subnet</text>
+
+  <rect x="773" y="280" width="430" height="104" rx="10" class="warning"/>
+  <text x="792" y="307" class="label" font-weight="700">Security group — ingress</text>
+  <text x="792" y="332" class="small">Final: TCP/22 from saved approved /32 only</text>
+  <text x="792" y="354" class="small">During validation: TCP/8080 from operator /32</text>
+  <text x="792" y="376" class="small">No public TCP/5432 or TCP/8001; temp rule removed</text>
+
+  <!-- Instance workload -->
+  <rect x="773" y="408" width="430" height="247" rx="14" class="box"/>
+  <text x="795" y="438" class="head">Existing EC2 · t3.small · stopped</text>
+  <text x="795" y="461" class="tiny">One instance · no project EIP · no resource replacement</text>
+  <rect x="793" y="478" width="185" height="74" rx="9" class="app"/>
+  <text x="808" y="504" class="label" font-weight="700">Nginx</text>
+  <text x="808" y="528" class="small">HTTP :8080 during test</text>
+  <text x="808" y="546" class="tiny">source restricted</text>
+  <rect x="994" y="478" width="189" height="74" rx="9" class="app"/>
+  <text x="1009" y="504" class="label" font-weight="700">FastAPI + Alembic</text>
+  <text x="1009" y="528" class="small">127.0.0.1:8000</text>
+  <text x="1009" y="546" class="tiny">Docker Compose app service</text>
+  <line x1="978" y1="514" x2="989" y2="514" class="line-teal"/>
+  <rect x="793" y="565" width="185" height="67" rx="9" class="storage"/>
+  <text x="808" y="590" class="label" font-weight="700">PostgreSQL</text>
+  <text x="808" y="615" class="small">Compose network only</text>
+  <text x="808" y="631" class="tiny">no host port 5432</text>
+  <rect x="994" y="565" width="189" height="67" rx="9" class="warning"/>
+  <text x="1009" y="590" class="label" font-weight="700">Admin service</text>
+  <text x="1009" y="615" class="small">127.0.0.1:8001 only</text>
+  <text x="1009" y="631" class="tiny">authentication + CSRF retained</text>
+
+  <!-- Data volumes -->
+  <rect x="316" y="500" width="420" height="154" rx="12" class="storage"/>
+  <text x="338" y="530" class="head">Attached encrypted EBS</text>
+  <text x="338" y="556" class="small">Root · 8 GiB gp3 · OS and Docker runtime</text>
+  <line x1="338" y1="568" x2="711" y2="568" class="divider"/>
+  <text x="338" y="591" class="small">Data · 8 GiB gp3 · PostgreSQL XFS</text>
+  <text x="338" y="613" class="small">UUID mount: /srv/campus-lf/postgres</text>
+  <text x="338" y="640" class="tiny">Attached/retained · snapshot complete · no deletion</text>
+  <path d="M736 603 C752 603 756 603 773 603" class="line"/>
+
+  <!-- Private subnet -->
+  <rect x="316" y="765" width="480" height="156" rx="10" class="box"/>
+  <text x="338" y="798" class="label" font-weight="700">Private route table</text>
+  <text x="338" y="824" class="small">VPC-local route only</text>
+  <text x="338" y="848" class="small">No IGW default route · no NAT gateway</text>
+  <text x="338" y="877" class="tiny">No workload placed in this subnet in the verified design</text>
+  <text x="818" y="810" class="label" font-weight="700">Retained placement boundary</text>
+  <text x="818" y="839" class="small">No instance or database in this subnet.</text>
+  <text x="818" y="863" class="small">Same-AZ design; not highly available.</text>
+  <text x="818" y="897" class="tiny">No NAT or other billable network service created.</text>
+
+  <!-- External storage and identity -->
+  <rect x="1300" y="210" width="270" height="188" rx="13" class="storage"/>
+  <text x="1320" y="245" class="head">Private S3 bucket</text>
+  <text x="1320" y="274" class="small">Server-side encrypted</text>
+  <text x="1320" y="299" class="small">Versioning enabled</text>
+  <text x="1320" y="324" class="small">All four Block Public Access flags</text>
+  <text x="1320" y="359" class="tiny">Photos via application role / HTTPS</text>
+  <text x="1320" y="380" class="tiny">No public bucket/object access</text>
+
+  <rect x="1300" y="435" width="270" height="186" rx="13" class="good"/>
+  <text x="1320" y="470" class="head">Instance identity</text>
+  <text x="1320" y="500" class="label">LabInstanceProfile</text>
+  <text x="1320" y="525" class="label">LabRole</text>
+  <text x="1320" y="554" class="small">IMDSv2 required · hop limit 2</text>
+  <text x="1320" y="582" class="small">Course alternative; broad role</text>
+  <text x="1320" y="605" class="tiny">Not least privilege; no IAM policy edits</text>
+
+  <rect x="1300" y="655" width="270" height="218" rx="13" class="box"/>
+  <text x="1320" y="691" class="head">Observed path results</text>
+  <text x="1320" y="722" class="small">HTTP :8080 /health → 200</text>
+  <text x="1320" y="747" class="small">TCP :5432 → timeout; no SG rule</text>
+  <text x="1320" y="772" class="small">TCP :8001 → timeout; no SG rule</text>
+  <text x="1320" y="797" class="small">Admin tunnel /admin → 401</text>
+  <text x="1320" y="826" class="tiny">Timeout is not proof of filtering layer.</text>
+  <text x="1320" y="850" class="tiny">Final baseline restored; tunnel closed.</text>
+
+  <!-- Network and identity paths -->
+  <path d="M241 340 C270 340 286 330 316 330" class="line-teal"/>
+  <path d="M492 329 L514 329" class="line-teal"/>
+  <path d="M750 329 C760 329 764 332 773 332" class="line-teal"/>
+  <path d="M988 370 C1000 392 1014 397 1044 408" class="line"/>
+  <path d="M241 450 C255 450 264 440 270 420 L270 398 L1205 398 L1205 598 L1183 598" class="line-amber"/>
+  <path d="M1183 505 C1230 490 1255 365 1300 330" class="line-teal"/>
+  <path d="M1203 518 C1240 518 1260 530 1300 530" class="line"/>
+  <text x="316" y="696" class="tiny" fill="#9a4f08">strict SSH :22 → local tunnel → loopback admin</text>
+  <text x="1210" y="412" class="tiny">instance-role API call</text>
+
+  <!-- Footer -->
+  <rect x="28" y="1017" width="1544" height="42" rx="9" class="good"/>
+  <text x="48" y="1044" class="small">M6 closeout: EC2 stopped · one saved SSH /32 ingress rule · temporary SSH/HTTP rules removed · encrypted EBS + snapshot + versioned private S3 retained · no new resources</text>
+</svg>
