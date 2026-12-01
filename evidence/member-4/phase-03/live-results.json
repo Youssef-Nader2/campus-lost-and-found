@@ -1,0 +1,65 @@
+{
+  "schema": "campus-lf-member4-phase03-live-results-v1",
+  "date_local": "2026-12-01",
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "deployed_app_revision": "4da2c20",
+  "final_state": {
+    "instance": "running",
+    "ec2_status_checks": "ok/ok",
+    "compose_unit": "active",
+    "nginx": "active",
+    "admin_unit": "active",
+    "admin_listener": "127.0.0.1:8001",
+    "manual_testing_cleanup": "deferred by user"
+  },
+  "storage": {
+    "existing_encrypted_gp3_volume": "attached",
+    "uuid_xfs_mount_guard": "pass",
+    "postgres_data_path": "/srv/campus-lf/postgres/postgres",
+    "retained_encrypted_snapshot": "completed",
+    "private_versioned_s3": "block-public-access and encryption verified"
+  },
+  "persistence": {
+    "existing_synthetic_report_after_ec2_start": "readable",
+    "report_fields_across_container_recreation": "matching digest",
+    "s3_photo_across_container_recreation": "HTTP 200 image/png; byte count and SHA-256 match",
+    "status_after_admin_test": "resolved"
+  },
+  "recovery": {
+    "compose_oneshot_auto_restarted_failed_app": false,
+    "guarded_operator_recovery": "pass",
+    "app_database_health_after_recreation": "healthy/healthy",
+    "migration_exit_code": 0
+  },
+  "admin": {
+    "public_app_admin_enabled": false,
+    "public_admin_route": 404,
+    "admin_port_published": false,
+    "security_group_admin_ingress": false,
+    "admin_metadata_credentials_disabled": true,
+    "unauthenticated_admin": 401,
+    "authenticated_admin_page": 200,
+    "csrf_status_update": 303,
+    "resolved_status_verified_from_public_api": true
+  },
+  "security": {
+    "instance_profile": "LabInstanceProfile",
+    "app_runtime_role": "LabRole",
+    "imds_v2_required_hop_limit": 2,
+    "other_container_metadata_token": "blocked",
+    "read_only_iam_action": "iam:GetPolicy",
+    "read_only_iam_result": "AccessDenied",
+    "public_http": "operator /32 only; synthetic demo; no TLS",
+    "database_or_admin_public_ingress": false
+  },
+  "backup": {
+    "database_logical_dump_restore": "partial; skipped to avoid exporting records added during manual testing",
+    "m3_sample_file_snapshot_restore": "retained historical evidence; not a database restore"
+  },
+  "aws_changes": {
+    "resources_created_or_deleted": false,
+    "roles_or_policies_modified": false,
+    "web_ingress_and_temporary_ssh_rule": "retained at verified operator /32 for manual testing"
+  }
+}

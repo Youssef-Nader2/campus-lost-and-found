@@ -1,0 +1,13 @@
+{
+  "app_container_recreated": true,
+  "report_survived_app_recreation": true,
+  "photo_survived_app_recreation": true,
+  "postgres_container_recreated": true,
+  "report_survived_postgres_recreation": true,
+  "photo_survived_postgres_recreation": true,
+  "database_outage_health_status": 503,
+  "recovered_health_status": 200,
+  "final_report_status": 200,
+  "final_photo_status": 200,
+  "test_data": "synthetic"
+}

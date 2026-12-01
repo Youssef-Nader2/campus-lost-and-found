@@ -1,0 +1,17 @@
+{
+  "data": "synthetic",
+  "local_host": "127.0.0.1:18080",
+  "json_health_status": 200,
+  "json_create_status": 201,
+  "json_search_total": 1,
+  "json_retrieve_status": 200,
+  "photo": {
+    "photo_create_status": 201,
+    "search_total": 1,
+    "retrieve_status": 200,
+    "photo_read_status": 200,
+    "photo_mime": "image/png",
+    "photo_bytes": 91,
+    "photo_report_id": "f274e78d-4aa4-455d-88c4-5bef6353b458"
+  }
+}

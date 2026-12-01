@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-01",
+  "result": "PASS",
+  "method": "The live application database was exported with pg_dump in schema-only custom format. Its schema was restored to an isolated temporary database, which received one synthetic report and was backed up with pg_dump in custom format. pg_restore restored that archive into a second isolated temporary database.",
+  "live_database": {
+    "schema_only_export": true,
+    "rows_exported": 0,
+    "write_operations": 0
+  },
+  "synthetic_source": {
+    "reports_before_fixture": 0,
+    "reports_after_fixture": 1
+  },
+  "restored_database": {
+    "reports": 1,
+    "public_tables": 2,
+    "public_constraints": 20,
+    "public_indexes": 5,
+    "schema_fingerprint_matches_source": true,
+    "synthetic_row_digest_matches_source": true
+  },
+  "cleanup": {
+    "temporary_databases_dropped": true,
+    "temporary_tmpfs_artifacts_removed": true
+  },
+  "notes": [
+    "The source and restore databases contained only schema plus the single synthetic report; no live application rows were copied.",
+    "The remote validation completed all assertions and emitted PASS. SSH then reported an extra carriage-return command after script completion because the Windows-to-SSH stream preserved CRLF; the script's own database and tmpfs cleanup assertions had already passed."
+  ]
+}

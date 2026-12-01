@@ -1,0 +1,17 @@
+{
+  "project": "campus-m4-20261130",
+  "validated_overlays": [
+    "local",
+    "aws",
+    "test"
+  ],
+  "local_app_bind": "127.0.0.1:18080",
+  "aws_app_bind": "127.0.0.1:8000",
+  "aws_ebs_bind": "/srv/campus-lf/postgres/postgres:/var/lib/postgresql",
+  "aws_create_host_path": false,
+  "postgres_image_user": "999:999",
+  "aws_restart": "no",
+  "test_network_mode": "service:db",
+  "database_or_admin_ports_published": false,
+  "migration_builds_shared_app_image": true
+}

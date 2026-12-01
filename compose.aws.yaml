@@ -1,0 +1,30 @@
+services:
+  db:
+    user: "999:999"
+    volumes:
+      - type: bind
+        source: /srv/campus-lf/postgres/postgres
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
+    restart: "no"
+
+  app:
+    environment:
+      STORAGE_MODE: s3
+      S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET to the existing private project bucket}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN to the approved application origin}
+    networks:
+      backend: {}
+      egress:
+        ipv4_address: 172.30.240.10
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: "no"
+
+networks:
+  egress:
+    ipam:
+      config:
+        - subnet: 172.30.240.0/24

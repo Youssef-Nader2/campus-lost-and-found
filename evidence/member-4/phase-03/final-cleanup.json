@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-01",
+  "result": "PASS",
+  "ec2": {
+    "state": "stopped",
+    "stop_independently_verified": true,
+    "instance_profile_associated": true,
+    "terminated": false
+  },
+  "guest_services": {
+    "admin_service": "inactive",
+    "nginx_service": "inactive",
+    "guarded_compose_service": "inactive",
+    "running_project_containers": 0,
+    "admin_runtime_environment_removed": true,
+    "persistent_admin_password_file_mode": "0600"
+  },
+  "local_access": {
+    "ssh_tunnel_listener_127_0_0_1_18001": false
+  },
+  "security_group": {
+    "ssh_source_matches_saved_baseline": true,
+    "temporary_tcp_8080_ingress_absent": true,
+    "public_tcp_8001_absent": true,
+    "public_tcp_5432_absent": true
+  },
+  "retained_storage": {
+    "attached_volumes": 2,
+    "both_volumes_encrypted": true,
+    "data_volume_encrypted_gp3_8_gib": true,
+    "completed_encrypted_8_gib_data_snapshot_retained": true
+  },
+  "s3": {
+    "bucket_present": true,
+    "all_block_public_access_controls_enabled": true,
+    "versioning_enabled": true,
+    "default_sse_s3_enabled": true
+  },
+  "aws_resources_created_or_deleted": 0
+}

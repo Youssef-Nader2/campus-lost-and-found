@@ -1,0 +1,23 @@
+services:
+  test:
+    image: campus-lost-and-found-tests:${APP_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    command: ["pytest", "-q", "-p", "no:cacheprovider", "tests/unit", "tests/integration"]
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-campus}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@127.0.0.1:5432/campus_phase02_test
+      TEST_DATABASE_CLUSTER_ID: ${TEST_DATABASE_CLUSTER_ID:?Set TEST_DATABASE_CLUSTER_ID for the disposable test cluster}
+      ALLOW_TEST_DATABASE_DESTRUCTION: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    network_mode: service:db
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

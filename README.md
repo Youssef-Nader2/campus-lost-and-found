@@ -1,8 +1,44 @@
 # Campus Lost & Found
 
-A CSE363 campus lost-property project with instructor and full-team approval confirmed per the user statement dated 2026-11-30. Phase 04 implements a local server-rendered app, PostgreSQL metadata and local photo storage; Phase 05 adds research and a local image comparison. Member 3 Phase 03 now has a live UUID-mounted EBS volume and file-level stop/start persistence evidence. Production Compose, application deployment, S3, snapshots, database/container persistence and cloud/system acceptance remain pending. Use synthetic data only.
+A CSE363 campus lost-property project with instructor and full-team approval confirmed per the student statement dated 2026-11-30. The local app, PostgreSQL repository, and local/S3 photo adapters are implemented. M4 Phase 01 added the digest-pinned Docker release and guarded Compose configuration; M4 Phase 02 deployed the existing instance. M4 Phase 03 verified PostgreSQL-on-EBS and S3-photo persistence across guarded container recreation, tested the tunnel-only admin panel, completed a synthetic-only PostgreSQL logical backup/restore, and closed out the deployment. The existing EC2 instance is stopped, with its EBS, snapshot, profile, bucket, records, and photos retained. The demo was HTTP-only and operator-restricted; use synthetic data only. See the [M4 deployment report](docs/member-4/PHASE_02_REPORT.md) and [M4 Phase 03 closeout](docs/member-4/PHASE_03_REPORT.md).
 
 The proposed architecture uses FastAPI/Jinja2 and PostgreSQL on one EC2 instance, EBS for DB files and private versioned S3 for optional photos. HTTP-only public administration is unsafe; later phases must provide HTTPS or an appropriately restricted SSH tunnel. See [architecture](docs/architecture.md), [security](docs/security-design.md), [scope](docs/project-scope.md), [requirements](docs/requirements.md), [traceability](docs/requirements-traceability.md), [database design](docs/database-design.md), [contracts](docs/integration-contracts.md), [Phase 04 handoff](docs/handoffs/member-1-phase-04.md) and [Phase 04 report](docs/reports/member-1/PHASE_04_REPORT.md).
+
+## Local Compose release — Member 4 Phase 01
+
+Requires Docker Desktop with Linux containers and a local `.env`. Copy `.env.example` to `.env`, then set a long random URL-safe `POSTGRES_PASSWORD`. Compose runs migrations before the FastAPI service. Open the local website at `http://127.0.0.1:18080/`; the app is bound to loopback port 18080. PostgreSQL 5432 and admin 8001 are not published. Admin stays disabled in Docker Compose.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+$projectName = 'campus-lf-local-' + [guid]::NewGuid().ToString('N')
+$compose = @('--project-name', $projectName, '--file', 'compose.yaml', '--file', 'compose.local.yaml')
+docker compose @compose up --detach --build --wait
+Invoke-RestMethod http://127.0.0.1:18080/health
+docker compose @compose ps
+docker compose @compose logs --tail=100 app db migrate
+```
+
+To run the isolated unit/integration suite, create its dedicated disposable database and pass its cluster identifier; the test container shares only PostgreSQL's network namespace and does not publish a host DB port:
+
+```powershell
+$clusterId = docker compose @compose exec --no-TTY db psql -U campus -d postgres -Atc 'SELECT system_identifier FROM pg_control_system();'
+docker compose @compose exec --no-TTY db createdb -U campus campus_phase02_test
+$env:TEST_DATABASE_CLUSTER_ID = $clusterId.Trim()
+docker compose --project-name $projectName --file compose.yaml --file compose.local.yaml --file compose.test.yaml run --rm test
+Remove-Item Env:TEST_DATABASE_CLUSTER_ID
+```
+
+Remove only this project's containers, networks, and disposable DB/photo volumes with `docker compose @compose down --volumes`. Remove `.env` only if you created it for this run. Do not use a global prune.
+
+The AWS deployment uses the existing private bucket, protected `.env`, and guarded service. On an already prepared instance, the service is installed and enabled as follows:
+
+```bash
+sudo install -o root -g root -m 0644 infra/member-4/campus-lf-compose.service /etc/systemd/system/campus-lf-compose.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now campus-lf-compose
+```
+
+Its startup script runs the root-owned M3 EBS mount guard before creating the dedicated PostgreSQL child directory or invoking Compose. The AWS overlay disables container restart policies and binds the app only to host loopback. The separate `campus-lf-admin.service` uses the same preloaded image, host networking, the app's shared database network address, and a root-owned password file; the admin process binds only EC2 loopback port 8001 and has IMDS credentials disabled. Do not publish port 8001. For AWS manual testing, use an SSH local forward from local port 18001 to EC2 loopback port 8001; the current tunnel command and private password retrieval method are provided directly to the student after each start because the public IPv4 is ephemeral. The public app remains a synthetic-only HTTP demo without TLS; this is not a production access design.
 
 ## Disposable Docker test database
 
@@ -89,21 +125,30 @@ Remove-Variable taskSecret
 
 ## Local API and administrative listener
 
-With the disposable DB running and `DATABASE_URL` set as above, use separate terminals/processes. The first command is the public API; the second uses a separate app fixed to `127.0.0.1:8001` with proxy headers disabled. Enter a disposable secret of at least 16 characters when prompted; common placeholder words are rejected. Do not type it into a command, URL, logs, screenshot or source file. Never send real administrative credentials over public HTTP.
+Docker Compose does not include a local admin service, publish the database port, or connect the host-native admin process to its private Compose database. The process-based example below is for a host-run disposable database with `DATABASE_URL` set in the shell. A one-command local admin workflow for the Docker release is a Member 5 handoff; see [handoffs](docs/handoffs/member-5.md). Keep the server loopback-bound and do not publish the admin port.
+
+With the disposable host-run database available, start the public API in one terminal and the separate admin listener in another. Set PUBLIC_ORIGIN to http://127.0.0.1:8000 for the public API and ADMIN_ORIGIN to http://127.0.0.1:8001 for the admin listener. The admin process requires a disposable secret of at least 16 characters; common placeholder words are rejected. The PowerShell prompt masks input, and the password is held only in the process environment while the server runs. Do not type it into a command, URL, log, screenshot, or source file. Never send real administrative credentials over public HTTP.
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 # In a separate shell with the same DATABASE_URL:
 $env:ADMIN_ENABLED = 'true'
-$env:ADMIN_PASSWORD = Read-Host -Prompt 'Disposable local admin secret (16+ characters)' -MaskInput
-.\.venv\Scripts\python.exe -m app.admin_server
+$env:ADMIN_ORIGIN = 'http://127.0.0.1:8001'
+$secureAdminPassword = Read-Host -Prompt 'Disposable local admin secret (16+ characters)' -AsSecureString
+$adminPasswordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureAdminPassword)
+try { $env:ADMIN_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($adminPasswordPointer) }
+finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($adminPasswordPointer); Remove-Variable secureAdminPassword }
+try { & .\.venv\Scripts\python.exe -m app.admin_server }
+finally { Remove-Item Env:ADMIN_PASSWORD, Env:ADMIN_ENABLED, Env:ADMIN_ORIGIN -ErrorAction SilentlyContinue; Remove-Variable adminPasswordPointer }
 ```
 
 The public app exposes browser pages at `/`, `/ui/new` and `/ui/reports/{id}` as well as the original JSON API. Its `/docs` and `/openapi.json` contain no administrative route. The separate admin listener exposes `/admin` and the existing `PATCH /reports/{id}/status`, requires HTTP Basic username `admin` and `ADMIN_PASSWORD`, rejects non-loopback peers and ignores forwarding headers. Browser forms use signed, expiring CSRF tokens, HttpOnly SameSite=Strict cookies and exact configured host/origin checks; the JSON PATCH continues to reject browser Origin requests. Set `PUBLIC_ORIGIN` and `ADMIN_ORIGIN` to the exact origins used in the browser. Missing Origin requires an exact-origin Referer. Cookies are Secure for configured HTTPS, but local HTTP cookies are not. Per-process token keys are lost at restart; a multiworker production design requires reviewed shared sessions or secrets.
 
-Never publicly bind or proxy the admin listener. M4 must design and verify an SSH-tunnel or HTTPS arrangement, including container source-address behavior: a host-loopback mapping does not necessarily give the container a loopback peer. No EC2 tunnel or TLS has been deployed. Additional identity, abuse controls and security review are necessary for real use. Production `/docs` exposure needs M4's review.
+Never publicly bind or proxy the admin listener. The AWS admin panel was validated through an SSH tunnel to a host-loopback listener; its security-group port remained closed. Docker-local admin integration is not implemented, because container networking may not provide the loopback peer required by the admin guard. Member 5 owns a secure one-command local workflow that preserves peer, authentication, CSRF, and exact-origin checks. The AWS demo has no TLS and is not a production access design. Additional identity, abuse controls and security review are necessary for real use. Production `/docs` exposure needs review.
 
 The following example uses synthetic data and JSON. Equivalent public creation/list/detail and the admin listener were tested locally; the precise sample commands below are illustrative. Password and connection variables remain in the relevant shell only.
+
+For the host-run local workflow, set PUBLIC_ORIGIN=http://127.0.0.1:8000 in the public API shell. Open the admin page at http://127.0.0.1:8001/admin; the listener accepts loopback requests only.
 
 ```powershell
 $taskBody = @{title='Notebook'; description='Synthetic item'; kind='lost'; category='stationery'; location='Library'; event_date='2026-11-01'} | ConvertTo-Json

@@ -1,0 +1,11 @@
+{
+  "source": "docker compose logs --no-color --tail=200 app db migrate",
+  "captured": true,
+  "raw_logs_saved": false,
+  "app_health": "healthy",
+  "postgres_health": "healthy",
+  "migration_exit_code": 0,
+  "expected_database_stop_messages": 1,
+  "unhandled_application_failures": 0,
+  "local_test_project": "campus-m4-20261130"
+}
