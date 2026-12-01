@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-01",
+  "result": "PASS",
+  "database": "PostgreSQL 18.6 in unique tmpfs-only test container",
+  "test_db_loopback_bound": true,
+  "migrations_upgrade_exit": 0,
+  "alembic_check_exit": 0,
+  "pytest_exit": 0,
+  "pytest_summary": "143 passed, 1 skipped in 3.42s",
+  "ruff_exit": 0,
+  "test_container_removed": true,
+  "cleanup": "PASS",
+  "powershell_51_parser_exit": 0,
+  "powershell_51_script_count": 7,
+  "powershell_51_version": "5.1.26100.9818",
+  "skipped_count": 1,
+  "skipped_test": "tests/unit/test_storage_linux.py",
+  "skip_reason": "FIFO test skipped because os.mkfifo is unavailable on Windows.",
+  "pytest_warnings_reported": 0
+}

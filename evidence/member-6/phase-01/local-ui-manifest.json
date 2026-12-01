@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-01",
+  "browser": "Microsoft Edge 158.0.4370.45",
+  "capture_method": "Edge headless CLI",
+  "evidence_scope": "Local synthetic-only UI",
+  "screenshots": [
+    {
+      "path": "evidence/member-6/phase-01/local-ui/home.png",
+      "size_bytes": 95689,
+      "sha256": "974ae390b767f9cf43e88f632b6231b8da447718817965de48400b425dbf1f25"
+    },
+    {
+      "path": "evidence/member-6/phase-01/local-ui/report-detail.png",
+      "size_bytes": 45250,
+      "sha256": "b1e48e40742b613c58973b4a2ada49bb66c6ae8eb705bab8e49403724f36933b"
+    }
+  ]
+}

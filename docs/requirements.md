@@ -1,6 +1,6 @@
 # Requirements and course obligations
 
-Source: `CSE363_Cloud_Computing_Project_Updated.pdf`, pp. 1–9 (assignment takes precedence). Page numbers are PDF pages. The separately supplied proposed campus blueprint informs product-specific choices, not proof of approval or implementation. All R/T results are **pending**; see [traceability](requirements-traceability.md).
+Source: `CSE363_Cloud_Computing_Project_Updated.pdf`, pp. 1–9 (assignment takes precedence). Page numbers are PDF pages. The separately supplied proposed campus blueprint informs product-specific choices, not proof of approval or implementation. Current R/T evidence and statuses are maintained in the [Member 6 integrated matrix](member-6/REQUIREMENTS_AND_TEST_MATRIX.md); this document defines the acceptance requirements.
 
 ## Functional and quality requirements
 
@@ -19,7 +19,7 @@ The assignment requires two meaningful workflows including creation/update and l
 
 ## Minimum tests (p. 7)
 
-T1 deployed endpoint and meaningful workflow; T2 two services communicate with status/logs/health; T3 record/file survives container recreation; T4 S3 version history and controlled access; T5 EBS snapshot and verified restore or approved substitute; T6 one allowed and two blocked network paths plus permitted IAM allowed/denied evidence; T7 AWS CLI and reusable script yield verifiable results; T8 diagnose and recover a stopped/unhealthy container. For each record goal, inputs/steps, expected and actual results, pass/fail, date and evidence. None has run.
+T1 deployed endpoint and meaningful workflow; T2 two services communicate with status/logs/health; T3 record/file survives container recreation; T4 S3 version history and controlled access; T5 EBS snapshot and verified restore or approved substitute; T6 one allowed and two blocked network paths plus permitted IAM allowed/denied evidence; T7 AWS CLI and reusable script yield verifiable results; T8 diagnose and recover a stopped/unhealthy container. For each record goal, inputs/steps, expected and actual results, pass/fail, date and evidence. Actual results, provenance and remaining gaps are in the current [integrated matrix](member-6/REQUIREMENTS_AND_TEST_MATRIX.md).
 
 ## Milestones, deliverables and evaluation
 
@@ -29,7 +29,7 @@ T1 deployed endpoint and meaningful workflow; T2 two services communicate with s
 
 Rubric (20 marks, p. 7): problem/architecture/research 3; EC2/VPC/IAM 4; EBS/S3/persistence/recovery 4; Docker/deployment 4; CLI/observability/reliability/cost 2; testing/reproducibility/documentation 2; individual understanding/contribution/oral defense 1. A/B are compulsory, not separately graded. Exactly six students must contribute and understand beyond their roles (pp. 1–2).
 
-Research (p. 5): at least three genuine decisions, each comparing at least two feasible options, criteria, one reliable source, evidence labeled measured/estimated/opinion, selection and limitations, at most one page each. At least one actual measurement or experiment is required. Research and measurements remain pending.
+Research (p. 5): at least three genuine decisions, each comparing at least two feasible options, criteria, one reliable source, evidence labeled measured/estimated/opinion, selection and limitations, at most one page each. At least one actual measurement or experiment is required. The repository contains four ADRs, a research synthesis and a measured image comparison; their scope and limitations are audited in the [integrated matrix](member-6/REQUIREMENTS_AND_TEST_MATRIX.md).
 
 ## Learner Lab and security (p. 8)
 

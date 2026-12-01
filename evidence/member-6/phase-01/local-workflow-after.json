@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-01",
+  "stage": "after",
+  "checks": {
+    "health_after_restart_200": "PASS",
+    "homepage_after_restart_200": "PASS",
+    "record_lost_persisted": "PASS",
+    "record_found_persisted": "PASS",
+    "record_photo_persisted": "PASS",
+    "photo_persisted_hash_match": "PASS",
+    "filter_persisted": "PASS",
+    "public_admin_route_still_404": "PASS",
+    "admin_unauthenticated_after_restart_401": "PASS",
+    "admin_login_after_restart_200": "PASS"
+  },
+  "observations": {
+    "health_after_restart_200": {
+      "status": 200
+    },
+    "homepage_after_restart_200": {
+      "status": 200
+    },
+    "record_lost_persisted": {
+      "status": 200,
+      "expected_status": "open",
+      "actual_status": "open"
+    },
+    "record_found_persisted": {
+      "status": 200,
+      "expected_status": "open",
+      "actual_status": "open"
+    },
+    "record_photo_persisted": {
+      "status": 200,
+      "expected_status": "resolved",
+      "actual_status": "resolved"
+    },
+    "photo_persisted_hash_match": {
+      "status": 200,
+      "sha256": "56079c765fd194c56996a14079a863f02ebc992a9e6c902a56f39588add6bb29"
+    },
+    "filter_persisted": {
+      "status": 200
+    },
+    "public_admin_route_still_404": {
+      "status": 404
+    },
+    "admin_unauthenticated_after_restart_401": {
+      "status": 401
+    },
+    "admin_login_after_restart_200": {
+      "status": 200
+    }
+  },
+  "records": {
+    "lost": {
+      "id": "3d448dac-b3ca-42a2-b053-91978ace3680",
+      "kind": "lost",
+      "status": "open"
+    },
+    "found": {
+      "id": "b464d53e-eac7-4640-a13d-f77cc83b8eb9",
+      "kind": "found",
+      "status": "open"
+    },
+    "photo": {
+      "id": "ce3fa305-cc2a-4e3e-bcfb-318f10c819f2",
+      "kind": "lost",
+      "status": "resolved"
+    }
+  },
+  "photo_sha256": "56079c765fd194c56996a14079a863f02ebc992a9e6c902a56f39588add6bb29",
+  "result": "PASS",
+  "check_count": 10
+}
