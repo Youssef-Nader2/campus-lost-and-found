@@ -1,0 +1,14 @@
+services:
+  db:
+    ports:
+      - "127.0.0.1:${ADMIN_DB_PORT:-15432}:5432"
+    networks:
+      - backend
+      - local_admin
+
+networks:
+  local_admin:
+    driver: bridge
+    # Give Windows a loopback-only published DB path without granting container egress.
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"

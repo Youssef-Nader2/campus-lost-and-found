@@ -9,13 +9,13 @@ Assignment R1–R8: pp. 3–5; T1–T8: p. 7. The user has confirmed instructor 
 | R4 | M3 | M4, M6 | same-AZ EBS bind mount, snapshot/restore | mount, persistence, restore record | Partial; live UUID mount and synthetic file persisted through remount and EC2 stop/start | PostgreSQL/container persistence and later snapshot/restore evidence |
 | R5 | M3 | M1, M4, M6 | private versioned S3, controlled URLs | upload/retrieval, prior version and access evidence | Pending | storage adapter, lab access |
 | R6 | M4 | M1, M3, M6 | Dockerfile and two-service Compose | production build, logs, health, recreation, two improvements | Pending; [one local size comparison](../evidence/member-1/phase-05/validation.md) | app, DB and contracts |
-| R7 | M5 | M2, M3, M6 | three CLI operations and safe script | commands across two services and script output | Pending | lab access, resources |
-| R8 | M5 | M2, M3, M4, M6 | monitoring, failure drill, cost and cleanup | health/logs, recovery, estimate, tested cleanup | Pending | deployment, pricing, approval |
+| R7 | M5 | M2, M3, M6 | three CLI operations and safe script | commands across two services and script output | M5 evidence recorded; M6 witness pending | live lab session, existing resources |
+| R8 | M5 | M2, M3, M4, M6 | monitoring, failure drill, cost and cleanup | health/logs, recovery, estimate, tested cleanup | M5 evidence recorded; reuses M4 recovery evidence; M6 witness pending | deployment, pricing |
 | T1 | M6 | M2, M4 | deployed user workflow | endpoint and created/retrieved record | Pending | R1, R6 |
 | T2 | M6 | M4, M1 | two services cooperate | status/logs/health and DB interaction | Pending | R6, app |
 | T3 | M6 | M3, M4 | recreate container; retrieve data | before/after record or file | Pending; live EBS file survived remount and EC2 stop/start, but no container test | R4, R6 |
 | T4 | M6 | M3 | S3 version and controlled access | prior version and protected access output | Pending | R5 |
 | T5 | M6 | M3 | snapshot and restore or approved substitute | snapshot/restore verification or approved alternative | Pending; no snapshot/restore performed | R4, permissions and approved recovery plan |
 | T6 | M6 | M2, M3 | one allowed/two blocked paths and IAM tests | commands, expected/actual outcomes and IAM evidence | Pending; Phase 02 simulations only | R2, approved R3 path, deployed resources and live IAM/bucket denial evidence |
-| T7 | M6 | M5 | run CLI and reusable script | three operations, script outputs | Pending | R7 |
-| T8 | M6 | M5, M4 | diagnose and recover stopped/unhealthy container | failure, logs, recovery and retest | Pending | R8, deployment |
+| T7 | M6 | M5 | run CLI and reusable script | three operations, script outputs | M5 live run recorded; M6 witness pending | R7 |
+| T8 | M6 | M5, M4 | diagnose and recover stopped/unhealthy container | failure, logs, recovery and retest | Existing M4 controlled recovery reused; M6 witness pending | R8, deployment |

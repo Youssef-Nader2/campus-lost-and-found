@@ -1,0 +1,13 @@
+{
+  "instanceId": "i-00000000",
+  "securityGroupId": "sg-00000000",
+  "vpcId": "vpc-00000000",
+  "subnetId": "subnet-00000000",
+  "dataVolumeId": "vol-00000000",
+  "snapshotId": "snap-00000000",
+  "bucketName": "replace-with-verified-bucket",
+  "sshUser": "ec2-user",
+  "privateKeyPath": "C:\\path\\outside-worktree\\lab-key.pem",
+  "knownHostsFile": "C:\\path\\outside-worktree\\known_hosts",
+  "approvedSshCidrFile": "C:\\path\\outside-worktree\\ssh-cidr.txt"
+}
