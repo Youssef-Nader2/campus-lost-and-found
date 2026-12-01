@@ -110,7 +110,11 @@ def ensure_metadata_firewall(*, runner: Callable = subprocess.run) -> bool:
 
 def prepare_postgres_data_root() -> None:
     """Create only an empty child directory on the verified EBS mount."""
-    if not EBS_MOUNT.is_dir() or EBS_MOUNT.is_symlink() or not os.path.ismount(EBS_MOUNT):
+    if (
+        not EBS_MOUNT.is_dir()
+        or EBS_MOUNT.is_symlink()
+        or not os.path.ismount(EBS_MOUNT)
+    ):
         raise RuntimeError("expected EBS mount is not present")
     if POSTGRES_DATA_ROOT.parent != EBS_MOUNT or POSTGRES_DATA_ROOT.is_symlink():
         raise RuntimeError("PostgreSQL data path is unsafe")
@@ -158,30 +162,53 @@ def start(
     """Run the M3 guard before any host data-directory or Docker operation."""
     try:
         if _run([sys.executable, guard], root=root, runner=runner) != 0:
-            print("BLOCKED: M3 EBS mount guard failed; Compose was not started.", file=sys.stderr)
+            print(
+                "BLOCKED: M3 EBS mount guard failed; Compose was not started.",
+                file=sys.stderr,
+            )
             return 1
     except OSError:
-        print("BLOCKED: M3 EBS mount guard could not run; Compose was not started.", file=sys.stderr)
+        print(
+            "BLOCKED: M3 EBS mount guard could not run; Compose was not started.",
+            file=sys.stderr,
+        )
         return 1
 
     if not ensure_metadata_firewall(runner=runner):
-        print("BLOCKED: instance metadata access could not be restricted to the app container.", file=sys.stderr)
+        print(
+            "BLOCKED: instance metadata access could not be restricted to the app container.",
+            file=sys.stderr,
+        )
         return 1
 
     try:
         prepare()
     except (OSError, RuntimeError):
-        print("BLOCKED: EBS-backed PostgreSQL directory is not ready; Compose was not started.", file=sys.stderr)
+        print(
+            "BLOCKED: EBS-backed PostgreSQL directory is not ready; Compose was not started.",
+            file=sys.stderr,
+        )
         return 1
 
     command = [
-        "docker", "compose", "--project-name", PROJECT_NAME,
-        "--file", "compose.yaml", "--file", "compose.aws.yaml",
-        "up", "--detach", "--wait",
+        "docker",
+        "compose",
+        "--project-name",
+        PROJECT_NAME,
+        "--file",
+        "compose.yaml",
+        "--file",
+        "compose.aws.yaml",
+        "up",
+        "--detach",
+        "--wait",
     ]
     try:
         if _run(command, root=root, runner=runner) != 0:
-            print("FAILED: AWS Compose startup did not complete successfully.", file=sys.stderr)
+            print(
+                "FAILED: AWS Compose startup did not complete successfully.",
+                file=sys.stderr,
+            )
             return 1
     except OSError:
         print("FAILED: Docker Compose could not be started.", file=sys.stderr)

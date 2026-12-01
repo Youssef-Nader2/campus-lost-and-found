@@ -15,14 +15,19 @@ def test_guard_failure_stops_before_directory_preparation_or_docker(tmp_path, ca
 
     def runner(command, **kwargs):
         calls.append(command)
-        return SimpleNamespace(returncode=1, stdout="", stderr="synthetic guard failure")
+        return SimpleNamespace(
+            returncode=1, stdout="", stderr="synthetic guard failure"
+        )
 
     def prepare():
         pytest.fail("directory preparation must not follow a failed guard")
 
-    assert start_aws_compose.start(
-        root=tmp_path, guard="/synthetic/guard", runner=runner, prepare=prepare
-    ) == 1
+    assert (
+        start_aws_compose.start(
+            root=tmp_path, guard="/synthetic/guard", runner=runner, prepare=prepare
+        )
+        == 1
+    )
     assert calls == [[sys.executable, "/synthetic/guard"]]
     assert "BLOCKED" in capsys.readouterr().err
 
@@ -37,9 +42,12 @@ def test_data_directory_failure_stops_before_docker(tmp_path, capsys):
     def prepare():
         raise RuntimeError("synthetic ownership mismatch")
 
-    assert start_aws_compose.start(
-        root=tmp_path, guard="/synthetic/guard", runner=runner, prepare=prepare
-    ) == 1
+    assert (
+        start_aws_compose.start(
+            root=tmp_path, guard="/synthetic/guard", runner=runner, prepare=prepare
+        )
+        == 1
+    )
     assert calls[0] == [sys.executable, "/synthetic/guard"]
     assert any(command[:2] == ["iptables", "-S"] for command in calls)
     assert not any(command[:2] == ["docker", "compose"] for command in calls)
@@ -54,14 +62,19 @@ def test_metadata_firewall_failure_stops_before_directory_preparation_or_compose
     def runner(command, **kwargs):
         calls.append(command)
         result = 1 if command == ["iptables", "-S", "DOCKER-USER"] else 0
-        return SimpleNamespace(returncode=result, stdout="", stderr="synthetic firewall failure")
+        return SimpleNamespace(
+            returncode=result, stdout="", stderr="synthetic firewall failure"
+        )
 
     def prepare():
         pytest.fail("directory preparation must not follow a failed metadata firewall")
 
-    assert start_aws_compose.start(
-        root=tmp_path, guard="/synthetic/guard", runner=runner, prepare=prepare
-    ) == 1
+    assert (
+        start_aws_compose.start(
+            root=tmp_path, guard="/synthetic/guard", runner=runner, prepare=prepare
+        )
+        == 1
+    )
     assert calls[0] == [sys.executable, "/synthetic/guard"]
     assert not any(command[:2] == ["docker", "compose"] for command in calls)
     assert "metadata access" in capsys.readouterr().err
@@ -81,16 +94,36 @@ def test_metadata_firewall_creates_app_allow_and_bridge_deny_rules():
     assert start_aws_compose.ensure_metadata_firewall(runner=runner)
     assert ["iptables", "-N", "CAMPUS-LF-IMDS"] in calls
     assert [
-        "iptables", "-A", "CAMPUS-LF-IMDS", "-s", "172.30.240.10/32",
-        "-d", "169.254.169.254/32", "-j", "ACCEPT",
+        "iptables",
+        "-A",
+        "CAMPUS-LF-IMDS",
+        "-s",
+        "172.30.240.10/32",
+        "-d",
+        "169.254.169.254/32",
+        "-j",
+        "ACCEPT",
     ] in calls
     assert [
-        "iptables", "-A", "CAMPUS-LF-IMDS", "-i", "br+",
-        "-d", "169.254.169.254/32", "-j", "DROP",
+        "iptables",
+        "-A",
+        "CAMPUS-LF-IMDS",
+        "-i",
+        "br+",
+        "-d",
+        "169.254.169.254/32",
+        "-j",
+        "DROP",
     ] in calls
     assert [
-        "iptables", "-I", "DOCKER-USER", "1", "-d",
-        "169.254.169.254/32", "-j", "CAMPUS-LF-IMDS",
+        "iptables",
+        "-I",
+        "DOCKER-USER",
+        "1",
+        "-d",
+        "169.254.169.254/32",
+        "-j",
+        "CAMPUS-LF-IMDS",
     ] in calls
 
 
@@ -160,8 +193,12 @@ def test_data_directory_check_supports_older_path_stat_api(tmp_path, monkeypatch
     monkeypatch.setattr(start_aws_compose, "POSTGRES_GID", actual.st_gid)
     monkeypatch.setattr(start_aws_compose.os.path, "ismount", lambda _path: True)
     monkeypatch.setattr(start_aws_compose.stat, "S_IMODE", lambda _mode: 0o700)
-    monkeypatch.setattr(Path, "is_dir", lambda self: start_aws_compose.os.path.isdir(self))
-    monkeypatch.setattr(Path, "is_symlink", lambda self: start_aws_compose.os.path.islink(self))
+    monkeypatch.setattr(
+        Path, "is_dir", lambda self: start_aws_compose.os.path.isdir(self)
+    )
+    monkeypatch.setattr(
+        Path, "is_symlink", lambda self: start_aws_compose.os.path.islink(self)
+    )
 
     def older_path_stat(self, *args, **kwargs):
         if self == data_root and kwargs.get("follow_symlinks") is False:
@@ -182,17 +219,24 @@ def test_success_runs_guard_before_compose_and_waits_for_health(tmp_path, capsys
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
     prepared = []
-    assert start_aws_compose.start(
-        root=tmp_path,
-        guard="/synthetic/guard",
-        runner=runner,
-        prepare=lambda: prepared.append(True),
-    ) == 0
+    assert (
+        start_aws_compose.start(
+            root=tmp_path,
+            guard="/synthetic/guard",
+            runner=runner,
+            prepare=lambda: prepared.append(True),
+        )
+        == 0
+    )
     assert calls[0] == [sys.executable, "/synthetic/guard"]
     assert any(command[:2] == ["iptables", "-S"] for command in calls)
     assert prepared == [True]
     assert calls[-1][:5] == [
-        "docker", "compose", "--project-name", start_aws_compose.PROJECT_NAME, "--file"
+        "docker",
+        "compose",
+        "--project-name",
+        start_aws_compose.PROJECT_NAME,
+        "--file",
     ]
     assert calls[-1][-3:] == ["up", "--detach", "--wait"]
     assert "PASS" in capsys.readouterr().out
