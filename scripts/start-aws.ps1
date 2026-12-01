@@ -78,15 +78,9 @@ function Invoke-StrictProjectSsh {
         "$($Config.sshUser)@$PublicIp",
         $remoteCommand
     )
-    $previousErrorAction = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = 'Continue'
-        $output = & ssh @arguments 2>&1
-        $code = $LASTEXITCODE
-    }
-    finally { $ErrorActionPreference = $previousErrorAction }
-    if ($code -ne 0) {
-        $text = [string]($output -join ' ')
+    $sshResult = Invoke-CampusNativeCommand -Command 'ssh' -Arguments $arguments
+    if ($sshResult.ExitCode -ne 0) {
+        $text = [string]($sshResult.CombinedOutput -join ' ')
         if ($text -match 'Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED') {
             throw 'Strict SSH host-key verification failed; no insecure fallback was attempted.'
         }

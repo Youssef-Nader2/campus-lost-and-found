@@ -62,18 +62,18 @@ function Ensure-LocalPython {
     if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
         throw 'Python Launcher is missing; install Python 3.12 and retry.'
     }
-    $version = & py -3.12 --version 2>&1
-    if ($LASTEXITCODE -ne 0 -or [string]$version -notmatch 'Python 3\.12\.') {
+    $version = Invoke-CampusNativeCommand -Command 'py' -Arguments @('-3.12', '--version')
+    if ($version.ExitCode -ne 0 -or [string]($version.Output -join ' ') -notmatch 'Python 3\.12\.') {
         throw 'Python 3.12 is required for the host-native admin listener.'
     }
     if (-not (Test-Path -LiteralPath $python)) {
-        $output = & py -3.12 -m venv (Join-Path $script:OpsRoot '.venv') 2>&1
-        if ($LASTEXITCODE -ne 0) { throw 'Could not create the isolated Python environment.' }
+        $venvResult = Invoke-CampusNativeCommand -Command 'py' -Arguments @('-3.12', '-m', 'venv', (Join-Path $script:OpsRoot '.venv'))
+        if ($venvResult.ExitCode -ne 0) { throw 'Could not create the isolated Python environment.' }
     }
-    $imports = & $python -c 'import alembic, fastapi, psycopg, uvicorn' 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        $output = & $python -m pip install --disable-pip-version-check --require-hashes -r (Join-Path $script:OpsRoot 'requirements.lock') 2>&1
-        if ($LASTEXITCODE -ne 0) { throw 'Locked host-native admin dependencies could not be installed.' }
+    $imports = Invoke-CampusNativeCommand -Command $python -Arguments @('-c', 'import alembic, fastapi, psycopg, uvicorn')
+    if ($imports.ExitCode -ne 0) {
+        $install = Invoke-CampusNativeCommand -Command $python -Arguments @('-m', 'pip', 'install', '--disable-pip-version-check', '--require-hashes', '-r', (Join-Path $script:OpsRoot 'requirements.lock'))
+        if ($install.ExitCode -ne 0) { throw 'Locked host-native admin dependencies could not be installed.' }
     }
     return $python
 }
@@ -87,8 +87,8 @@ try {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
         throw 'Docker CLI is missing; install Docker Desktop with the Linux engine.'
     }
-    $dockerType = & docker info --format '{{.OSType}}' 2>$null
-    if ($LASTEXITCODE -ne 0 -or ([string]$dockerType).Trim() -ne 'linux') {
+    $dockerInfo = Invoke-CampusNativeCommand -Command 'docker' -Arguments @('info', '--format', '{{.OSType}}')
+    if ($dockerInfo.ExitCode -ne 0 -or ([string]($dockerInfo.Output -join '')).Trim() -ne 'linux') {
         throw 'Docker Desktop Linux engine is unavailable.'
     }
 
@@ -135,13 +135,20 @@ try {
         '--file', (Join-Path $script:OpsRoot 'compose.local.yaml'),
         '--file', (Join-Path $script:OpsRoot 'compose.local-admin.yaml')
     )
-    $configOutput = & docker @composeBase config --quiet 2>&1
-    if ($LASTEXITCODE -ne 0) { throw 'Local Compose configuration is invalid; sensitive output was suppressed.' }
-    $startOutput = & docker @composeBase up --detach --build --wait 2>&1
-    if ($LASTEXITCODE -ne 0) { throw 'Local Compose startup failed; sensitive output was suppressed. The named data volumes were not removed.' }
+    $composeConfig = Invoke-CampusNativeCommand -Command 'docker' -Arguments ($composeBase + @('config', '--quiet'))
+    if ($composeConfig.ExitCode -ne 0) { throw 'Local Compose configuration is invalid; sensitive output was suppressed.' }
+
+    # Reuse the already built image. Build only when no local image is available.
+    $image = Invoke-CampusNativeCommand -Command 'docker' -Arguments @('image', 'inspect', '--format', '{{.Id}}', 'campus-lost-and-found-api:local')
+    if ($image.ExitCode -ne 0) {
+        $build = Invoke-CampusNativeCommand -Command 'docker' -Arguments ($composeBase + @('build', 'app'))
+        if ($build.ExitCode -ne 0) { throw 'The local app image is missing and its build failed; existing volumes were preserved.' }
+    }
+    $start = Invoke-CampusNativeCommand -Command 'docker' -Arguments ($composeBase + @('up', '--detach', '--wait'))
+    if ($start.ExitCode -ne 0) { throw 'Local Compose startup failed; sensitive output was suppressed. The named data volumes were not removed.' }
     if (-not (Test-LoopbackTcpPort -Port 15432)) {
-        $dbOutput = & docker @composeBase up --detach --no-deps --force-recreate --wait db 2>&1
-        if ($LASTEXITCODE -ne 0) { throw 'The loopback database binding was inactive and its data-preserving repair failed.' }
+        $dbRepair = Invoke-CampusNativeCommand -Command 'docker' -Arguments ($composeBase + @('up', '--detach', '--no-deps', '--force-recreate', '--wait', 'db'))
+        if ($dbRepair.ExitCode -ne 0) { throw 'The loopback database binding was inactive and its data-preserving repair failed.' }
         if (-not (Test-LoopbackTcpPort -Port 15432)) {
             throw 'The host-side PostgreSQL port is not reachable on loopback; the local admin listener was not started.'
         }

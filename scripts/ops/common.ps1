@@ -6,6 +6,45 @@ $script:OpsEnvPath = Join-Path $script:OpsRoot '.env'
 $script:OpsDataRoot = Join-Path $script:OpsRoot '.local-data\ops'
 $script:OpsAdminPidPath = Join-Path $script:OpsDataRoot 'admin-process.json'
 
+function Invoke-CampusNativeCommand {
+    param(
+        [Parameter(Mandatory = $true)][string]$Command,
+        [string[]]$Arguments = @()
+    )
+
+    if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) {
+        return [pscustomobject]@{ ExitCode = 127; Output = @(); ErrorOutput = @(); CombinedOutput = @() }
+    }
+    $previousErrorAction = $ErrorActionPreference
+    $exitCode = 1
+    $output = @()
+    $errorOutput = @()
+    $combinedOutput = @()
+    try {
+        # Windows PowerShell 5.1 surfaces native stderr as error records. BuildKit
+        # progress is commonly written there even when docker exits successfully.
+        $ErrorActionPreference = 'Continue'
+        $combinedOutput = @(& $Command @Arguments 2>&1)
+        $exitCode = [int]$LASTEXITCODE
+        foreach ($entry in $combinedOutput) {
+            if ($entry -is [System.Management.Automation.ErrorRecord]) { $errorOutput += $entry }
+            else { $output += $entry }
+        }
+    }
+    catch {
+        # The process could not be launched; callers still receive a nonzero result.
+        $exitCode = 1
+    }
+    finally { $ErrorActionPreference = $previousErrorAction }
+
+    return [pscustomobject]@{
+        ExitCode = $exitCode
+        Output = @($output)
+        ErrorOutput = @($errorOutput)
+        CombinedOutput = @($combinedOutput)
+    }
+}
+
 function Set-PrivateAcl {
     param([Parameter(Mandatory = $true)][string]$Path)
 
@@ -15,8 +54,8 @@ function Set-PrivateAcl {
     if ($item.PSIsContainer) {
         $grant = "*$($identity.Value):(OI)(CI)(F)"
     }
-    $output = & icacls.exe $Path /inheritance:r /grant:r $grant 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $result = Invoke-CampusNativeCommand -Command 'icacls.exe' -Arguments @($Path, '/inheritance:r', '/grant:r', $grant)
+    if ($result.ExitCode -ne 0) {
         throw 'Could not restrict local file permissions; the configuration was not started.'
     }
 }
@@ -72,11 +111,11 @@ function Get-LocalEnvValues {
 }
 
 function Get-LocalProjectVolumes {
-    $output = & docker volume ls --quiet --filter "label=com.docker.compose.project=$script:OpsProjectName" 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $result = Invoke-CampusNativeCommand -Command 'docker' -Arguments @('volume', 'ls', '--quiet', '--filter', "label=com.docker.compose.project=$script:OpsProjectName")
+    if ($result.ExitCode -ne 0) {
         throw 'Docker volume inventory failed; no local project resources were changed.'
     }
-    return @($output | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+    return @($result.Output | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
 }
 
 function Ensure-LocalEnvFile {
@@ -122,17 +161,17 @@ function Ensure-LocalEnvFile {
 }
 
 function Get-ProjectContainers {
-    $ids = & docker ps --all --quiet --filter "label=com.docker.compose.project=$script:OpsProjectName" 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $inventory = Invoke-CampusNativeCommand -Command 'docker' -Arguments @('ps', '--all', '--quiet', '--filter', "label=com.docker.compose.project=$script:OpsProjectName")
+    if ($inventory.ExitCode -ne 0) {
         throw 'Docker container inventory failed; no project resources were changed.'
     }
     $containers = @()
-    foreach ($id in @($ids | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })) {
-        $raw = & docker inspect $id 2>&1
-        if ($LASTEXITCODE -ne 0) {
+    foreach ($id in @($inventory.Output | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })) {
+        $inspection = Invoke-CampusNativeCommand -Command 'docker' -Arguments @('inspect', [string]$id)
+        if ($inspection.ExitCode -ne 0) {
             throw 'A project-labeled Docker container could not be inspected; nothing was stopped.'
         }
-        try { $container = @(($raw -join "`n") | ConvertFrom-Json)[0] }
+        try { $container = @(($inspection.Output -join "`n") | ConvertFrom-Json)[0] }
         catch { throw 'A project-labeled Docker container had unreadable metadata; nothing was stopped.' }
         $labels = $container.Config.Labels
         $expectedRoot = [IO.Path]::GetFullPath($script:OpsRoot).TrimEnd('\')
@@ -297,15 +336,9 @@ function Read-CampusResourceConfig {
 function Test-CampusTrustedEd25519HostKey {
     param([Parameter(Mandatory = $true)][string]$KnownHostsFile)
 
-    $previousErrorAction = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = 'Continue'
-        $matches = & ssh-keygen -F 'campus-lf-project' -f $KnownHostsFile 2>&1
-        $code = $LASTEXITCODE
-    }
-    finally { $ErrorActionPreference = $previousErrorAction }
-    if ($code -ne 0) { return $false }
-    foreach ($line in $matches) {
+    $result = Invoke-CampusNativeCommand -Command 'ssh-keygen' -Arguments @('-F', 'campus-lf-project', '-f', $KnownHostsFile)
+    if ($result.ExitCode -ne 0) { return $false }
+    foreach ($line in $result.Output) {
         if ([string]$line -match '^\S+\s+ssh-ed25519\s+') { return $true }
     }
     return $false
@@ -354,18 +387,12 @@ function Invoke-CampusAwsJson {
 
     Assert-CampusAwsEnvironment
     $awsArgs = @($Arguments) + @('--profile', 'campus-lab', '--region', 'us-east-1', '--no-cli-pager', '--output', 'json')
-    $previousErrorAction = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = 'Continue'
-        $output = & aws @awsArgs 2>&1
-        $code = $LASTEXITCODE
-    }
-    finally { $ErrorActionPreference = $previousErrorAction }
-    if ($code -ne 0) {
-        $text = [string]($output -join ' ')
+    $result = Invoke-CampusNativeCommand -Command 'aws' -Arguments $awsArgs
+    if ($result.ExitCode -ne 0) {
+        $text = [string]($result.CombinedOutput -join ' ')
         throw ("AWS CLI request failed: " + (Get-SanitizedAwsErrorClass -Text $text))
     }
-    try { return (($output -join "`n") | ConvertFrom-Json) }
+    try { return (($result.Output -join "`n") | ConvertFrom-Json) }
     catch { throw 'AWS CLI returned unreadable JSON.' }
 }
 
@@ -374,16 +401,10 @@ function Invoke-CampusAwsText {
 
     Assert-CampusAwsEnvironment
     $awsArgs = @($Arguments) + @('--profile', 'campus-lab', '--region', 'us-east-1', '--no-cli-pager', '--output', 'text')
-    $previousErrorAction = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = 'Continue'
-        $output = & aws @awsArgs 2>&1
-        $code = $LASTEXITCODE
-    }
-    finally { $ErrorActionPreference = $previousErrorAction }
-    if ($code -ne 0) {
-        $text = [string]($output -join ' ')
+    $result = Invoke-CampusNativeCommand -Command 'aws' -Arguments $awsArgs
+    if ($result.ExitCode -ne 0) {
+        $text = [string]($result.CombinedOutput -join ' ')
         throw ("AWS CLI request failed: " + (Get-SanitizedAwsErrorClass -Text $text))
     }
-    return ([string]($output -join "`n")).Trim()
+    return ([string]($result.Output -join "`n")).Trim()
 }

@@ -39,6 +39,12 @@ The project AWS CLI is pinned in the shared helper to profile `campus-lab` and r
 | AWS profile/endpoint guard | PASS — synthetic non-`campus-lab` profile and endpoint overrides were rejected before an AWS call. |
 | Native AWS service MCP | BLOCKED — the session exposed regional availability and documentation/region tools only (`mcp__aws__aws___get_regional_availability`, `mcp__aws__aws___list_regions`, `mcp__aws__aws___read_documentation`, `mcp__aws__aws___search_documentation`, `mcp__aws__aws___retrieve_skill`, `mcp__aws__aws___get_tasks`). No live AWS service tool such as `run_script` was exposed or invoked; CLI evidence is not represented as MCP evidence. |
 
+### PowerShell 5.1 native-command follow-up (2026-12-01)
+
+The reported `FAILED: Image campus-lost-and-found-api:local Building` was a false failure. Windows PowerShell 5.1 turns native stderr into error records, and normal Docker BuildKit progress on stderr was being treated as failure before the command's actual exit code was checked. The shared native-command wrapper now captures stdout and stderr separately, reads `$LASTEXITCODE` immediately, and makes all M5 native command calls decide success from that exit code. `start-local.ps1` also reuses the existing local image and only builds if it is absent.
+
+Verified directly with Windows PowerShell 5.1.26100.9818: a synthetic native command that wrote progress to stderr and exited 0 passed; one that wrote to stderr and exited 7 returned failure with exit code 7. `start-local.ps1` started the existing image without rebuilding it; website root and `/health` returned HTTP 200; the loopback admin returned 401 without credentials and 200 with the existing local test password. `stop-local.ps1` stopped the project while retaining both named volumes. After restart, admin authentication still worked, and the pre-existing synthetic resolved report and photo hash matched. Final verification found zero running project containers, zero project listeners, and both data volumes retained.
+
 The commands used for the read-only AWS attempt were:
 
 ```powershell

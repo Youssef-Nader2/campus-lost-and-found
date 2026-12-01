@@ -32,14 +32,8 @@ exit 0
         "$($Config.sshUser)@$PublicIp",
         $remoteCommand
     )
-    $previousErrorAction = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = 'Continue'
-        $output = & ssh @arguments 2>&1
-        $code = $LASTEXITCODE
-    }
-    finally { $ErrorActionPreference = $previousErrorAction }
-    return ($code -eq 0)
+    $sshResult = Invoke-CampusNativeCommand -Command 'ssh' -Arguments $arguments
+    return ($sshResult.ExitCode -eq 0)
 }
 
 function Stop-OwnedTunnel {
