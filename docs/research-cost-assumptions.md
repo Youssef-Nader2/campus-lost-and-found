@@ -1,20 +1,40 @@
-# Preliminary cost assumptions
+# Member 5 AWS cost review
 
-**Planning scenario, not an invoice or lab credit.** Proposed `us-east-1`, USD; published prices checked 2026-12-01. Instance availability, actual resource sizes/usage, taxes, discounts, transfer, retained object versions, and lab restrictions remain unverified. Assume Linux on-demand `t3.small`, one in-use public IPv4 address for the same hours as EC2, no NAT gateway, 8 GB gp3 root plus 10 GB gp3 data retained for the entire 30-day month, 2 GB-month of incremental snapshot storage, 1 GB-month of S3 Standard objects **including retained versions**, 1,000 PUT and 5,000 GET, and 1 GB outbound internet transfer. No extra gp3 IOPS/throughput, additional snapshots or other services are assumed. These are synthetic usage assumptions, not measurements.
+**Pricing checked:** 2026-12-01. **Region:** `us-east-1`. **Currency:** USD. These are planning calculations, not an invoice, lab-credit balance, or promise of final charges. See the [live operations report](member-5/PHASE_02_REPORT.md) for the verified resource and cleanup state.
 
-| Component | 30 hours EC2 + 30-day retained storage | 720 hours EC2 + 30-day retained storage |
-|---|---:|---:|
-| Linux `t3.small` | 30 × $0.0209/h = $0.627 | 720 × $0.0209/h = $15.048 |
-| Public IPv4 in use | 30 × $0.005/h = $0.150 | 720 × $0.005/h = $3.600 |
-| Root + data gp3 | 18 GB-month × $0.08 = $1.440 | $1.440 |
-| Standard incremental snapshot storage | 2 GB-month × $0.05 = $0.100 | $0.100 |
-| S3 Standard storage | 1 GB-month × $0.023 = $0.023 | $0.023 |
-| S3 requests | 1,000 PUT × $0.005/1K + 5,000 GET × $0.0004/1K = $0.007 | $0.007 |
-| **Scenario subtotal before transfer, taxes, discounts, or extra usage** | **$2.347** | **$20.218** |
-| Outbound transfer | 1 GB × applicable current regional rate; not included | Same assumption |
+## Observed inventory and account billing
 
-The scenario subtotals are **not complete monthly totals or upper bounds** and do not describe current project usage. AWS lists $0.0209/hour for Linux `t3.small` on its [T3 pricing page](https://aws.amazon.com/ec2/instance-types/t3/), $0.005/hour per in-use public IPv4 on [VPC pricing](https://aws.amazon.com/vpc/pricing/), gp3 capacity pricing on [EBS pricing](https://aws.amazon.com/ebs/pricing/), and standard snapshot storage at $0.05/GB-month in its [snapshot pricing documentation](https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive-pricing.html). [S3 pricing](https://aws.amazon.com/s3/pricing/) varies by region, storage class, request type, and retained versions; the sample Standard and request rates above are planning inputs only. The 1 GB transfer assumption, taxes, billing adjustments, free tier, and any T3 unlimited CPU-credit charge are excluded. The configured `campus-lab` session returned `ExpiredToken`, so no current bill, resource inventory, or AWS Pricing Calculator estimate could be confirmed.
+- Existing Linux `t3.small`; no instance was created for this review.
+- Two retained encrypted gp3 volumes, 8 GiB each (root and data). The data volume remains attached to the stopped instance.
+- One completed encrypted snapshot sourced from the 8 GiB data volume. Exact billable snapshot block bytes were not exposed by the available inventory read, so snapshot costs below use a clearly labeled full-volume scenario.
+- One private, encrypted, versioned S3 bucket with 8 object versions totaling 723,342 bytes. This is the sum of version sizes, using the Standard storage rate for the estimate.
+- One ephemeral public IPv4 while the instance is running; it is released when this instance stops. No Elastic IP, NAT gateway, or load balancer was created.
+- Cost Explorer returned **$0.1178298847 account-wide** for query window `Start=2026-11-01`, `End=2026-12-01`. It cannot be attributed to this project and is not presented as a final invoice. Lab credits, adjustments, tax and billing lag may differ.
 
-Stopping EC2 does not delete EBS, snapshots or S3 objects, so those remain billable for their retention period. Public IP charges depend on whether an address remains allocated/in use; this scenario assumes one address is billed only for the stated hours. No free-tier eligibility, zero lab cost, credit amount, current balance, or account permission is assumed. A current calculator total and cost-cleanup recommendation remain pending a valid lab session and verified usage; no AWS resource was created for this estimate.
+## Published rates and scenarios
 
-The [integration cost cross-check](integration-cost-review.md) adds verified S3 price-list entries and illustrative EBS/snapshot scenarios while leaving transfer, taxes and the final total pending.
+Rates are the published examples for Linux `t3.small`, gp3 storage, an in-use public IPv4 and S3 Standard. Actual billing depends on AWS account terms and usage. AWS bills EC2/IPv4 by time in use, EBS by provisioned capacity, and snapshots by stored changed blocks.
+
+| Component | Rate/input | 2-hour demo | 30-day running scenario |
+|---|---:|---:|---:|
+| Linux `t3.small` | $0.0209/hour | $0.0418 | $15.048 |
+| In-use public IPv4 | $0.005/hour | $0.0100 | $3.600 |
+| Root + data gp3 | 16 GB × $0.08/GB-month | retained-storage charge separate | $1.280 |
+| Snapshot storage | Scenario: 8 GB × $0.05/GB-month | separate | $0.400 |
+| S3 Standard storage | 0.000723 GB × $0.023/GB-month | separate | $0.0000166 |
+| S3 requests | Example only: 1,000 PUT/LIST and 5,000 GET | separate | $0.007 |
+| **Compute + IPv4 for demo** | excludes retained storage and requests | **$0.0518** | — |
+| **Running scenario subtotal** | excludes data transfer, tax, discounts and excess CPU credits | — | **$20.3350/month** |
+
+The **stopped-storage scenario** is approximately **$1.6800/month**: $1.28 gp3 + $0.40 illustrative full-volume snapshot + $0.0000166 S3. It excludes any future requests and transfer. No public IPv4 is retained by this stopped instance. Snapshot billing can be lower because only stored changed blocks are billed; the 8 GB scenario is not an observed snapshot byte count.
+
+The two-hour demo compute/IP figure is `2 × ($0.0209 + $0.005)`. A 30-day running estimate is `720 × ($0.0209 + $0.005) + 16 × $0.08 + 8 × $0.05 + 0.000723 × $0.023 + $0.007`. The storage/request assumptions continue across the period whether compute is on or off.
+
+Outbound transfer is not measured and is excluded; regional egress, aggregate free allowances, taxes and lab credits may change the charge. `t3.small` CPU-credit behavior can add charges when configured for unlimited mode. The instance used basic CloudWatch monitoring; no paid alarm, detailed monitoring, custom metric, NAT or load balancer was enabled. S3 versions remain billable until separately and explicitly cleaned up.
+
+## Official pricing references
+
+- [Amazon EC2 T3 pricing](https://aws.amazon.com/ec2/instance-types/t3/)
+- [Amazon VPC public IPv4 pricing](https://aws.amazon.com/vpc/pricing/)
+- [Amazon EBS gp3 and snapshot pricing](https://aws.amazon.com/ebs/pricing/)
+- [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/)

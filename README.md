@@ -1,6 +1,6 @@
 # Campus Lost & Found
 
-A CSE363 campus lost-property project with instructor and full-team approval confirmed per the student statement dated 2026-11-30. The local app, PostgreSQL repository, and local/S3 photo adapters are implemented. M4 Phase 01 added the digest-pinned Docker release and guarded Compose configuration; M4 Phase 02 deployed the existing instance. M4 Phase 03 verified PostgreSQL-on-EBS and S3-photo persistence across guarded container recreation, tested the tunnel-only admin panel, completed a synthetic-only PostgreSQL logical backup/restore, and recorded a stopped instance with its EBS, snapshot, profile, bucket, records, and photos retained. M5 Phase 01 did not make a fresh AWS state or billing check because the lab session expired. The demo was HTTP-only and operator-restricted; use synthetic data only. See the [M4 deployment report](docs/member-4/PHASE_02_REPORT.md), [M4 Phase 03 closeout](docs/member-4/PHASE_03_REPORT.md), and [M5 Phase 01 operations report](docs/member-5/PHASE_01_REPORT.md).
+A CSE363 campus lost-property project with instructor and full-team approval confirmed per the student statement dated 2026-11-30. The local app, PostgreSQL repository, and local/S3 photo adapters are implemented. M4 Phase 01 added the digest-pinned Docker release and guarded Compose configuration; M4 Phase 02 deployed the existing instance. M4 Phase 03 verified PostgreSQL-on-EBS and S3-photo persistence across guarded container recreation, tested the tunnel-only admin panel, completed a synthetic-only PostgreSQL logical backup/restore, and retained its project resources. M5 Phase 01's expired-session findings are historical; M5 Phase 02 performed a fresh live operations run and left the existing instance stopped with its retained storage and bucket. The demo was HTTP-only and operator-restricted; use synthetic data only. See the [M4 deployment report](docs/member-4/PHASE_02_REPORT.md), [M4 Phase 03 closeout](docs/member-4/PHASE_03_REPORT.md), [M5 Phase 01 report](docs/member-5/PHASE_01_REPORT.md), and [M5 Phase 02 report](docs/member-5/PHASE_02_REPORT.md).
 
 The proposed architecture uses FastAPI/Jinja2 and PostgreSQL on one EC2 instance, EBS for DB files and private versioned S3 for optional photos. HTTP-only public administration is unsafe; later phases must provide HTTPS or an appropriately restricted SSH tunnel. See [architecture](docs/architecture.md), [security](docs/security-design.md), [scope](docs/project-scope.md), [requirements](docs/requirements.md), [traceability](docs/requirements-traceability.md), [database design](docs/database-design.md), [contracts](docs/integration-contracts.md), [Phase 04 handoff](docs/handoffs/member-1-phase-04.md) and [Phase 04 report](docs/reports/member-1/PHASE_04_REPORT.md).
 
@@ -9,6 +9,45 @@ The proposed architecture uses FastAPI/Jinja2 and PostgreSQL on one EC2 instance
 Use the [Phase 01 operations report](docs/member-5/PHASE_01_REPORT.md) and scripts for a repeatable local demo. In Windows PowerShell 5.1, run `scripts/start-local.ps1`; it creates a protected ignored `.env` only for a new local database, starts the Compose app on `http://127.0.0.1:18080/`, and prompts for a masked admin password when needed. The host-native admin listener is loopback-only at `http://127.0.0.1:8001/admin`. The optional `compose.local-admin.yaml` publishes PostgreSQL only on `127.0.0.1:15432`; it uses a separate no-masquerade bridge because the production backend network is internal. Use `scripts/stop-local.ps1` to stop only this project while preserving its database and photo volumes. Neither script calls AWS.
 
 The workflow requires Docker Desktop with its Linux engine and Python 3.12. Admin passwords are held only for the process lifetime; `.env`, runtime state, and logs live under ignored local paths with restrictive Windows ACLs. Do not use `docker compose down --volumes` or a global prune on project data.
+
+## Member 5 AWS operations
+
+The completed live run and sanitized evidence are in the [Phase 02 report](docs/member-5/PHASE_02_REPORT.md). The workflow reuses existing resources and pins operations to the `campus-lab` profile in `us-east-1`; it does not create infrastructure. Start the official Learner Lab and refresh its short-lived credentials locally by the lab's supported method before use. Keep them in the existing AWS credential store, never in the repository, command history, chat, or reports. Do not switch profiles or bypass an access denial.
+
+The resource manifest must be stored outside Git at `%LOCALAPPDATA%\CampusLostFound\aws-resources.json` and populated only from the private M2/M3 journals and verified inventory. The [sanitized manifest schema](docs/member-5/aws-resources.example.json) contains placeholders, not usable resource selectors. If the manifest is absent, copy the schema once, replace every placeholder from the private journals and local trusted SSH material before running any AWS script, then restrict its ACL:
+
+```powershell
+$manifestPath = Join-Path $env:LOCALAPPDATA 'CampusLostFound\aws-resources.json'
+if (-not (Test-Path -LiteralPath $manifestPath)) {
+    New-Item -ItemType Directory -Path (Split-Path -Parent $manifestPath) -Force | Out-Null
+    Copy-Item docs\member-5\aws-resources.example.json $manifestPath
+}
+. .\scripts\ops\common.ps1
+Set-PrivateAcl -Path $manifestPath
+```
+
+Keep the ED25519 private key, trusted `campus-lf-project` host key, approved SSH `/32`, manifest, and run state outside the worktree with restrictive ACLs. Do not regenerate host-key trust from the live network.
+
+In Windows PowerShell 5.1, from the repository root:
+
+```powershell
+.\scripts\check-aws.ps1
+.\scripts\start-aws.ps1 -StartAdmin
+```
+
+The start script checks the existing resources and saved SSH baseline, adds only temporary operator-scoped SSH and TCP/8080 rules when required, updates `PUBLIC_ORIGIN`, checks the mount guard and app health, and keeps admin port 8001 on EC2 loopback. For manual admin access, set `$manifest` from the private file and retrieve the current address without writing it into a report:
+
+```powershell
+$manifestPath = Join-Path $env:LOCALAPPDATA 'CampusLostFound\aws-resources.json'
+$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+$publicIp = (aws ec2 describe-instances --instance-ids $manifest.instanceId --query 'Reservations[0].Instances[0].PublicIpAddress' --profile campus-lab --region us-east-1 --no-cli-pager --output text).Trim()
+if ($LASTEXITCODE -ne 0 -or $publicIp -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { throw 'Could not retrieve the current project address.' }
+ssh -i $manifest.privateKeyPath -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$($manifest.knownHostsFile)" -o HostKeyAlias=campus-lf-project -N -L 127.0.0.1:18001:127.0.0.1:8001 "$($manifest.sshUser)@$publicIp"
+```
+
+Open the website at `http://<current-public-ip>:8080/` and the admin at `http://127.0.0.1:18001/admin`. Keep the tunnel process in its own terminal and stop that foreground SSH process with Ctrl+C before cleanup. Do not add a public rule for 8001 or 5432. After the authorized test window, run `.\scripts\stop-aws.ps1 -StopPreexistingInstance`; this removes only run-owned ingress, restores the saved SSH-only baseline, closes any recorded tunnel, and stops the existing instance without deleting EBS, snapshots, or S3 data. The no-state repeat is read-only and succeeds only when the exact stopped baseline is already present.
+
+Useful read-only checks include `aws ec2 describe-instance-status --instance-ids $manifest.instanceId --include-all-instances --profile campus-lab --region us-east-1` and CloudWatch `get-metric-statistics` for `AWS/EC2` metrics. The instance has basic monitoring only; use SSH for guest memory/disk and Docker/systemd diagnostics. M4's guarded recovery path is operator-driven: inspect `systemctl status campus-lf-compose`, container health and sanitized logs, then recover through `sudo systemctl restart campus-lf-compose.service` after checking the EBS mount guard. Never publish unredacted logs or resource identifiers.
 
 ## Local Compose release — Member 4 Phase 01
 

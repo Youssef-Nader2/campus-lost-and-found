@@ -376,9 +376,16 @@ function Get-SanitizedAwsErrorClass {
 
     if ($Text -match 'ExpiredToken') { return 'ExpiredToken' }
     if ($Text -match 'InvalidClientTokenId|SignatureDoesNotMatch') { return 'CredentialValidationFailed' }
-    if ($Text -match 'AccessDenied|UnauthorizedOperation') { return 'AccessDenied' }
+    if ($Text -match 'AccessDenied|UnauthorizedOperation|AuthFailure') { return 'AccessDenied' }
+    if ($Text -match 'InvalidPermission\.Duplicate') { return 'DuplicatePermission' }
+    if ($Text -match 'InvalidGroup\.NotFound|InvalidInstanceID\.NotFound|InvalidVolume\.NotFound|InvalidSnapshot\.NotFound') { return 'ResourceNotFound' }
+    if ($Text -match 'IncorrectInstanceState') { return 'IncorrectInstanceState' }
+    if ($Text -match 'Throttl|RequestLimitExceeded|TooManyRequests') { return 'Throttled' }
+    if ($Text -match 'Could not connect to endpoint URL|ConnectTimeoutError|ReadTimeoutError') { return 'EndpointUnavailable' }
     if ($Text -match 'Unable to locate credentials|could not be found') { return 'ProfileUnavailable' }
     if ($Text -match 'timed out|Timeout') { return 'Timeout' }
+    if ($Text -match 'An error occurred \((?<code>[A-Za-z][A-Za-z0-9_.-]+)\)') { return ('ServiceError_' + $Matches.code) }
+    if ($Text -match 'Error parsing parameter|Unknown options|Invalid JSON') { return 'InvalidCliRequest' }
     return 'AWS_CLI_ERROR'
 }
 
@@ -390,7 +397,9 @@ function Invoke-CampusAwsJson {
     $result = Invoke-CampusNativeCommand -Command 'aws' -Arguments $awsArgs
     if ($result.ExitCode -ne 0) {
         $text = [string]($result.CombinedOutput -join ' ')
-        throw ("AWS CLI request failed: " + (Get-SanitizedAwsErrorClass -Text $text))
+        $operation = [string]$Arguments[0]
+        if ($Arguments.Count -gt 1) { $operation += ' ' + [string]$Arguments[1] }
+        throw ("AWS CLI operation " + $operation + " failed: " + (Get-SanitizedAwsErrorClass -Text $text))
     }
     try { return (($result.Output -join "`n") | ConvertFrom-Json) }
     catch { throw 'AWS CLI returned unreadable JSON.' }
@@ -404,7 +413,9 @@ function Invoke-CampusAwsText {
     $result = Invoke-CampusNativeCommand -Command 'aws' -Arguments $awsArgs
     if ($result.ExitCode -ne 0) {
         $text = [string]($result.CombinedOutput -join ' ')
-        throw ("AWS CLI request failed: " + (Get-SanitizedAwsErrorClass -Text $text))
+        $operation = [string]$Arguments[0]
+        if ($Arguments.Count -gt 1) { $operation += ' ' + [string]$Arguments[1] }
+        throw ("AWS CLI operation " + $operation + " failed: " + (Get-SanitizedAwsErrorClass -Text $text))
     }
     return ([string]($result.Output -join "`n")).Trim()
 }

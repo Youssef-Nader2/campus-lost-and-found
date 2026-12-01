@@ -43,7 +43,7 @@ function Stop-OwnedTunnel {
     if (-not $process) { return $true }
     $cim = Get-CimInstance Win32_Process -Filter "ProcessId = $([int]$State.TunnelProcessId)" -ErrorAction Stop
     $command = [string]$cim.CommandLine
-    if ($cim.Name -ne 'ssh.exe' -or $command -notmatch '(?i)-L\s+18001:127\.0\.0\.1:8001' -or $command -notmatch 'campus-lf-project') {
+    if ($cim.Name -ne 'ssh.exe' -or $command -notmatch '(?i)-L\s+(?:127\.0\.0\.1:)?18001:127\.0\.0\.1:8001' -or $command -notmatch 'campus-lf-project') {
         throw 'The recorded tunnel PID does not match the project strict-SSH tunnel; it was not stopped.'
     }
     Stop-Process -Id $process.Id -ErrorAction Stop
@@ -66,7 +66,21 @@ try {
     $config = Read-CampusResourceConfig
     Assert-CampusAwsEnvironment
     if (-not (Test-Path -LiteralPath $statePath -PathType Leaf)) {
-        throw 'No private start-run record exists; cleanup will not guess which ingress rules belong to this project.'
+        # A second stop is a safe no-op only when live reads prove the instance is
+        # already stopped and the exact original SSH-only ingress baseline exists.
+        $baseline = [IO.File]::ReadAllText([string]$config.approvedSshCidrFile).Trim()
+        if ($baseline -notmatch '^\d{1,3}(\.\d{1,3}){3}/32$') {
+            throw 'No private run record exists and the saved SSH baseline is invalid; no changes were attempted.'
+        }
+        $alreadyStopped = Get-CurrentProjectInstance -Config $config
+        $currentRules = Invoke-CampusAwsJson -Arguments @('ec2', 'describe-security-group-rules', '--filters', "Name=group-id,Values=$($config.securityGroupId)")
+        $currentIngress = @($currentRules.SecurityGroupRules | Where-Object { -not $_.IsEgress })
+        $baselineMatches = ($currentIngress.Count -eq 1 -and $currentIngress[0].IpProtocol -eq 'tcp' -and $currentIngress[0].FromPort -eq 22 -and $currentIngress[0].ToPort -eq 22 -and $currentIngress[0].CidrIpv4 -eq $baseline)
+        if ($alreadyStopped.State.Name -eq 'stopped' -and $baselineMatches) {
+            Write-Output 'PASS: project is already stopped and the exact SSH-only baseline is restored; no resources were changed.'
+            return
+        }
+        throw 'No private run record exists and live state is not the verified stopped baseline; no AWS changes were attempted.'
     }
     try { $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json }
     catch { throw 'Private start-run record is unreadable; no AWS changes were attempted.' }

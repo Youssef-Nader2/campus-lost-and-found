@@ -56,6 +56,34 @@ function Invoke-TemporaryRuleCleanup {
     catch { return $false }
 }
 
+function Invoke-ProjectIngressAuthorization {
+    param([object]$Config, [hashtable]$Permission)
+
+    # Windows PowerShell 5.1 strips JSON double quotes while marshaling native
+    # arguments. Use a short-lived, ACL-restricted file so AWS CLI receives the
+    # exact JSON array instead of malformed command-line text.
+    $inputDirectory = Join-Path $env:LOCALAPPDATA 'CampusLostFound\aws-cli-input'
+    if (-not (Test-Path -LiteralPath $inputDirectory)) {
+        New-Item -ItemType Directory -Path $inputDirectory -Force | Out-Null
+    }
+    Set-PrivateAcl -Path $inputDirectory
+    $inputPath = Join-Path $inputDirectory ([guid]::NewGuid().ToString('N') + '.json')
+    $json = ConvertTo-Json -InputObject @($Permission) -Depth 5 -Compress
+    try {
+        Write-PrivateText -Path $inputPath -Text ($json + "`n")
+        return Invoke-CampusAwsJson -Arguments @(
+            'ec2', 'authorize-security-group-ingress',
+            '--group-id', [string]$Config.securityGroupId,
+            '--ip-permissions', ('file://' + $inputPath)
+        )
+    }
+    finally {
+        if (Test-Path -LiteralPath $inputPath -PathType Leaf) {
+            [IO.File]::Delete($inputPath)
+        }
+    }
+}
+
 function Invoke-StrictProjectSsh {
     param([object]$Config, [string]$PublicIp, [string]$RemoteScript)
     if (-not (Get-Command ssh -ErrorAction SilentlyContinue) -or -not (Get-Command ssh-keygen -ErrorAction SilentlyContinue)) {
@@ -147,13 +175,13 @@ try {
     $statePersisted = $true
 
     if ($sourceCidr -ne $approvedCidr) {
-        $sshPermission = @(@{ IpProtocol = 'tcp'; FromPort = 22; ToPort = 22; IpRanges = @(@{ CidrIp = $sourceCidr; Description = 'Temporary campus-lf operator SSH' }) }) | ConvertTo-Json -Depth 5 -Compress
-        $sshRule = Invoke-CampusAwsJson -Arguments @('ec2', 'authorize-security-group-ingress', '--group-id', [string]$config.securityGroupId, '--ip-permissions', $sshPermission)
+        $sshPermission = @{ IpProtocol = 'tcp'; FromPort = 22; ToPort = 22; IpRanges = @(@{ CidrIp = $sourceCidr; Description = 'Temporary campus-lf operator SSH' }) }
+        $sshRule = Invoke-ProjectIngressAuthorization -Config $config -Permission $sshPermission
         $state.AddedRuleIds += [string]$sshRule.SecurityGroupRules[0].SecurityGroupRuleId
         Write-RunState -State $state -Path $statePath
     }
-    $webPermission = @(@{ IpProtocol = 'tcp'; FromPort = 8080; ToPort = 8080; IpRanges = @(@{ CidrIp = $sourceCidr; Description = 'Temporary campus-lf operator web demo' }) }) | ConvertTo-Json -Depth 5 -Compress
-    $webRule = Invoke-CampusAwsJson -Arguments @('ec2', 'authorize-security-group-ingress', '--group-id', [string]$config.securityGroupId, '--ip-permissions', $webPermission)
+    $webPermission = @{ IpProtocol = 'tcp'; FromPort = 8080; ToPort = 8080; IpRanges = @(@{ CidrIp = $sourceCidr; Description = 'Temporary campus-lf operator web demo' }) }
+    $webRule = Invoke-ProjectIngressAuthorization -Config $config -Permission $webPermission
     $state.AddedRuleIds += [string]$webRule.SecurityGroupRules[0].SecurityGroupRuleId
     Write-RunState -State $state -Path $statePath
 

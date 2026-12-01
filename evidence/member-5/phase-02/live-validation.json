@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-01",
+  "profile": "campus-lab",
+  "region": "us-east-1",
+  "callerRole": "voclabs",
+  "inventory": {
+    "ec2Count": 1,
+    "ebsVolumeCount": 2,
+    "s3BucketCount": 1,
+    "dataVolumeEncryptedAndAttached": true,
+    "snapshotEncryptedAndCompleted": true,
+    "bucketVersioningEnabled": true,
+    "bucketPublicAccessBlockAllEnabled": true
+  },
+  "startValidation": {
+    "websiteRootStatus": 200,
+    "websiteHealthStatus": 200,
+    "operatorSourceRestrictedWebIngress": true,
+    "adminLocalTunnelAddress": "127.0.0.1:18001",
+    "adminUnauthenticatedStatus": 401,
+    "publicAdminIngress": false,
+    "publicDatabaseIngress": false
+  },
+  "monitoring": {
+    "windowMinutes": 60,
+    "cpuSamples": 9,
+    "cpuAveragePercent": 3.51,
+    "cpuMaximumPercent": 9.27,
+    "instanceStatusFailureSamples": 7,
+    "systemStatusFailureSamples": 7,
+    "statusFailureMaximum": 0,
+    "detailedMonitoring": false,
+    "guestMemoryUsedPercent": 23,
+    "guestDataMountUsedPercent": 2
+  },
+  "retainedStorage": {
+    "rootVolumeType": "gp3",
+    "rootVolumeSizeGiB": 8,
+    "s3ObjectVersionCount": 8,
+    "s3ObjectVersionBytes": 723342,
+    "encryptedRootAttached": true,
+    "dataVolumeType": "gp3",
+    "dataVolumeSizeGiB": 8,
+    "encryptedDataVolumeAttached": true,
+    "completedEncryptedSnapshotRetained": true,
+    "instanceProfileName": "LabInstanceProfile"
+  },
+  "cleanup": {
+    "instanceState": "stopped",
+    "exactSshOnlyIngressBaselineRestored": true,
+    "publicAdminIngressRules": 0,
+    "publicDatabaseIngressRules": 0,
+    "tunnelClosed": true,
+    "idempotentStopPassed": true,
+    "temporaryRunStateRemoved": true
+  },
+  "billing": {
+    "costExplorerQueryStart": "2026-11-01",
+    "costExplorerQueryEnd": "2026-12-01",
+    "costExplorerAccountWideUsd": 0.1178298847,
+    "projectAttributionAvailable": false,
+    "invoiceClaim": false
+  },
+  "secretsOrIdentifiersIncluded": false
+}
