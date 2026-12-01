@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Africa/Cairo",
+  "region": "us-east-1",
+  "profile": "campus-lab",
+  "local_caller_role": "voclabs",
+  "result": "PASS_WITH_SCOPE_LIMITS",
+  "resource_scope": {
+    "new_infrastructure_resources_created": 0,
+    "deleted": 0,
+    "temporary_source_restricted_security_group_rules_added": 2,
+    "project_ec2_count": 1,
+    "aggregate_counts": {
+      "ec2_instances": 1,
+      "ebs_volumes": 2,
+      "s3_buckets": 1
+    },
+    "instance_type": "t3.small",
+    "network": {
+      "vpc_cidr": "10.0.0.0/16",
+      "public_subnet_cidr": "10.0.1.0/24",
+      "private_subnet_cidr": "10.0.2.0/24",
+      "availability_zone": "us-east-1a",
+      "public_default_route": "0.0.0.0/0 to attached IGW",
+      "private_default_route": "none; local route only",
+      "private_subnet_workloads": 0,
+      "nat_gateways": 0,
+      "auto_assign_public_ipv4": false
+    },
+    "identity_and_storage": {
+      "instance_profile": "LabInstanceProfile",
+      "workload_role": "LabRole",
+      "imdsv2_required": true,
+      "metadata_hop_limit": 2,
+      "root_volume_encrypted": true,
+      "data_volume": "existing attached 8 GiB encrypted gp3",
+      "data_volume_delete_on_termination": false,
+      "snapshot": "existing encrypted snapshot completed",
+      "s3": "existing bucket encrypted and versioned; all four Block Public Access settings enabled"
+    }
+  },
+  "preflight": {
+    "check_aws_script": "PASS",
+    "initial_instance_state": "stopped",
+    "network_resource_reconciliation": "PASS",
+    "saved_ssh_baseline": "one approved TCP/22 /32 rule",
+    "no_preflight_access_denial": true
+  },
+  "during_validation": {
+    "instance_state": "running",
+    "instance_system_status": "ok",
+    "instance_status": "ok",
+    "application": {
+      "route": "operator-restricted TCP/8080 /health",
+      "external_http_status": 200,
+      "health_body_status": "ready"
+    },
+    "security_group_ingress": {
+      "ssh": "saved approved /32 plus one temporary current-operator /32",
+      "tcp_8080": "temporary current-operator /32",
+      "tcp_5432": "no ingress rule",
+      "tcp_8001": "no ingress rule"
+    },
+    "external_tcp_probes": {
+      "source": "same verified operator network; address omitted",
+      "tcp_5432": "TIMEOUT",
+      "tcp_8001": "TIMEOUT",
+      "interpretation": "timeout alone does not identify the filtering layer; live SG and guest checks are separate corroborating evidence",
+      "raw_source_or_destination_addresses_saved": false,
+      "exact_probe_shell_command_retained": false
+    },
+    "strict_ssh_guest_check": {
+      "host_key_checking": "StrictHostKeyChecking=yes with existing trusted ED25519 alias",
+      "compose_service": "active",
+      "nginx_service": "active",
+      "admin_service": "active",
+      "app_container_count": 1,
+      "database_container_count": 1,
+      "app_host_binding": "127.0.0.1:8000",
+      "admin_host_listener": "127.0.0.1:8001",
+      "admin_wildcard_listener": false,
+      "postgres_host_listener": false,
+      "database_host_port_published": false,
+      "internal_health_http": 200,
+      "sanitized_script": "guest-listener-check.sh"
+    },
+    "admin_tunnel": {
+      "local_bind": "127.0.0.1:18001",
+      "remote_target": "127.0.0.1:8001",
+      "strict_host_key_checking": true,
+      "GET_admin_status": 401,
+      "result": "admin answered through the loopback tunnel and required authentication; no password was read or logged"
+    }
+  },
+  "cleanup": {
+    "stop_workflow": ".\\scripts\\stop-aws.ps1 -Confirm:$false",
+    "workflow_result": "PASS",
+    "independent_final_inventory": "PASS",
+    "instance_state": "stopped",
+    "security_group_ingress": "exact saved single approved SSH /32 rule; no temporary SSH, TCP/8080, TCP/5432 or TCP/8001 ingress",
+    "temporary_security_group_rules_removed": 2,
+    "private_run_state_removed": true,
+    "tunnel_process_closed": true,
+    "local_port_18001_closed": true,
+    "retained": {
+      "encrypted_root_volume": true,
+      "encrypted_data_volume_attached": true,
+      "encrypted_snapshot_completed": true,
+      "instance_profile_association": true,
+      "s3_versioning_enabled": true,
+      "s3_all_four_public_access_blocks_enabled": true
+    }
+  },
+  "commands": [
+    ".\\scripts\\check-aws.ps1",
+    ".\\scripts\\start-aws.ps1 -StartAdmin -Confirm:$false",
+    "AWS reads were pinned by the scripts to --profile campus-lab --region us-east-1",
+    "Strict SSH used -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=<private-file> -o HostKeyAlias=campus-lf-project",
+    "GET http://<temporary-public-address-held-private>:8080/health (performed by the guarded start workflow)",
+    "Bounded external TCP connect probes to <temporary-public-address-held-private>:5432 and :8001; exact shell invocation was not retained",
+    ".\\scripts\\stop-aws.ps1 -Confirm:$false",
+    ".\\scripts\\check-aws.ps1 (independent post-cleanup read)"
+  ],
+  "limitations": [
+    "No independently authorized second network source was available for an unauthorized-source SSH test.",
+    "The public route was HTTP-only and operator-source-restricted; no production TLS claim is made.",
+    "The live Phase 02 check used a small health workflow and did not create or change project reports/photos; the M4 synthetic UI workflow evidence is reused.",
+    "IAM S3 allow/deny, EBS snapshot restore, synthetic PostgreSQL logical restore, and monitoring evidence are reused from prior-member runs rather than repeated.",
+    "The CLI Learner Lab role is voclabs; the instance workload uses the course-approved LabRole alternative, which is broad and not least privilege.",
+    "Cost Explorer's observed amount is account-wide and is not represented as project spend or a final invoice."
+  ],
+  "secrets_or_private_identifiers_in_evidence": false
+}

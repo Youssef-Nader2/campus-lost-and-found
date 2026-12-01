@@ -20,7 +20,21 @@
 | M5 (operations/cost) | To be confirmed | 2026-12-01 | With the student's previously approved scope, Codex completed live read-only inventory, guarded start/stop of the existing deployment, strict-SSH tunnel validation, CloudWatch/guest monitoring, safe cleanup verification and cost analysis. It fixed the PowerShell AWS JSON argument and owned-tunnel matcher defects and recorded sanitized results. Independent human review and individual name remain to be recorded. | [Member 5 Phase 02 report](docs/member-5/PHASE_02_REPORT.md) and [sanitized live evidence](evidence/member-5/phase-02/live-validation.json) |
 | M3 (IAM/storage) | To be confirmed | — | M3 Phase 04–05 individual contributions are not yet recorded; role assignments are not evidence of participation. | — |
 | M6 (testing/documentation) | To be confirmed | 2026-12-01 | Codex performed the integrated artifact audit, local-only synthetic PowerShell 5.1/Docker workflow and regression checks, screenshot capture, sanitized evidence, and matrix/report updates. No AWS operation or application-code change was made. Student name and independent human review remain to be confirmed. | [Phase 01 report](docs/member-6/PHASE_01_REPORT.md), [matrix](docs/member-6/REQUIREMENTS_AND_TEST_MATRIX.md), and [sanitized evidence](evidence/member-6/phase-01/) |
+| M6 (testing/documentation) | To be confirmed | 2026-12-01 | Codex completed the bounded live verification using existing resources and guarded M5 scripts, checked strict-SSH guest bindings and tunnel-only admin reachability, verified stopped-state cleanup and retained storage, and prepared the final report, diagram, demo plan, and sanitized evidence. No application code or new infrastructure resource was created; temporary source-restricted security-group rules were added and removed. Student name and independent human review remain to be confirmed. | [Phase 02 report](docs/member-6/PHASE_02_REPORT.md), [technical report](docs/member-6/FINAL_TECHNICAL_REPORT.pdf), and [live evidence](evidence/member-6/phase-02/) |
 
 Update this log with actual individual work, dates and commit/evidence references. Do not infer contributions from role assignment.
+
+## Student identity and independent review — team completion required
+
+The repository does not contain verified student names or independent review records for all six members. Complete this table from the actual team; role assignment and AI-generated work are not evidence of individual contribution or review.
+
+| Member | Student name | Actual contribution confirmed by student | Independent reviewer | Review date/status |
+|---|---|---|---|---|
+| M1 | To be completed | To be completed | To be completed | Pending |
+| M2 | To be completed | To be completed | To be completed | Pending |
+| M3 | To be completed | To be completed | To be completed | Pending |
+| M4 | To be completed | To be completed | To be completed | Pending |
+| M5 | To be completed | To be completed | To be completed | Pending |
+| M6 | To be completed | To be completed | To be completed | Pending |
 
 OpenAI ChatGPT/Codex assisted the user with documented Member 1 and Member 2 work and Member 3 Phase 01 preflight, tests, contracts and documentation; participation by other members is not inferred. The student/team must independently review and disclose AI assistance in the final submission.
