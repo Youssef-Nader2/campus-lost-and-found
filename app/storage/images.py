@@ -7,7 +7,9 @@ import warnings
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-MAX_PHOTO = 5 * 1024 * 1024
+from app.constants import MAX_PHOTO_BYTES
+
+MAX_PHOTO = MAX_PHOTO_BYTES  # kept for existing imports
 MAX_PIXELS = 16_000_000
 MAX_SIDE = 6000
 

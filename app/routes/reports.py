@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from app import csrf
+from app.constants import MAX_OFFSET, photo_media_type
 from app.database import transaction
 from app.forms import parse_report_form
 from app.repositories import reports
@@ -30,7 +31,7 @@ def list_route(
     category: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
     status: Status | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    offset: Annotated[int, Query(ge=0, le=9223372036854775807)] = 0,
+    offset: Annotated[int, Query(ge=0, le=MAX_OFFSET)] = 0,
 ):
     if (q is not None and (not q.strip() or "\x00" in q)) or (
         category is not None and (not category.strip() or "\x00" in category)
@@ -84,11 +85,8 @@ def photo_route(report_id: UUID, request: Request):
         raise HTTPException(status_code=404, detail="Photo not found") from None
     if not data:
         raise HTTPException(status_code=404, detail="Photo not found")
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        media_type = "image/png"
-    elif data.startswith(b"\xff\xd8\xff"):
-        media_type = "image/jpeg"
-    else:
+    media_type = photo_media_type(data)
+    if media_type is None:
         raise HTTPException(status_code=404, detail="Photo not found")
     return Response(
         content=data,

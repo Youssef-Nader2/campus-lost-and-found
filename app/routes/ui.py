@@ -6,15 +6,37 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from app.database import transaction
+from app.constants import MAX_OFFSET
 from app.failures import log_failure
 from app.forms import parse_report_form
 from app.repositories import reports
+from app.schemas.reports import (
+    EARLIEST_EVENT_DATE,
+    KINDS,
+    STATUSES,
+    latest_event_date,
+)
 from app.services.report_creation import create, report_response
 from app.ui_templates import page, pagination_url
 from app.storage.local import StorageError
 
 router = APIRouter()
 PAGE_SIZE = 12
+
+
+def _form(request: Request, values: dict, error: str | None = None, *, status=200):
+    return page(
+        request,
+        "form.html",
+        {
+            "values": values,
+            "error": error,
+            "date_min": EARLIEST_EVENT_DATE.isoformat(),
+            "date_max": latest_event_date().isoformat(),
+        },
+        status=status,
+        csrf_scope="public",
+    )
 
 
 def _filters(request: Request):
@@ -30,9 +52,9 @@ def _filters(request: Request):
         len(q) > 200
         or len(category) > 80
         or "\x00" in q + category
-        or kind not in {"", "lost", "found"}
-        or status not in {"", "open", "resolved"}
-        or not 0 <= offset <= 9223372036854775807
+        or (kind and kind not in KINDS)
+        or (status and status not in STATUSES)
+        or not 0 <= offset <= MAX_OFFSET
     ):
         raise HTTPException(status_code=422, detail="Invalid filter")
     return {
@@ -99,27 +121,15 @@ def home(request: Request):
 @router.get("/ui/new", include_in_schema=False)
 def new_report(request: Request):
     kind = request.query_params.get("kind", "lost")
-    return page(
-        request,
-        "form.html",
-        {
-            "values": {"kind": kind if kind in {"lost", "found"} else "lost"},
-            "error": None,
-        },
-        csrf_scope="public",
-    )
+    return _form(request, {"kind": kind if kind in KINDS else "lost"})
 
 
 @router.post("/ui/reports", include_in_schema=False)
 async def submit_report(request: Request):
     payload, photo, values, failure = await parse_report_form(request, browser=True)
     if failure or payload is None:
-        return page(
-            request,
-            "form.html",
-            {"values": values, "error": failure or "Check the form and try again."},
-            status=422,
-            csrf_scope="public",
+        return _form(
+            request, values, failure or "Check the form and try again.", status=422
         )
     try:
         report = await run_in_threadpool(
@@ -131,15 +141,11 @@ async def submit_report(request: Request):
         )
     except (SQLAlchemyError, StorageError) as exc:
         log_failure(request, exc)
-        return page(
+        return _form(
             request,
-            "form.html",
-            {
-                "values": values,
-                "error": "Reports are temporarily unavailable. Try again.",
-            },
+            values,
+            "Reports are temporarily unavailable. Try again.",
             status=503,
-            csrf_scope="public",
         )
     return RedirectResponse(f"/ui/reports/{report.id}", status_code=303)
 

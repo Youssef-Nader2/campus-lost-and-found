@@ -9,23 +9,29 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 basic = HTTPBasic(auto_error=False)
 
+# Words that mark a copied example value rather than a real secret.
+PLACEHOLDER_WORDS = (
+    "replace",
+    "changeme",
+    "change_me",
+    "placeholder",
+    "example",
+    "password",
+)
+
+
+def is_weak_secret(value: str, minimum: int) -> bool:
+    normalized = value.strip().lower()
+    return (
+        len(value) < minimum
+        or value != value.strip()
+        or any(part in normalized for part in PLACEHOLDER_WORDS)
+    )
+
 
 def admin_secret() -> str:
     value = os.environ.get("ADMIN_PASSWORD", "")
-    normalized = value.strip().lower()
-    placeholders = (
-        "replace",
-        "changeme",
-        "change_me",
-        "placeholder",
-        "example",
-        "password",
-    )
-    if (
-        len(value) < 16
-        or value != value.strip()
-        or any(part in normalized for part in placeholders)
-    ):
+    if is_weak_secret(value, 16):
         raise ValueError(
             "A non-placeholder ADMIN_PASSWORD of at least 16 characters is required"
         )

@@ -5,8 +5,12 @@ import os
 import re
 import stat
 import uuid
+from collections.abc import Iterator
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
+
+from app.constants import MAX_PHOTO_BYTES, photo_media_type
 
 logger = logging.getLogger("campus.storage")
 
@@ -40,6 +44,9 @@ def _link(path: Path) -> bool:
 
 
 class LocalStorage:
+    # Photos are served by the app itself, so pages need no extra image host.
+    image_origin = None
+
     def __init__(self, root: Path):
         root = root.expanduser().absolute()
         if any(_link(part) for part in (root, *root.parents)):
@@ -111,8 +118,8 @@ class LocalStorage:
             raise StorageError("Unable to read photo") from exc
 
     def read(self, key: str) -> bytes | None:
-        data = self._read_prefix(key, 5 * 1024 * 1024 + 1)
-        if data is not None and len(data) > 5 * 1024 * 1024:
+        data = self._read_prefix(key, MAX_PHOTO_BYTES + 1)
+        if data is not None and len(data) > MAX_PHOTO_BYTES:
             raise StorageError("Stored photo is too large")
         return data
 
@@ -122,17 +129,28 @@ class LocalStorage:
             data = self._read_prefix(key, 8)
         except StorageError:
             return False
-        return bool(
-            data
-            and (
-                data.startswith(b"\x89PNG\r\n\x1a\n")
-                or data.startswith(b"\xff\xd8\xff")
-            )
-        )
+        return photo_media_type(data) is not None
 
     def direct_url(self, key: str) -> str | None:
         # Local files have no browser-reachable URL; the app route serves them.
         return None
+
+    def list_keys(self) -> Iterator[tuple[str, datetime]]:
+        """Stored photo keys with their modification time (UTC); for reconciliation."""
+        reports = self.root / "reports"
+        if not reports.is_dir():
+            return
+        for folder in sorted(reports.iterdir()):
+            key = f"reports/{folder.name}/photo"
+            if not is_object_key(key):
+                continue
+            try:
+                path = self._path(key)
+                info = path.lstat()
+            except (OSError, StorageError):
+                continue
+            if stat.S_ISREG(info.st_mode):
+                yield key, datetime.fromtimestamp(info.st_mtime, timezone.utc)
 
     def delete(self, key: str) -> None:
         path = self._path(key)

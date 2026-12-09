@@ -8,9 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Report
-
-KINDS = frozenset({"lost", "found"})
-STATUSES = frozenset({"open", "resolved"})
+from app.schemas.reports import KINDS, STATUSES
 
 
 def _text(value: str, name: str, maximum: int) -> str:

@@ -1,29 +1,52 @@
 """Application factories: public and isolated local admin are separate ASGI apps."""
 
-import secrets
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.database import create_database_engine, create_session_factory
+from app.error_pages import error_response
 from app.failures import DATABASE_UNAVAILABLE, log_failure
 from app.routes import admin, health, reports, ui, admin_ui
 from app.security import admin_enabled, admin_secret, loopback_peer
-from app.csrf import configured_origin
+from app.csrf import configured_origin, signing_key
+from app.constants import (
+    MAX_FORM_OVERHEAD_BYTES,
+    MAX_NON_MULTIPART_BODY_BYTES,
+    MAX_PHOTO_BYTES,
+)
 from app.storage.local import make_storage, StorageError
 
 
-def error(status: int, code: str, message: str, headers=None):
-    return JSONResponse(
-        status_code=status,
-        content={"error": {"code": code, "message": message}},
-        headers=headers,
+_DOC_PAGES = ("/docs", "/redoc")
+
+
+def harden(request: Request, response) -> None:
+    """Browser hardening headers on every response; a strict CSP on HTML pages.
+
+    The pages load only same-origin CSS and images, with no scripts or inline
+    styles. In S3 mode photos come from the bucket host, taken from the signed
+    URLs themselves so it is right for AWS and for custom endpoints alike.
+    """
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers["X-Frame-Options"] = "DENY"
+    # Keeps the same-origin Referer that the CSRF check falls back on.
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    is_html = response.headers.get("content-type", "").startswith("text/html")
+    if not is_html or request.url.path in _DOC_PAGES:
+        return
+    storage = getattr(request.app.state, "storage", None)
+    photo_host = getattr(storage, "image_origin", None)
+    img_src = "'self'" + (f" {photo_host}" if photo_host else "")
+    response.headers["Content-Security-Policy"] = (
+        f"default-src 'none'; style-src 'self'; img-src {img_src}; "
+        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     )
 
 
@@ -37,7 +60,7 @@ def make_app(*, admin_mode: bool = False) -> FastAPI:
                 )
             app.state.admin_secret = admin_secret()
         app.state.origin = configured_origin(admin_mode)
-        app.state.csrf_key = secrets.token_bytes(32)
+        app.state.csrf_key = signing_key()
         app.state.storage = make_storage()
         engine = create_database_engine()
         app.state.session_factory = create_session_factory(engine)
@@ -46,40 +69,56 @@ def make_app(*, admin_mode: bool = False) -> FastAPI:
         finally:
             engine.dispose()
 
+    # Interactive API docs are off on the public app unless explicitly enabled
+    # for development; the loopback-only admin app keeps them.
+    docs = admin_mode or os.getenv("PUBLIC_API_DOCS", "").lower() == "true"
     app = FastAPI(
         title="Campus Lost & Found — "
         + ("local admin" if admin_mode else "public API"),
         lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
     )
+
+    def error(request, status, code, message, headers=None):
+        return error_response(
+            request, status, code, message, is_admin=admin_mode, headers=headers
+        )
 
     @app.middleware("http")
     async def guard_and_sanitize(request: Request, call_next):
+        response = await _guard_and_sanitize(request, call_next)
+        harden(request, response)
+        return response
+
+    async def _guard_and_sanitize(request: Request, call_next):
         if admin_mode and not loopback_peer(request):
-            return error(403, "forbidden", "Access denied")
+            return error(request, 403, "forbidden", "Access denied")
         try:
             if request.method in {"POST", "PATCH"}:
                 content_type = request.headers.get("content-type", "").lower()
                 limit = (
-                    5 * 1024 * 1024 + 65536
+                    MAX_PHOTO_BYTES + MAX_FORM_OVERHEAD_BYTES
                     if content_type.startswith("multipart/form-data")
-                    else 65536
+                    else MAX_NON_MULTIPART_BODY_BYTES
                 )
                 declared = request.headers.get("content-length")
                 if declared is not None:
                     try:
                         length = int(declared)
                     except ValueError:
-                        return error(400, "invalid_request", "Invalid request")
+                        return error(request, 400, "invalid_request", "Invalid request")
                     if length < 0:
-                        return error(400, "invalid_request", "Invalid request")
+                        return error(request, 400, "invalid_request", "Invalid request")
                     if length > limit:
-                        return error(413, "too_large", "Request too large")
+                        return error(request, 413, "too_large", "Request too large")
                 chunks = []
                 total = 0
                 async for chunk in request.stream():
                     total += len(chunk)
                     if total > limit:
-                        return error(413, "too_large", "Request too large")
+                        return error(request, 413, "too_large", "Request too large")
                     chunks.append(chunk)
                 # Starlette's cached request forwards this bounded body downstream.
                 request._body = b"".join(chunks)
@@ -88,11 +127,11 @@ def make_app(*, admin_mode: bool = False) -> FastAPI:
             # Full traceback goes to the server log only; the client gets the
             # generic body.
             log_failure(request, exc)
-            return error(500, "internal_error", "Internal server error")
+            return error(request, 500, "internal_error", "Internal server error")
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request, exc):
-        return error(422, "invalid_request", "Invalid request")
+        return error(request, 422, "invalid_request", "Invalid request")
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request, exc):
@@ -106,11 +145,11 @@ def make_app(*, admin_mode: bool = False) -> FastAPI:
             422: ("invalid_request", "Invalid request"),
         }
         code, message = messages.get(exc.status_code, ("http_error", "Request failed"))
-        return error(exc.status_code, code, message, headers=exc.headers)
+        return error(request, exc.status_code, code, message, headers=exc.headers)
 
     async def unavailable(request, exc):
         log_failure(request, exc)
-        return error(503, "unavailable", "Database unavailable")
+        return error(request, 503, "unavailable", "Database unavailable")
 
     for cls in DATABASE_UNAVAILABLE:
         app.add_exception_handler(cls, unavailable)
@@ -118,12 +157,12 @@ def make_app(*, admin_mode: bool = False) -> FastAPI:
     @app.exception_handler(SQLAlchemyError)
     async def database_error(request, exc):
         log_failure(request, exc)
-        return error(500, "internal_error", "Internal server error")
+        return error(request, 500, "internal_error", "Internal server error")
 
     @app.exception_handler(StorageError)
     async def storage_error(request, exc):
         log_failure(request, exc)
-        return error(503, "unavailable", "Photo storage unavailable")
+        return error(request, 503, "unavailable", "Photo storage unavailable")
 
     app.mount(
         "/static",
