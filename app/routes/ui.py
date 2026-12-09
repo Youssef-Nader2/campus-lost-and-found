@@ -24,7 +24,14 @@ router = APIRouter()
 PAGE_SIZE = 12
 
 
-def _form(request: Request, values: dict, error: str | None = None, *, status=200):
+def _form(
+    request: Request,
+    values: dict,
+    error: str | None = None,
+    *,
+    status=200,
+    suggestions=(),
+):
     return page(
         request,
         "form.html",
@@ -33,6 +40,7 @@ def _form(request: Request, values: dict, error: str | None = None, *, status=20
             "error": error,
             "date_min": EARLIEST_EVENT_DATE.isoformat(),
             "date_max": latest_event_date().isoformat(),
+            "suggestions": suggestions,
         },
         status=status,
         csrf_scope="public",
@@ -80,6 +88,7 @@ def home(request: Request):
                 limit=PAGE_SIZE,
                 offset=filters["offset"],
             )
+            suggestions = reports.category_suggestions(session)
     except SQLAlchemyError as exc:
         log_failure(request, exc)
         return page(
@@ -112,6 +121,7 @@ def home(request: Request):
             "items": items,
             "total": total,
             "filters": filters,
+            "suggestions": suggestions,
             "previous": previous,
             "following": following,
         },
@@ -121,7 +131,21 @@ def home(request: Request):
 @router.get("/ui/new", include_in_schema=False)
 def new_report(request: Request):
     kind = request.query_params.get("kind", "lost")
-    return _form(request, {"kind": kind if kind in KINDS else "lost"})
+    return _form(
+        request,
+        {"kind": kind if kind in KINDS else "lost"},
+        suggestions=_category_suggestions(request),
+    )
+
+
+def _category_suggestions(request: Request) -> list[str]:
+    # Suggestions are a convenience: without the database the form still works.
+    try:
+        with transaction(request.app.state.session_factory) as session:
+            return reports.category_suggestions(session)
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
+        return []
 
 
 @router.post("/ui/reports", include_in_schema=False)

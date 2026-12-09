@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_public_app
 from app.storage.s3 import S3Storage
+from tests.unit.fakes import database_down
 
 
 def make_client(monkeypatch, tmp_path, **env):
@@ -24,6 +25,7 @@ def make_client(monkeypatch, tmp_path, **env):
 @pytest.fixture
 def public(monkeypatch, tmp_path):
     with make_client(monkeypatch, tmp_path) as client:
+        client.app.state.session_factory = database_down
         yield client
 
 

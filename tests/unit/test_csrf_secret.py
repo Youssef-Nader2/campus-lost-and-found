@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
 from app.main import create_public_app
+from tests.unit.fakes import database_down
 
 ORIGIN = "http://127.0.0.1:8000"
 FIELDS = {
@@ -31,6 +32,7 @@ def env(monkeypatch, tmp_path):
 def issue_token():
     """Load the form from one app process; return its token and cookie."""
     with TestClient(create_public_app(), base_url=ORIGIN) as first:
+        first.app.state.session_factory = database_down
         html = first.get("/ui/new").text
         token = re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
         return token, first.cookies.get("campus_public_csrf")

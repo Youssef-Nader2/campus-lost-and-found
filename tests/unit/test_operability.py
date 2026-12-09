@@ -17,6 +17,7 @@ from app.storage import images
 from app.storage.images import ImageError, normalize_image
 from app.storage.local import StorageError
 from app.storage.s3 import S3Storage
+from tests.unit.fakes import database_down
 
 
 def test_image_decoding_runs_at_most_two_at_a_time(monkeypatch):
@@ -66,6 +67,7 @@ def public(monkeypatch, tmp_path):
     monkeypatch.setenv("LOCAL_STORAGE_DIR", str(tmp_path / "photos"))
     monkeypatch.setenv("PUBLIC_ORIGIN", "http://127.0.0.1:8000")
     with TestClient(create_public_app(), base_url="http://127.0.0.1:8000") as client:
+        client.app.state.session_factory = database_down
         yield client
 
 

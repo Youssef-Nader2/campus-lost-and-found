@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from app.main import create_public_app
 from app.schemas.reports import ReportCreate
+from tests.unit.fakes import database_down
 
 
 def report(event_date: str) -> dict:
@@ -55,6 +56,7 @@ def test_form_date_picker_offers_only_the_allowed_range(monkeypatch, tmp_path):
     monkeypatch.setenv("LOCAL_STORAGE_DIR", str(tmp_path / "photos"))
     monkeypatch.setenv("PUBLIC_ORIGIN", "http://127.0.0.1:8000")
     with TestClient(create_public_app(), base_url="http://127.0.0.1:8000") as client:
+        client.app.state.session_factory = database_down
         html = client.get("/ui/new").text
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
     assert f'min="2020-01-01" max="{tomorrow}"' in html
