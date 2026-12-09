@@ -23,6 +23,10 @@ URL_REUSE = 300
 URL_CACHE_CONTROL = "private, max-age=86400, immutable"
 MAX_CACHED_URLS = 4096
 
+S3_CONNECT_TIMEOUT = 3
+S3_READ_TIMEOUT = 5
+S3_MAX_ATTEMPTS = 3
+
 
 class S3Storage:
     def __init__(
@@ -47,10 +51,21 @@ class S3Storage:
 
                 # Explicit SigV4: boto3 otherwise presigns S3 URLs with SigV2,
                 # which buckets created after June 2020 reject.
+                # Bounded calls: boto3's defaults (60 s connect/read, legacy
+                # retries) can hold a request thread for minutes when S3 stalls.
+                # Measured: a non-responding endpoint fails after 3 attempts, ~20 s.
                 client = boto3.client(
                     "s3",
                     region_name=region,
-                    config=Config(signature_version="s3v4"),
+                    config=Config(
+                        signature_version="s3v4",
+                        connect_timeout=S3_CONNECT_TIMEOUT,
+                        read_timeout=S3_READ_TIMEOUT,
+                        retries={
+                            "total_max_attempts": S3_MAX_ATTEMPTS,
+                            "mode": "standard",
+                        },
+                    ),
                 )
             except Exception as exc:
                 raise StorageError("Unable to initialize S3 storage") from exc

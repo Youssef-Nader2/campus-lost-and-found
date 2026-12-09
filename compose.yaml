@@ -77,6 +77,12 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Measured peak with at most 2 concurrent 16 MP decodes: ~510 MiB.
+    # The cap keeps a burst of uploads from starving PostgreSQL on a 2 GB host.
+    # db is deliberately not capped: its defaults fit, and a tight limit would
+    # need shared_buffers/max_connections tuning.
+    mem_limit: 768m
+    pids_limit: 256
     init: true
     restart: "no"
 

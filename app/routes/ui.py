@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from app.database import transaction
+from app.failures import log_failure
 from app.forms import parse_report_form
 from app.repositories import reports
 from app.services.report_creation import create, report_response
@@ -57,7 +58,8 @@ def home(request: Request):
                 limit=PAGE_SIZE,
                 offset=filters["offset"],
             )
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
         return page(
             request,
             "error.html",
@@ -127,7 +129,8 @@ async def submit_report(request: Request):
             payload,
             photo,
         )
-    except (SQLAlchemyError, StorageError):
+    except (SQLAlchemyError, StorageError) as exc:
+        log_failure(request, exc)
         return page(
             request,
             "form.html",
@@ -146,7 +149,8 @@ def detail(request: Request, report_id: UUID):
     try:
         with transaction(request.app.state.session_factory) as session:
             report = reports.get_report(session, report_id)
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
         return page(
             request,
             "error.html",

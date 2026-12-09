@@ -1,6 +1,5 @@
 """Application factories: public and isolated local admin are separate ASGI apps."""
 
-import logging
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,17 +8,15 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
-from sqlalchemy.exc import TimeoutError as SATimeoutError
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.database import create_database_engine, create_session_factory
+from app.failures import DATABASE_UNAVAILABLE, log_failure
 from app.routes import admin, health, reports, ui, admin_ui
 from app.security import admin_enabled, admin_secret, loopback_peer
 from app.csrf import configured_origin
 from app.storage.local import make_storage, StorageError
-
-logger = logging.getLogger("campus.api")
 
 
 def error(status: int, code: str, message: str, headers=None):
@@ -88,7 +85,9 @@ def make_app(*, admin_mode: bool = False) -> FastAPI:
                 request._body = b"".join(chunks)
             return await call_next(request)
         except Exception as exc:
-            logger.error("Unhandled API failure (%s)", type(exc).__name__)
+            # Full traceback goes to the server log only; the client gets the
+            # generic body.
+            log_failure(request, exc)
             return error(500, "internal_error", "Internal server error")
 
     @app.exception_handler(RequestValidationError)
@@ -110,20 +109,20 @@ def make_app(*, admin_mode: bool = False) -> FastAPI:
         return error(exc.status_code, code, message, headers=exc.headers)
 
     async def unavailable(request, exc):
-        logger.warning("Database unavailable (%s)", type(exc).__name__)
+        log_failure(request, exc)
         return error(503, "unavailable", "Database unavailable")
 
-    for cls in (OperationalError, InterfaceError, SATimeoutError):
+    for cls in DATABASE_UNAVAILABLE:
         app.add_exception_handler(cls, unavailable)
 
     @app.exception_handler(SQLAlchemyError)
     async def database_error(request, exc):
-        logger.error("Database operation failed (%s)", type(exc).__name__)
+        log_failure(request, exc)
         return error(500, "internal_error", "Internal server error")
 
     @app.exception_handler(StorageError)
     async def storage_error(request, exc):
-        logger.error("Local storage operation failed")
+        log_failure(request, exc)
         return error(503, "unavailable", "Photo storage unavailable")
 
     app.mount(

@@ -7,6 +7,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import csrf
 from app.database import transaction
+from app.failures import log_failure
 from app.repositories import reports
 from app.security import require_admin
 from app.ui_templates import page, pagination_url
@@ -28,7 +29,8 @@ def admin_home(request: Request):
             result = reports.list_reports(session, limit=25, offset=offset)
             items = result.items
             total = result.total
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
         return page(
             request,
             "error.html",
@@ -80,7 +82,8 @@ async def update_form(request: Request, report_id: UUID):
         found = await run_in_threadpool(
             _update, request.app.state.session_factory, report_id, status
         )
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
         return page(
             request,
             "error.html",
