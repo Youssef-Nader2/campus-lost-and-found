@@ -14,9 +14,9 @@
     "paid_validation_started": false
   },
   "instance": {
-    "instance_id": "i-016a84a09432e5e7b",
-    "security_group_id": "sg-01622f275d00e010d",
-    "root_volume_id": "vol-0bd5ccf59cf0e03cb",
+    "instance_id": "<redacted-instance-id>",
+    "security_group_id": "<redacted-project-security-group-id>",
+    "root_volume_id": "<redacted-data-volume-id>",
     "private_journal_manifest_and_live_ownership_verified": true,
     "state_at_final_independent_read": "stopped",
     "stop_preserve_action_during_preflight": true,

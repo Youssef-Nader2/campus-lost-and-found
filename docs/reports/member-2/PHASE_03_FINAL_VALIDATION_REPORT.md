@@ -43,17 +43,17 @@ The calls below used the common options stated above. AWS adapter exit codes wer
 | Command or command group | Result |
 | --- | --- |
 | `aws sts get-caller-identity` | Exit 0; role `voclabs`; raw identity withheld. |
-| `aws ec2 describe-instances --instance-ids i-016a84a09432e5e7b` | Exit 0; one owned instance; final state `stopped`. |
-| `aws ec2 describe-volumes --volume-ids vol-0bd5ccf59cf0e03cb` | Exit 0; attached, encrypted 8 GiB gp3 root with matching project ownership. |
-| `aws ec2 describe-security-groups --group-ids sg-01622f275d00e010d` | Exit 0; one exact SSH-only rule from the privately approved current `/32`. |
+| `aws ec2 describe-instances --instance-ids <redacted-instance-id>` | Exit 0; one owned instance; final state `stopped`. |
+| `aws ec2 describe-volumes --volume-ids <redacted-data-volume-id>` | Exit 0; attached, encrypted 8 GiB gp3 root with matching project ownership. |
+| `aws ec2 describe-security-groups --group-ids <redacted-project-security-group-id>` | Exit 0; one exact SSH-only rule from the privately approved current `/32`. |
 | `aws ec2 describe-key-pairs --include-public-key` | Exit 0; local key matched exactly one existing lab key pair; key contents withheld. |
-| `aws ec2 describe-instance-credit-specifications --instance-ids i-016a84a09432e5e7b` | Exit 0; standard CPU credits. |
+| `aws ec2 describe-instance-credit-specifications --instance-ids <redacted-instance-id>` | Exit 0; standard CPU credits. |
 | VPC, VPC attributes, subnet, IGW, route-table, security-group and NACL describes for the project VPC | Exit 0; 24/24 summarized configuration checks passed. |
 | Project-VPC instance, NAT-gateway, project-tagged address and instance-associated address describes | Exit 0; exactly one expected instance, no project NAT gateway, no project-tagged EIP and no EIP associated with this instance. |
-| `aws ec2 get-console-output --instance-id i-016a84a09432e5e7b --latest --query Output` | Exit 0; cloud-init marker present; no trusted guest host-key material. |
+| `aws ec2 get-console-output --instance-id <redacted-instance-id> --latest --query Output` | Exit 0; cloud-init marker present; no trusted guest host-key material. |
 | `aws ec2 get-serial-console-access-status` | Exit 0; account setting enabled; no live session tested. |
 | `aws cloudtrail lookup-events` for `StartInstances` and `StopInstances` | Exit 0; exact-instance lifecycle times and outcomes reconciled; caller details withheld. |
-| `aws ec2 stop-instances --instance-ids i-016a84a09432e5e7b` | Exit 0; stop issued only after ownership checks; subsequent `describe-instances` independently returned `stopped`. |
+| `aws ec2 stop-instances --instance-ids <redacted-instance-id>` | Exit 0; stop issued only after ownership checks; subsequent `describe-instances` independently returned `stopped`. |
 
 An initial local validation harness had an import error before it made any AWS call; the corrected run produced the results above. The first stop command yielded no captured shell output within its wait window; the resulting lifecycle event was reconciled from CloudTrail and a separate exact-instance describe, so the final state is verified rather than inferred from the missing output.
 

@@ -22,11 +22,11 @@
     "no_project_tagged_eip": true
   },
   "project_only_ids": {
-    "instance": "i-016a84a09432e5e7b",
-    "security_group": "sg-01622f275d00e010d",
-    "root_volume": "vol-0bd5ccf59cf0e03cb",
-    "vpc": "vpc-075df67be0e2755b0",
-    "public_subnet": "subnet-0aa3f7f9b6ed2c83c"
+    "instance": "<redacted-instance-id>",
+    "security_group": "<redacted-project-security-group-id>",
+    "root_volume": "<redacted-data-volume-id>",
+    "vpc": "<redacted-project-vpc-id>",
+    "public_subnet": "<redacted-public-subnet-id>"
   },
   "observed": {
     "state": "stopped",

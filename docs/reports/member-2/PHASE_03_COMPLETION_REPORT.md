@@ -13,7 +13,7 @@ The account identity call succeeded through profile `campus-lab` in `us-east-1`;
 
 At 2026-11-29 15:08:54 UTC, a final independent read confirmed exactly one instance for the expected ID, matching project ownership tags and Phase 02 network, with state **stopped** and no instance profile. The existing root volume is the expected attached, encrypted 8 GiB gp3 volume. The existing security group still has only TCP 22 from the locally approved current `/32`; the address itself is not recorded. The private key ACL and unique match to the existing lab key pair passed local checks.
 
-A later post-push read-only recheck returned `ExpiredToken`; its combined STS/instance-read script did not retain which of those calls failed, and no newer state is claimed. No AWS write or restart occurred after the successful 15:08 UTC check. If a refreshed console check finds this exact instance running, use **EC2 > Instances > select `i-016a84a09432e5e7b` > Instance state > Stop instance**, then verify `Stopped`. Do not terminate it.
+A later post-push read-only recheck returned `ExpiredToken`; its combined STS/instance-read script did not retain which of those calls failed, and no newer state is claimed. No AWS write or restart occurred after the successful 15:08 UTC check. If a refreshed console check finds this exact instance running, use **EC2 > Instances > select `<redacted-instance-id>` > Instance state > Stop instance**, then verify `Stopped`. Do not terminate it.
 
 The EC2 `userData` value matched the repository's `bootstrap-al2023.sh` bytes. This verifies only the configured payload. A cloud-init `finished` line was present in the console log, but it does not prove the user-data script succeeded or that Docker is installed or running.
 
@@ -41,14 +41,14 @@ The following read-only AWS calls used the explicit profile and region, with `--
 | --- | --- |
 | `aws --version` | PASS — AWS CLI 2.42.5. |
 | `aws sts get-caller-identity` | PASS — expected role `voclabs`; account ID and ARN withheld. |
-| `aws ec2 describe-instances --instance-ids i-016a84a09432e5e7b` | PASS — one matching project instance; stopped; tags and project network match. |
-| `aws ec2 describe-volumes --volume-ids vol-0bd5ccf59cf0e03cb` | PASS — encrypted 8 GiB gp3 root attached to the expected instance. |
-| `aws ec2 describe-security-groups --group-ids sg-01622f275d00e010d` | PASS — the only ingress remains TCP 22 from the locally approved current `/32`; address withheld. |
-| `aws ec2 get-console-output --instance-id i-016a84a09432e5e7b --query Output` | PASS — cached JSON output read; no trusted fingerprint/key block. |
-| `aws ec2 get-console-output --instance-id i-016a84a09432e5e7b --latest --query Output` | PASS — latest JSON output read; same host-key result. |
-| `aws ec2 get-console-output --instance-id i-016a84a09432e5e7b --latest --query Output --output text` | PASS — same non-empty line content as JSON, with 104 extra blank lines. |
-| `aws ec2 describe-instance-attribute --instance-id i-016a84a09432e5e7b --attribute userData --query UserData.Value` | PASS — configured user data matches the local bootstrap file; payload not recorded. |
-| `aws ssm describe-instance-information --filters Key=InstanceIds,Values=i-016a84a09432e5e7b` | PASS — zero managed-node records. |
+| `aws ec2 describe-instances --instance-ids <redacted-instance-id>` | PASS — one matching project instance; stopped; tags and project network match. |
+| `aws ec2 describe-volumes --volume-ids <redacted-data-volume-id>` | PASS — encrypted 8 GiB gp3 root attached to the expected instance. |
+| `aws ec2 describe-security-groups --group-ids <redacted-project-security-group-id>` | PASS — the only ingress remains TCP 22 from the locally approved current `/32`; address withheld. |
+| `aws ec2 get-console-output --instance-id <redacted-instance-id> --query Output` | PASS — cached JSON output read; no trusted fingerprint/key block. |
+| `aws ec2 get-console-output --instance-id <redacted-instance-id> --latest --query Output` | PASS — latest JSON output read; same host-key result. |
+| `aws ec2 get-console-output --instance-id <redacted-instance-id> --latest --query Output --output text` | PASS — same non-empty line content as JSON, with 104 extra blank lines. |
+| `aws ec2 describe-instance-attribute --instance-id <redacted-instance-id> --attribute userData --query UserData.Value` | PASS — configured user data matches the local bootstrap file; payload not recorded. |
+| `aws ssm describe-instance-information --filters Key=InstanceIds,Values=<redacted-instance-id>` | PASS — zero managed-node records. |
 | `aws ec2 get-serial-console-access-status` | PASS — account-level access enabled. |
 | `aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::<redacted-account>:role/voclabs --action-names ec2-instance-connect:SendSerialConsoleSSHPublicKey ssm:StartSession` | PASS — both simulated decisions `allowed`; account ID redacted; this was not a connection attempt. |
 | Post-push read-only STS/instance-state recheck | BLOCKED — `ExpiredToken`; the successful 15:08 UTC state check above is the last verified state. |
