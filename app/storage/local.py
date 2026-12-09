@@ -17,11 +17,20 @@ class StorageError(Exception):
     pass
 
 
+def is_object_key(key: object) -> bool:
+    """True only for keys this app generates; anything else is never exposed."""
+    return isinstance(key, str) and KEY.fullmatch(key) is not None
+
+
 class PhotoStorage(Protocol):
     def put(self, data: bytes) -> str: ...
     def read(self, key: str) -> bytes | None: ...
     def delete(self, key: str) -> None: ...
     def exists(self, key: str) -> bool: ...
+
+    def direct_url(self, key: str) -> str | None:
+        """URL a browser can fetch directly, or None when the app serves the bytes."""
+        ...
 
 
 def _link(path: Path) -> bool:
@@ -82,7 +91,7 @@ class LocalStorage:
                 )
             raise StorageError("Unable to store photo") from exc
 
-    def read(self, key: str) -> bytes | None:
+    def _read_prefix(self, key: str, size: int) -> bytes | None:
         path = self._path(key)
         try:
             # A FIFO can block open() before fstat() rejects non-regular files.
@@ -95,27 +104,35 @@ class LocalStorage:
             with os.fdopen(fd, "rb") as source:
                 if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
                     raise StorageError("Invalid photo file")
-                data = source.read(5 * 1024 * 1024 + 1)
-                if len(data) > 5 * 1024 * 1024:
-                    raise StorageError("Stored photo is too large")
-                return data
+                return source.read(size)
         except FileNotFoundError:
             return None
         except OSError as exc:
             raise StorageError("Unable to read photo") from exc
 
+    def read(self, key: str) -> bytes | None:
+        data = self._read_prefix(key, 5 * 1024 * 1024 + 1)
+        if data is not None and len(data) > 5 * 1024 * 1024:
+            raise StorageError("Stored photo is too large")
+        return data
+
     def exists(self, key: str) -> bool:
+        # Only the signature bytes are needed; never load the whole photo.
         try:
-            data = self.read(key)
-            return bool(
-                data
-                and (
-                    data.startswith(b"\x89PNG\r\n\x1a\n")
-                    or data.startswith(b"\xff\xd8\xff")
-                )
-            )
+            data = self._read_prefix(key, 8)
         except StorageError:
             return False
+        return bool(
+            data
+            and (
+                data.startswith(b"\x89PNG\r\n\x1a\n")
+                or data.startswith(b"\xff\xd8\xff")
+            )
+        )
+
+    def direct_url(self, key: str) -> str | None:
+        # Local files have no browser-reachable URL; the app route serves them.
+        return None
 
     def delete(self, key: str) -> None:
         path = self._path(key)

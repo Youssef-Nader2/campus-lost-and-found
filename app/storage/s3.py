@@ -3,26 +3,55 @@
 from __future__ import annotations
 
 import logging
+import threading
+import time
 import uuid
-from typing import Any
+from typing import Any, Callable
 
 from app.storage.local import KEY, StorageError
 
 logger = logging.getLogger("campus.storage")
 MAX_OBJECT = 5 * 1024 * 1024
+PHOTO_TYPES = frozenset({"image/png", "image/jpeg"})
+
+# Presigned photo URLs. Each signature produces a new URL, and browsers cache by
+# URL, so the same URL is handed out for URL_REUSE seconds to keep caching useful.
+# URL_REUSE stays well below boto3's ~10-15 minute credential refresh margin:
+# a URL signed with instance-role credentials stops working when they expire.
+URL_TTL = 900
+URL_REUSE = 300
+URL_CACHE_CONTROL = "private, max-age=86400, immutable"
+MAX_CACHED_URLS = 4096
 
 
 class S3Storage:
-    def __init__(self, bucket: str, region: str, client: Any | None = None):
+    def __init__(
+        self,
+        bucket: str,
+        region: str,
+        client: Any | None = None,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+    ):
         if not bucket or not region:
             raise ValueError("S3 bucket and region are required")
         self.bucket = bucket
         self.region = region
+        self._clock = clock
+        self._urls: dict[str, tuple[str, float]] = {}
+        self._urls_lock = threading.Lock()
         if client is None:
             try:
                 import boto3
+                from botocore.config import Config
 
-                client = boto3.client("s3", region_name=region)
+                # Explicit SigV4: boto3 otherwise presigns S3 URLs with SigV2,
+                # which buckets created after June 2020 reject.
+                client = boto3.client(
+                    "s3",
+                    region_name=region,
+                    config=Config(signature_version="s3v4"),
+                )
             except Exception as exc:
                 raise StorageError("Unable to initialize S3 storage") from exc
         self.client = client
@@ -91,20 +120,55 @@ class S3Storage:
         return data
 
     def exists(self, key: str) -> bool:
+        # HEAD only: put() sets ContentType from the verified image signature.
         try:
-            data = self.read(key)
-            return bool(
-                data
-                and (
-                    data.startswith(b"\x89PNG\r\n\x1a\n")
-                    or data.startswith(b"\xff\xd8\xff")
-                )
-            )
+            key = self._key(key)
+            response = self.client.head_object(Bucket=self.bucket, Key=key)
         except StorageError:
             return False
+        except Exception as exc:
+            if not self._is_missing(exc):
+                logger.error("S3 photo check failed")
+            return False
+        return (
+            response.get("ContentType") in PHOTO_TYPES
+            and response.get("ContentLength", 0) > 0
+        )
+
+    def direct_url(self, key: str) -> str | None:
+        key = self._key(key)
+        now = self._clock()
+        with self._urls_lock:
+            cached = self._urls.get(key)
+            if cached is not None and now - cached[1] < URL_REUSE:
+                return cached[0]
+        try:
+            url = self.client.generate_presigned_url(
+                ClientMethod="get_object",
+                Params={
+                    "Bucket": self.bucket,
+                    "Key": key,
+                    "ResponseCacheControl": URL_CACHE_CONTROL,
+                },
+                ExpiresIn=URL_TTL,
+            )
+        except Exception as exc:
+            logger.error("S3 photo URL signing failed")
+            raise StorageError("Unable to sign photo URL") from exc
+        with self._urls_lock:
+            if len(self._urls) >= MAX_CACHED_URLS:
+                self._urls = {
+                    k: v for k, v in self._urls.items() if now - v[1] < URL_REUSE
+                }
+                if len(self._urls) >= MAX_CACHED_URLS:
+                    self._urls.clear()
+            self._urls[key] = (url, now)
+        return url
 
     def delete(self, key: str) -> None:
         key = self._key(key)
+        with self._urls_lock:
+            self._urls.pop(key, None)
         try:
             self.client.delete_object(Bucket=self.bucket, Key=key)
         except Exception as exc:

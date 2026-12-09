@@ -57,10 +57,6 @@ def home(request: Request):
                 limit=PAGE_SIZE,
                 offset=filters["offset"],
             )
-            items = [
-                report_response(item, request.app.state.storage) for item in found.items
-            ]
-            total = found.total
     except SQLAlchemyError:
         return page(
             request,
@@ -71,6 +67,9 @@ def home(request: Request):
             },
             status=503,
         )
+    # Build photo URLs only after the pooled connection is released.
+    items = [report_response(item, request.app.state.storage) for item in found.items]
+    total = found.total
     params = {k: v for k, v in filters.items() if k != "offset"}
     previous = (
         pagination_url("/", params, max(0, filters["offset"] - PAGE_SIZE))
@@ -147,9 +146,6 @@ def detail(request: Request, report_id: UUID):
     try:
         with transaction(request.app.state.session_factory) as session:
             report = reports.get_report(session, report_id)
-            item = (
-                report_response(report, request.app.state.storage) if report else None
-            )
     except SQLAlchemyError:
         return page(
             request,
@@ -160,6 +156,7 @@ def detail(request: Request, report_id: UUID):
             },
             status=503,
         )
+    item = report_response(report, request.app.state.storage) if report else None
     if item is None:
         return page(
             request,
