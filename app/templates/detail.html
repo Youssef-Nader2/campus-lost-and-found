@@ -1,2 +1,25 @@
-{% extends "base.html" %}{% block title %}{{ item.title }} · Campus Lost &amp; Found{% endblock %}
-{% block content %}<section class="shell narrow content-section"><a class="back-link" href="/">‹ Back to reports</a><div class="detail-card"><div class="detail-image">{% if item.photo_url %}<img src="{{ item.photo_url }}" alt="Photo for {{ item.title }}">{% else %}<span aria-hidden="true">◇</span><p>No photo is available for this report.</p>{% endif %}</div><div class="detail-body"><div class="card-meta"><span class="kind-badge inline {{ item.kind }}">{{ item.kind|capitalize }}</span><span class="status {{ item.status }}">{{ item.status|capitalize }}</span></div><h1>{{ item.title }}</h1><p class="detail-description">{{ item.description }}</p><dl class="details"><div><dt>Category</dt><dd>{{ item.category }}</dd></div><div><dt>Location</dt><dd>{{ item.location }}</dd></div><div><dt>Date lost or found</dt><dd><time datetime="{{ item.event_date }}">{{ item.event_date }}</time></dd></div></dl><p class="detail-note">This demonstration uses synthetic information. Contact or ownership workflows are not yet available.</p></div></div></section>{% endblock %}
+{% extends "base.html" %}
+{% from "_macros.html" import icon, kind_tag, status_label, date_text %}
+{% block title %}{{ item.title }} · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="shell">
+  <a class="back-link" href="/">{{ icon('arrow-left') }}Back to the board</a>
+  <article class="report{% if item.status == 'resolved' %} is-returned{% endif %}">
+    <figure class="report-photo">
+      {%- if item.photo_url %}<img src="{{ item.photo_url }}" alt="Photo of {{ item.title }}">
+      {%- else %}<div class="report-nophoto">{{ icon('camera', 'icon-lg') }}<p>No photo is available for this report.</p></div>{% endif -%}
+    </figure>
+    <div class="report-body">
+      <div class="tag-labels">{{ kind_tag(item.kind) }}{{ status_label(item) }}</div>
+      <h1>{{ item.title }}</h1>
+      <p class="report-description">{{ item.description }}</p>
+      <dl class="facts">
+        <div><dt>{{ icon('tag') }}Category</dt><dd>{{ item.category }}</dd></div>
+        <div><dt>{{ icon('map-pin') }}{{ 'Where it was lost' if item.kind == 'lost' else 'Where it was found' }}</dt><dd>{{ item.location }}</dd></div>
+        <div><dt>{{ icon('calendar-blank') }}{{ 'Date lost' if item.kind == 'lost' else 'Date found' }}</dt><dd><time datetime="{{ item.event_date }}">{{ date_text(item.event_date) }}</time></dd></div>
+      </dl>
+      <p class="report-note">{{ icon('warning-circle') }}<span>Contacting the {{ 'owner' if item.kind == 'lost' else 'finder' }} isn’t available in this demo yet.</span></p>
+    </div>
+  </article>
+</div>
+{% endblock %}

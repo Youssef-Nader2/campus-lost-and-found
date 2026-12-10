@@ -1,18 +1,31 @@
-<!doctype html>
+{% from "_macros.html" import icon %}<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{% block title %}Campus Lost &amp; Found{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="{{ static_url('app.css') }}">
+  <script src="{{ static_url('app.js') }}" defer></script>
 </head>
 <body>
+{% include "icons/sprite.svg" %}
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header"><div class="shell header-inner">
-  <a class="brand" href="{% if is_admin %}/admin{% else %}/{% endif %}" aria-label="Campus Lost and Found home"><span class="brand-mark" aria-hidden="true">✦</span><span>Campus <strong>Lost &amp; Found</strong></span></a>
-  <nav aria-label="Main navigation">{% if is_admin %}<span class="nav-caption">Staff workspace</span>{% else %}<a href="/">Browse reports</a><a class="button button-small" href="/ui/new">Create a report</a>{% endif %}</nav>
-</div></header>
-<div class="notice"><div class="shell">Demonstration only · Please use synthetic information and photos. Do not include personal details.</div></div>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="{% if is_admin %}/admin{% else %}/{% endif %}" aria-label="Campus Lost &amp; Found, home">{{ icon('tag', 'brand-mark') }}<span>Campus Lost &amp; Found</span></a>
+    <nav aria-label="Main">
+      {%- if is_admin -%}
+      <span class="nav-caption">Staff workspace</span>
+      {%- else -%}
+      {%- block nav %}<a class="button button-primary button-small" href="/ui/new">{{ icon('plus') }}Report an item</a>{% endblock -%}
+      {%- endif -%}
+    </nav>
+  </div>
+</header>
+<p class="demo-note"><span class="shell">Demonstration only. Use made-up details and your own test photos; don’t include personal information.</span></p>
 <main id="main">{% block content %}{% endblock %}</main>
-<footer class="site-footer"><div class="shell footer-inner"><span>Campus Lost &amp; Found</span><span>Helping good things find their way back.</span></div></footer>
-</body></html>
+<footer class="site-footer"><div class="shell">Campus Lost &amp; Found · a CSE363 cloud computing project</div></footer>
+</body>
+</html>

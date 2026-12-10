@@ -1,0 +1,23 @@
+{# Shared pieces. Icons come from the inline Phosphor sprite in base.html. #}
+
+{% macro icon(name, cls="") -%}
+<svg class="icon{{ ' ' ~ cls if cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{# The lost-property tag: the product's one signature shape. #}
+{% macro kind_tag(kind) -%}
+<span class="kind kind-{{ kind }}">{{ 'Lost' if kind == 'lost' else 'Found' }}</span>
+{%- endmacro %}
+
+{# Status in words, never colour alone. #}
+{% macro status_label(item) -%}
+{%- if item.status == 'resolved' -%}
+<span class="state state-returned">{{ icon('check-circle') }}Returned</span>
+{%- elif item.kind == 'lost' -%}
+<span class="state">Still missing</span>
+{%- else -%}
+<span class="state">Waiting for its owner</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro date_text(d) -%}{{ d.day }} {{ d.strftime('%b %Y') }}{%- endmacro %}

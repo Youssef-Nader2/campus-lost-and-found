@@ -30,9 +30,10 @@ _DOC_PAGES = ("/docs", "/redoc")
 def harden(request: Request, response) -> None:
     """Browser hardening headers on every response; a strict CSP on HTML pages.
 
-    The pages load only same-origin CSS and images, with no scripts or inline
-    styles. In S3 mode photos come from the bucket host, taken from the signed
-    URLs themselves so it is right for AWS and for custom endpoints alike.
+    The pages load only same-origin CSS, images and one small deferred script
+    (/static/app.js), with no inline scripts or styles. In S3 mode photos come
+    from the bucket host, taken from the signed URLs themselves so it is right
+    for AWS and for custom endpoints alike.
     """
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers["X-Frame-Options"] = "DENY"
@@ -43,10 +44,12 @@ def harden(request: Request, response) -> None:
         return
     storage = getattr(request.app.state, "storage", None)
     photo_host = getattr(storage, "image_origin", None)
-    img_src = "'self'" + (f" {photo_host}" if photo_host else "")
+    # blob: shows the chosen photo's preview in the form before upload.
+    img_src = "'self' blob:" + (f" {photo_host}" if photo_host else "")
     response.headers["Content-Security-Policy"] = (
-        f"default-src 'none'; style-src 'self'; img-src {img_src}; "
-        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+        f"default-src 'none'; script-src 'self'; style-src 'self'; "
+        f"img-src {img_src}; form-action 'self'; frame-ancestors 'none'; "
+        "base-uri 'none'"
     )
 
 

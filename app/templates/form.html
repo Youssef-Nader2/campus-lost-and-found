@@ -1,10 +1,98 @@
-{% extends "base.html" %}{% block title %}Create report · Campus Lost &amp; Found{% endblock %}
-{% block content %}<section class="shell narrow content-section"><a class="back-link" href="/">‹ Back to reports</a><div class="page-intro"><p class="eyebrow dark">SHARE THE DETAILS</p><h1>Create a report</h1><p>Tell the community what was lost or found. Please use synthetic details only.</p></div>
-{% if error %}<div class="form-error" role="alert"><strong>We couldn’t save your report.</strong><br>{{ error }}</div>{% endif %}
-<form method="post" action="/ui/reports" enctype="multipart/form-data" class="form-card"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><fieldset><legend>What happened?</legend><div class="choice-group"><label class="choice"><input type="radio" name="kind" value="lost" {% if values.kind != 'found' %}checked{% endif %}><span><strong>Lost</strong><small>I’m looking for an item</small></span></label><label class="choice"><input type="radio" name="kind" value="found" {% if values.kind == 'found' %}checked{% endif %}><span><strong>Found</strong><small>I found an item</small></span></label></div></fieldset>
-<label><span>Item title <span class="required">*</span></span><input name="title" required maxlength="120" value="{{ values.title|default('') }}" placeholder="e.g. Blue notebook"></label>
-<label><span>Description <span class="required">*</span></span><textarea name="description" required maxlength="5000" rows="5" placeholder="Describe the item and any useful details">{{ values.description|default('') }}</textarea></label>
-<div class="field-grid"><label><span>Category <span class="required">*</span></span><input name="category" required maxlength="80" list="category-suggestions" autocomplete="off" value="{{ values.category|default('') }}" placeholder="e.g. Stationery"><datalist id="category-suggestions">{% for name in suggestions %}<option value="{{ name }}">{% endfor %}</datalist></label><label><span>Location <span class="required">*</span></span><input name="location" required maxlength="160" value="{{ values.location|default('') }}" placeholder="e.g. Library"></label></div>
-<label><span>Date lost or found <span class="required">*</span></span><input name="event_date" type="date" required min="{{ date_min }}" max="{{ date_max }}" value="{{ values.event_date|default('') }}"></label>
-<label><span>Photo <span class="optional">optional</span></span><input name="photo" type="file" accept="image/png,image/jpeg" aria-describedby="photo-help"><small id="photo-help">JPEG or PNG, up to 5 MiB. Photos are re-encoded to remove metadata.</small></label>
-<div class="form-actions"><a class="text-link" href="/">Cancel</a><button class="button" type="submit">Publish report</button></div></form></section>{% endblock %}
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Report an item · Campus Lost &amp; Found{% endblock %}
+{% block nav %}{% endblock %}
+
+{# Error wiring for one field: marks it invalid and points at its message. #}
+{% macro invalid(name) -%}
+{% if field_errors[name] %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}
+{%- endmacro %}
+{% macro field_error(name) -%}
+{% if field_errors[name] %}<p class="field-error" id="{{ name }}-error">{{ icon('warning-circle') }}<span>{{ field_errors[name] }}</span></p>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="shell narrow">
+  <a class="back-link" href="/">{{ icon('arrow-left') }}Back to the board</a>
+  <h1 class="page-title">Report an item</h1>
+
+  {%- if error %}
+  <div class="form-error" role="alert">
+    {{ icon('warning-circle') }}
+    <div>
+      <strong>We couldn’t save your report.</strong>
+      {%- if field_errors %}
+      <ul>{% for name, message in field_errors.items() %}<li><a href="#{{ name }}">{{ message }}</a></li>{% endfor %}</ul>
+      {%- else %}
+      <p>{{ error }}</p>
+      {%- endif %}
+    </div>
+  </div>
+  {%- endif %}
+
+  <form method="post" action="/ui/reports" enctype="multipart/form-data" class="report-form" data-busy>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <fieldset class="kind-choice">
+      <legend>What happened?</legend>
+      <label class="kind-option">
+        <input type="radio" name="kind" value="lost"{% if values.kind != 'found' %} checked{% endif %}>
+        <span class="kind kind-lost">Lost</span>
+        <span class="kind-option-text"><strong>I lost something</strong><small>Ask people to look out for it</small></span>
+      </label>
+      <label class="kind-option">
+        <input type="radio" name="kind" value="found"{% if values.kind == 'found' %} checked{% endif %}>
+        <span class="kind kind-found">Found</span>
+        <span class="kind-option-text"><strong>I found something</strong><small>Help it get back to its owner</small></span>
+      </label>
+    </fieldset>
+
+    <div class="field">
+      <label for="title">What is it?</label>
+      <input id="title" name="title"{{ invalid('title') }} required maxlength="120" value="{{ values.title|default('') }}" placeholder="e.g. Blue water bottle" autocomplete="off">
+      {{ field_error('title') }}
+    </div>
+
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea id="description" name="description"{{ invalid('description') }} required maxlength="5000" rows="4" placeholder="Colour, brand, stickers, anything that tells it apart">{{ values.description|default('') }}</textarea>
+      {{ field_error('description') }}
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label for="category">Category</label>
+        <input id="category" name="category"{{ invalid('category') }} required maxlength="80" list="category-suggestions" autocomplete="off" value="{{ values.category|default('') }}" placeholder="e.g. Keys"><datalist id="category-suggestions">{% for name in suggestions %}<option value="{{ name }}">{% endfor %}</datalist>
+        {{ field_error('category') }}
+      </div>
+      <div class="field">
+        <label for="location">Where?</label>
+        <input id="location" name="location"{{ invalid('location') }} required maxlength="160" value="{{ values.location|default('') }}" placeholder="e.g. Library, ground floor" autocomplete="off">
+        {{ field_error('location') }}
+      </div>
+    </div>
+
+    <div class="field field-date">
+      <label for="event_date">When?</label>
+      <input id="event_date" name="event_date"{{ invalid('event_date') }} type="date" required min="{{ date_min }}" max="{{ date_max }}" value="{{ values.event_date|default('') }}">
+      {{ field_error('event_date') }}
+    </div>
+
+    <div class="field">
+      <label for="photo">Photo <span class="optional">optional</span></label>
+      <input id="photo" name="photo" type="file" accept="image/png,image/jpeg" data-preview="photo-preview" aria-describedby="photo-help{% if field_errors.photo %} photo-error{% endif %}"{% if field_errors.photo %} aria-invalid="true"{% endif %}>
+      <p class="field-help" id="photo-help">JPEG or PNG, up to 5 MiB. Location data and other metadata are removed.</p>
+      {{ field_error('photo') }}
+      <figure class="photo-preview" id="photo-preview" hidden>
+        <img alt="Preview of the chosen photo">
+        <figcaption></figcaption>
+      </figure>
+    </div>
+
+    <div class="form-actions">
+      <a class="text-link" href="/">Cancel</a>
+      <button class="button button-primary" type="submit" data-busy-label="Publishing…">Publish report</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
