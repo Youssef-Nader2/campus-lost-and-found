@@ -40,8 +40,11 @@ def csp(response):
 def test_pages_carry_a_strict_content_security_policy(public):
     policy = csp(public.get("/ui/new"))
     assert policy["default-src"] == "'none'"
+    # Only the site's own deferred script; no inline or third-party code.
+    assert policy["script-src"] == "'self'"
     assert policy["style-src"] == "'self'"
-    assert policy["img-src"] == "'self'"
+    # blob: shows the chosen photo's preview before upload.
+    assert policy["img-src"] == "'self' blob:"
     assert policy["form-action"] == "'self'"
     assert policy["frame-ancestors"] == "'none'"
     assert policy["base-uri"] == "'none'"
@@ -104,7 +107,7 @@ def test_s3_photo_host_is_allowed_for_images_only(public):
 
     policy = csp(public.get("/"))
 
-    assert policy["img-src"] == "'self' https://photos.s3.amazonaws.com"
+    assert policy["img-src"] == "'self' blob: https://photos.s3.amazonaws.com"
     assert policy["default-src"] == "'none'"
 
 

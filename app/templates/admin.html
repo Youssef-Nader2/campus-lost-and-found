@@ -1,2 +1,41 @@
-{% extends "base.html" %}{% block title %}Staff workspace · Campus Lost &amp; Found{% endblock %}
-{% block content %}<section class="shell content-section"><div class="section-heading"><div><p class="eyebrow dark">LOCAL STAFF WORKSPACE</p><h1>Manage reports</h1><p>Update a report’s status after review. This interface is available only on the isolated admin listener.</p></div></div>{% if items %}<div class="admin-list">{% for item in items %}<article class="admin-row"><div><span class="kind-badge inline {{ item.kind }}">{{ item.kind|capitalize }}</span><h2>{{ item.title }}</h2><p>{{ item.category }} · {{ item.location }} · {{ item.event_date }}</p><span class="status {{ item.status }}">{{ item.status|capitalize }}</span></div><form method="post" action="/admin/reports/{{ item.id }}/status"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label for="status-{{ item.id }}">Change status</label><div class="admin-controls"><select id="status-{{ item.id }}" name="status"><option value="open" {% if item.status == 'open' %}selected{% endif %}>Open</option><option value="resolved" {% if item.status == 'resolved' %}selected{% endif %}>Resolved</option></select><button class="button button-small" type="submit">Save</button></div></form></article>{% endfor %}</div>{% else %}<div class="empty-state"><span aria-hidden="true">✦</span><h2>No reports yet</h2><p>Reports will appear here when they are created.</p></div>{% endif %}{% if previous or following %}<nav class="pagination" aria-label="Admin report pages">{% if previous %}<a href="{{ previous }}">Previous</a>{% else %}<span></span>{% endif %}{% if following %}<a href="{{ following }}">Next</a>{% endif %}</nav>{% endif %}</section>{% endblock %}
+{% extends "base.html" %}
+{% from "_macros.html" import icon, kind_tag, date_text %}
+{% block title %}Manage reports · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="shell">
+  <h1 class="page-title">Manage reports</h1>
+  <p class="lede">Mark a report as returned once the item is back with its owner.</p>
+  {%- if items %}
+  <ul class="admin-list">
+    {%- for item in items %}
+    <li class="admin-row{% if item.status == 'resolved' %} is-returned{% endif %}">
+      <div class="admin-item">
+        {{ kind_tag(item.kind) }}
+        <div>
+          <h2>{{ item.title }}</h2>
+          <p class="tag-meta"><span>{{ item.category }} · {{ item.location }} · <time datetime="{{ item.event_date }}">{{ date_text(item.event_date) }}</time></span></p>
+        </div>
+      </div>
+      <form method="post" action="/admin/reports/{{ item.id }}/status" class="admin-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label class="visually-hidden" for="status-{{ item.id }}">Status of {{ item.title }}</label>
+        <select id="status-{{ item.id }}" name="status">
+          <option value="open"{% if item.status == 'open' %} selected{% endif %}>Open</option>
+          <option value="resolved"{% if item.status == 'resolved' %} selected{% endif %}>Returned</option>
+        </select>
+        <button class="button button-small" type="submit">Save</button>
+      </form>
+    </li>
+    {%- endfor %}
+  </ul>
+  {%- else %}
+  <div class="empty">{{ icon('tag', 'icon-lg') }}<h2>No reports yet</h2><p>Reports appear here when people create them.</p></div>
+  {%- endif %}
+  {%- if previous or following %}
+  <nav class="pagination" aria-label="Admin report pages">
+    {%- if previous %}<a class="button" href="{{ previous }}" rel="prev">{{ icon('arrow-left') }}Previous</a>{% else %}<span></span>{% endif %}
+    {%- if following %}<a class="button" href="{{ following }}" rel="next">Next</a>{% endif %}
+  </nav>
+  {%- endif %}
+</div>
+{% endblock %}

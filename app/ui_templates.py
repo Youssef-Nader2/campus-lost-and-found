@@ -1,3 +1,5 @@
+import hashlib
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -7,7 +9,23 @@ from fastapi.templating import Jinja2Templates
 
 from app import csrf
 
+STATIC_DIR = Path(__file__).parent / "static"
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+
+
+@lru_cache(maxsize=None)
+def static_url(name: str) -> str:
+    """URL of a static file with a content version.
+
+    Browsers cache /static files heuristically. Without a version that changes
+    with the content, a deploy would pair new HTML with yesterday's CSS/JS.
+    Computed once per process; a deploy restarts the process.
+    """
+    digest = hashlib.sha256((STATIC_DIR / name).read_bytes()).hexdigest()[:10]
+    return f"/static/{name}?v={digest}"
+
+
+templates.env.globals["static_url"] = static_url
 
 
 def page(

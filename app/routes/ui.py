@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import ValidationError
 from fastapi.responses import RedirectResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
@@ -13,6 +14,7 @@ from app.repositories import reports
 from app.schemas.reports import (
     EARLIEST_EVENT_DATE,
     KINDS,
+    ReportCreate,
     STATUSES,
     latest_event_date,
 )
@@ -24,6 +26,27 @@ router = APIRouter()
 PAGE_SIZE = 12
 
 
+# Messages shown next to the field that failed; never derived from input.
+FIELD_MESSAGES = {
+    "kind": "Choose whether you lost or found the item.",
+    "title": "Give the item a short title, up to 120 characters.",
+    "description": "Describe the item, up to 5,000 characters.",
+    "category": "Add a category, for example Keys or Bags.",
+    "location": "Say where it was lost or found.",
+    "event_date": "Choose a date between 1 January 2020 and tomorrow.",
+}
+
+
+def _field_errors(values: dict, failure: str | None) -> dict[str, str]:
+    """Which fields to mark, and why. A failure with valid fields is the photo."""
+    try:
+        ReportCreate.model_validate(values)
+    except ValidationError as exc:
+        fields = {str(e["loc"][0]) for e in exc.errors() if e.get("loc")}
+        return {f: FIELD_MESSAGES[f] for f in FIELD_MESSAGES if f in fields}
+    return {"photo": failure} if failure else {}
+
+
 def _form(
     request: Request,
     values: dict,
@@ -31,6 +54,7 @@ def _form(
     *,
     status=200,
     suggestions=(),
+    field_errors=None,
 ):
     return page(
         request,
@@ -38,6 +62,7 @@ def _form(
         {
             "values": values,
             "error": error,
+            "field_errors": field_errors or {},
             "date_min": EARLIEST_EVENT_DATE.isoformat(),
             "date_max": latest_event_date().isoformat(),
             "suggestions": suggestions,
@@ -121,11 +146,32 @@ def home(request: Request):
             "items": items,
             "total": total,
             "filters": filters,
+            "chips": _filter_chips(params),
             "suggestions": suggestions,
             "previous": previous,
             "following": following,
         },
     )
+
+
+FILTER_LABELS = {
+    "kind": {"lost": "Lost", "found": "Found"},
+    "status": {"open": "Open", "resolved": "Returned"},
+}
+
+
+def _filter_chips(params: dict) -> list[dict]:
+    """Each active filter with a link that removes just that filter."""
+    chips = []
+    for key, value in params.items():
+        if not value:
+            continue
+        label = FILTER_LABELS.get(key, {}).get(value, value)
+        if key == "q":
+            label = f"\u201c{value}\u201d"
+        rest = {k: v for k, v in params.items() if k != key}
+        chips.append({"label": label, "url": pagination_url("/", rest, 0)})
+    return chips
 
 
 @router.get("/ui/new", include_in_schema=False)
@@ -153,7 +199,11 @@ async def submit_report(request: Request):
     payload, photo, values, failure = await parse_report_form(request, browser=True)
     if failure or payload is None:
         return _form(
-            request, values, failure or "Check the form and try again.", status=422
+            request,
+            values,
+            failure or "Check the form and try again.",
+            status=422,
+            field_errors=_field_errors(values, failure),
         )
     try:
         report = await run_in_threadpool(
