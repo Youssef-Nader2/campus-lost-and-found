@@ -1,5 +1,5 @@
-from datetime import date, datetime
-from typing import Annotated, Literal
+from datetime import date, datetime, timedelta
+from typing import Annotated, Literal, get_args
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -18,6 +18,17 @@ Location = Annotated[
 ]
 Kind = Literal["lost", "found"]
 Status = Literal["open", "resolved"]
+KINDS = frozenset(get_args(Kind))
+STATUSES = frozenset(get_args(Status))
+
+# A fixed floor catches year typos (0202, 1026) and never goes stale in tests.
+EARLIEST_EVENT_DATE = date(2020, 1, 1)
+
+
+def latest_event_date() -> date:
+    # One day of slack: users east of UTC (e.g. Egypt, UTC+2) reach "tomorrow"
+    # before the UTC server does.
+    return date.today() + timedelta(days=1)
 
 
 class ReportCreate(BaseModel):
@@ -47,6 +58,8 @@ class ReportCreate(BaseModel):
             raise ValueError("event_date must be an ISO date") from None
         if parsed.isoformat() != value:
             raise ValueError("event_date must be an ISO date")
+        if not EARLIEST_EVENT_DATE <= parsed <= latest_event_date():
+            raise ValueError("event_date is outside the accepted range")
         return parsed
 
 

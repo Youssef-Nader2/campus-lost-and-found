@@ -8,9 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Report
-
-KINDS = frozenset({"lost", "found"})
-STATUSES = frozenset({"open", "resolved"})
+from app.schemas.reports import KINDS, STATUSES
 
 
 def _text(value: str, name: str, maximum: int) -> str:
@@ -88,7 +86,10 @@ def list_reports(
     if status is not None:
         filters.append(Report.status == _choice(status, STATUSES, "status"))
     if category is not None:
-        filters.append(Report.category == _text(category, "category", 80))
+        # Free-text categories: "Keys", "keys" and " KEYS " are the same filter.
+        # Both sides are lowered by PostgreSQL so case rules cannot disagree.
+        wanted = _text(category, "category", 80)
+        filters.append(func.lower(Report.category) == func.lower(wanted))
     if keyword is not None:
         keyword = _text(keyword, "keyword", 200)
         filters.append(
@@ -106,6 +107,22 @@ def list_reports(
         .offset(offset)
     )
     return ReportPage(list(session.scalars(stmt)), total or 0)
+
+
+def category_suggestions(session: Session, limit: int = 20) -> list[str]:
+    """Existing categories, spellings merged ignoring case, most used first.
+
+    Each entry is its group's most common spelling, so suggestions steer people
+    toward the spelling most reports already use.
+    """
+    group = func.lower(Report.category)
+    stmt = (
+        select(func.mode().within_group(Report.category))
+        .group_by(group)
+        .order_by(func.count().desc(), group)
+        .limit(limit)
+    )
+    return list(session.scalars(stmt))
 
 
 def update_status(session: Session, report_id: UUID, status: str) -> Report | None:

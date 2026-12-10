@@ -1,17 +1,17 @@
 {
   "project_ids": {
-    "vpc": "vpc-075df67be0e2755b0",
-    "public": "subnet-0aa3f7f9b6ed2c83c",
-    "private": "subnet-019de7cbf7eb50ef5",
-    "igw": "igw-0fd7e26c421b78335",
-    "public_rt": "rtb-0fb2ad01ee259f7cc",
-    "private_rt": "rtb-0e82d247d2c2ce1ac",
-    "public_association": "rtbassoc-0ee24e755ddcf29b0",
-    "private_association": "rtbassoc-0634cd48cd99b65f4"
+    "vpc": "<redacted-project-vpc-id>",
+    "public": "<redacted-public-subnet-id>",
+    "private": "<redacted-private-subnet-id>",
+    "igw": "<redacted-internet-gateway-id>",
+    "public_rt": "<redacted-public-route-table-id>",
+    "private_rt": "<redacted-private-route-table-id>",
+    "public_association": "<redacted-public-route-association-id>",
+    "private_association": "<redacted-private-route-association-id>"
   },
   "run_id": "m2p02-60eadb64d10c",
   "vpc": {
-    "VpcId": "vpc-075df67be0e2755b0",
+    "VpcId": "<redacted-project-vpc-id>",
     "CidrBlock": "10.0.0.0/16",
     "State": "available"
   },
@@ -19,16 +19,16 @@
   "dns_hostnames": true,
   "subnets": [
     {
-      "SubnetId": "subnet-0aa3f7f9b6ed2c83c",
-      "VpcId": "vpc-075df67be0e2755b0",
+      "SubnetId": "<redacted-public-subnet-id>",
+      "VpcId": "<redacted-project-vpc-id>",
       "CidrBlock": "10.0.1.0/24",
       "AvailabilityZone": "us-east-1a",
       "State": "available",
       "MapPublicIpOnLaunch": false
     },
     {
-      "SubnetId": "subnet-019de7cbf7eb50ef5",
-      "VpcId": "vpc-075df67be0e2755b0",
+      "SubnetId": "<redacted-private-subnet-id>",
+      "VpcId": "<redacted-project-vpc-id>",
       "CidrBlock": "10.0.2.0/24",
       "AvailabilityZone": "us-east-1a",
       "State": "available",
@@ -36,18 +36,18 @@
     }
   ],
   "gateway": {
-    "InternetGatewayId": "igw-0fd7e26c421b78335",
+    "InternetGatewayId": "<redacted-internet-gateway-id>",
     "Attachments": [
       {
-        "VpcId": "vpc-075df67be0e2755b0",
+        "VpcId": "<redacted-project-vpc-id>",
         "State": "available"
       }
     ]
   },
   "route_tables": [
     {
-      "RouteTableId": "rtb-0db41e449e0c32fec",
-      "VpcId": "vpc-075df67be0e2755b0",
+      "RouteTableId": "<redacted-main-route-table-id>",
+      "VpcId": "<redacted-project-vpc-id>",
       "Routes": [
         {
           "DestinationCidrBlock": "10.0.0.0/16",
@@ -57,7 +57,7 @@
       ],
       "Associations": [
         {
-          "RouteTableAssociationId": "rtbassoc-027b2d2b7dd28f5eb",
+          "RouteTableAssociationId": "<redacted-main-route-association-id>",
           "SubnetId": null,
           "Main": true,
           "AssociationState": {
@@ -67,8 +67,8 @@
       ]
     },
     {
-      "RouteTableId": "rtb-0e82d247d2c2ce1ac",
-      "VpcId": "vpc-075df67be0e2755b0",
+      "RouteTableId": "<redacted-private-route-table-id>",
+      "VpcId": "<redacted-project-vpc-id>",
       "Routes": [
         {
           "DestinationCidrBlock": "10.0.0.0/16",
@@ -78,8 +78,8 @@
       ],
       "Associations": [
         {
-          "RouteTableAssociationId": "rtbassoc-0634cd48cd99b65f4",
-          "SubnetId": "subnet-019de7cbf7eb50ef5",
+          "RouteTableAssociationId": "<redacted-private-route-association-id>",
+          "SubnetId": "<redacted-private-subnet-id>",
           "Main": false,
           "AssociationState": {
             "State": "associated"
@@ -88,8 +88,8 @@
       ]
     },
     {
-      "RouteTableId": "rtb-0fb2ad01ee259f7cc",
-      "VpcId": "vpc-075df67be0e2755b0",
+      "RouteTableId": "<redacted-public-route-table-id>",
+      "VpcId": "<redacted-project-vpc-id>",
       "Routes": [
         {
           "DestinationCidrBlock": "10.0.0.0/16",
@@ -98,14 +98,14 @@
         },
         {
           "DestinationCidrBlock": "0.0.0.0/0",
-          "GatewayId": "igw-0fd7e26c421b78335",
+          "GatewayId": "<redacted-internet-gateway-id>",
           "State": "active"
         }
       ],
       "Associations": [
         {
-          "RouteTableAssociationId": "rtbassoc-0ee24e755ddcf29b0",
-          "SubnetId": "subnet-0aa3f7f9b6ed2c83c",
+          "RouteTableAssociationId": "<redacted-public-route-association-id>",
+          "SubnetId": "<redacted-public-subnet-id>",
           "Main": false,
           "AssociationState": {
             "State": "associated"
@@ -115,16 +115,16 @@
     }
   ],
   "inherent": {
-    "main_route_table_id": "rtb-0db41e449e0c32fec",
+    "main_route_table_id": "<redacted-main-route-table-id>",
     "default_security_groups": [
       {
-        "GroupId": "sg-059bbcaaa7c8a7e54",
+        "GroupId": "<redacted-default-security-group-id>",
         "GroupName": "default"
       }
     ],
     "default_network_acls": [
       {
-        "NetworkAclId": "acl-07bee7d7e8d7f8856",
+        "NetworkAclId": "<redacted-default-network-acl-id>",
         "IsDefault": true
       }
     ]

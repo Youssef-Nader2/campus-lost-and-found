@@ -1,5 +1,5 @@
 {
-  "command": "aws ec2 create-security-group --group-name campus-lf-ec2-sg --description \"Campus Phase 03 SSH only\" --vpc-id vpc-075df67be0e2755b0 --dry-run --profile campus-lab --region us-east-1 --no-cli-pager --output json",
+  "command": "aws ec2 create-security-group --group-name campus-lf-ec2-sg --description \"Campus Phase 03 SSH only\" --vpc-id <redacted-project-vpc-id> --dry-run --profile campus-lab --region us-east-1 --no-cli-pager --output json",
   "exit_code": 254,
   "error_code": "DryRunOperation",
   "note": "Permission probe only; no security group created. Exact future tags may require separate permission."

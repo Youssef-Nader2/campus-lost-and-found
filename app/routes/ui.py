@@ -6,14 +6,45 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from app.database import transaction
+from app.constants import MAX_OFFSET
+from app.failures import log_failure
 from app.forms import parse_report_form
 from app.repositories import reports
+from app.schemas.reports import (
+    EARLIEST_EVENT_DATE,
+    KINDS,
+    STATUSES,
+    latest_event_date,
+)
 from app.services.report_creation import create, report_response
 from app.ui_templates import page, pagination_url
 from app.storage.local import StorageError
 
 router = APIRouter()
 PAGE_SIZE = 12
+
+
+def _form(
+    request: Request,
+    values: dict,
+    error: str | None = None,
+    *,
+    status=200,
+    suggestions=(),
+):
+    return page(
+        request,
+        "form.html",
+        {
+            "values": values,
+            "error": error,
+            "date_min": EARLIEST_EVENT_DATE.isoformat(),
+            "date_max": latest_event_date().isoformat(),
+            "suggestions": suggestions,
+        },
+        status=status,
+        csrf_scope="public",
+    )
 
 
 def _filters(request: Request):
@@ -29,9 +60,9 @@ def _filters(request: Request):
         len(q) > 200
         or len(category) > 80
         or "\x00" in q + category
-        or kind not in {"", "lost", "found"}
-        or status not in {"", "open", "resolved"}
-        or not 0 <= offset <= 9223372036854775807
+        or (kind and kind not in KINDS)
+        or (status and status not in STATUSES)
+        or not 0 <= offset <= MAX_OFFSET
     ):
         raise HTTPException(status_code=422, detail="Invalid filter")
     return {
@@ -57,11 +88,9 @@ def home(request: Request):
                 limit=PAGE_SIZE,
                 offset=filters["offset"],
             )
-            items = [
-                report_response(item, request.app.state.storage) for item in found.items
-            ]
-            total = found.total
-    except SQLAlchemyError:
+            suggestions = reports.category_suggestions(session)
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
         return page(
             request,
             "error.html",
@@ -71,6 +100,9 @@ def home(request: Request):
             },
             status=503,
         )
+    # Build photo URLs only after the pooled connection is released.
+    items = [report_response(item, request.app.state.storage) for item in found.items]
+    total = found.total
     params = {k: v for k, v in filters.items() if k != "offset"}
     previous = (
         pagination_url("/", params, max(0, filters["offset"] - PAGE_SIZE))
@@ -89,6 +121,7 @@ def home(request: Request):
             "items": items,
             "total": total,
             "filters": filters,
+            "suggestions": suggestions,
             "previous": previous,
             "following": following,
         },
@@ -98,27 +131,29 @@ def home(request: Request):
 @router.get("/ui/new", include_in_schema=False)
 def new_report(request: Request):
     kind = request.query_params.get("kind", "lost")
-    return page(
+    return _form(
         request,
-        "form.html",
-        {
-            "values": {"kind": kind if kind in {"lost", "found"} else "lost"},
-            "error": None,
-        },
-        csrf_scope="public",
+        {"kind": kind if kind in KINDS else "lost"},
+        suggestions=_category_suggestions(request),
     )
+
+
+def _category_suggestions(request: Request) -> list[str]:
+    # Suggestions are a convenience: without the database the form still works.
+    try:
+        with transaction(request.app.state.session_factory) as session:
+            return reports.category_suggestions(session)
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
+        return []
 
 
 @router.post("/ui/reports", include_in_schema=False)
 async def submit_report(request: Request):
     payload, photo, values, failure = await parse_report_form(request, browser=True)
     if failure or payload is None:
-        return page(
-            request,
-            "form.html",
-            {"values": values, "error": failure or "Check the form and try again."},
-            status=422,
-            csrf_scope="public",
+        return _form(
+            request, values, failure or "Check the form and try again.", status=422
         )
     try:
         report = await run_in_threadpool(
@@ -128,16 +163,13 @@ async def submit_report(request: Request):
             payload,
             photo,
         )
-    except (SQLAlchemyError, StorageError):
-        return page(
+    except (SQLAlchemyError, StorageError) as exc:
+        log_failure(request, exc)
+        return _form(
             request,
-            "form.html",
-            {
-                "values": values,
-                "error": "Reports are temporarily unavailable. Try again.",
-            },
+            values,
+            "Reports are temporarily unavailable. Try again.",
             status=503,
-            csrf_scope="public",
         )
     return RedirectResponse(f"/ui/reports/{report.id}", status_code=303)
 
@@ -147,10 +179,8 @@ def detail(request: Request, report_id: UUID):
     try:
         with transaction(request.app.state.session_factory) as session:
             report = reports.get_report(session, report_id)
-            item = (
-                report_response(report, request.app.state.storage) if report else None
-            )
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
         return page(
             request,
             "error.html",
@@ -160,6 +190,7 @@ def detail(request: Request, report_id: UUID):
             },
             status=503,
         )
+    item = report_response(report, request.app.state.storage) if report else None
     if item is None:
         return page(
             request,

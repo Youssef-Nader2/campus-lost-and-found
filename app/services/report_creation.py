@@ -5,16 +5,25 @@ import logging
 from app.database import transaction
 from app.repositories import reports
 from app.schemas.reports import ReportCreate, ReportResponse
-from app.storage.local import PhotoStorage, StorageError
+from app.storage.local import PhotoStorage, StorageError, is_object_key
 
 logger = logging.getLogger("campus.storage")
 
 
 def report_response(report, storage: PhotoStorage) -> ReportResponse:
+    """Build the public view of a report. Performs no photo download.
+
+    Call it after the database session is closed: S3 signing may refresh
+    credentials over the network.
+    """
     result = ReportResponse.model_validate(report)
-    if report.photo_key and storage.exists(report.photo_key):
-        result = result.model_copy(update={"photo_url": f"/reports/{report.id}/photo"})
-    return result
+    if not is_object_key(report.photo_key):
+        return result
+    try:
+        url = storage.direct_url(report.photo_key) or f"/reports/{report.id}/photo"
+    except StorageError:
+        return result
+    return result.model_copy(update={"photo_url": url})
 
 
 def _cleanup(storage: PhotoStorage, key: str) -> None:
@@ -35,8 +44,7 @@ def create(
             report = reports.create_report(
                 session, **payload.model_dump(), photo_key=None
             )
-            result = report_response(report, storage)
-        return result
+        return report_response(report, storage)
 
     key = storage.put(photo)
     try:
@@ -55,7 +63,6 @@ def create(
             report = reports.create_report(
                 session, **payload.model_dump(), photo_key=key
             )
-            result = report_response(report, storage)
             report_id = report.id
         except BaseException:
             try:
@@ -86,4 +93,4 @@ def create(
                 )
             # Even an absent row can be transient; retain the object for reconciliation.
             raise
-    return result
+    return report_response(report, storage)

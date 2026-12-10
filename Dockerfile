@@ -9,12 +9,17 @@ RUN python -m pip install --prefix=/install --require-hashes -r requirements.loc
 
 FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
 
+# MALLOC_*: return freed image buffers to the OS. With glibc defaults, decoding
+# 16 MP photos across many worker threads kept growing (measured 1644 MiB after
+# 20 decodes); with these settings the peak stayed near 510 MiB.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
     PYTHONPATH=/app \
-    LOCAL_STORAGE_DIR=/data/photos
+    LOCAL_STORAGE_DIR=/data/photos \
+    MALLOC_ARENA_MAX=2 \
+    MALLOC_MMAP_THRESHOLD_=1048576
 
 WORKDIR /app
 COPY --from=dependencies /install/ /usr/local/

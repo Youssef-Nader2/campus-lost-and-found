@@ -115,6 +115,17 @@ class FakeS3:
             raise error
         return {"Body": BytesIO(self.objects[key])}
 
+    def head_object(self, **kwargs):
+        key = kwargs["Key"]
+        if key not in self.objects:
+            error = RuntimeError("missing")
+            error.response = {"Error": {"Code": "404"}}
+            raise error
+        return {
+            "ContentType": self.last_put["ContentType"],
+            "ContentLength": len(self.objects[key]),
+        }
+
     def delete_object(self, **kwargs):
         self.objects.pop(kwargs["Key"], None)
 

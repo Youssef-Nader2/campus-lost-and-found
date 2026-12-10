@@ -9,6 +9,25 @@ from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request, Response
 
+from app.security import is_weak_secret
+
+
+def signing_key() -> bytes:
+    """HMAC key for form tokens.
+
+    With CSRF_SECRET set, every process derives the same key, so open forms
+    survive restarts and work across workers. Without it, each process uses a
+    random key: tokens then die on restart (fine for a single local process).
+    """
+    value = os.environ.get("CSRF_SECRET", "")
+    if not value:
+        return secrets.token_bytes(32)
+    if is_weak_secret(value, 32):
+        raise ValueError(
+            "CSRF_SECRET must be at least 32 non-placeholder characters, or unset"
+        )
+    return hashlib.sha256(b"campus-lost-and-found csrf\0" + value.encode()).digest()
+
 
 def configured_origin(admin: bool) -> str:
     setting = "ADMIN_ORIGIN" if admin else "PUBLIC_ORIGIN"

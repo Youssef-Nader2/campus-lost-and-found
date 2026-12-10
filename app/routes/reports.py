@@ -2,9 +2,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
+from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from app import csrf
+from app.constants import MAX_OFFSET, photo_media_type
 from app.database import transaction
 from app.forms import parse_report_form
 from app.repositories import reports
@@ -29,7 +31,7 @@ def list_route(
     category: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
     status: Status | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    offset: Annotated[int, Query(ge=0, le=9223372036854775807)] = 0,
+    offset: Annotated[int, Query(ge=0, le=MAX_OFFSET)] = 0,
 ):
     if (q is not None and (not q.strip() or "\x00" in q)) or (
         category is not None and (not category.strip() or "\x00" in category)
@@ -45,23 +47,19 @@ def list_route(
             limit=limit,
             offset=offset,
         )
-        items = [
-            report_response(item, request.app.state.storage) for item in page.items
-        ]
-        result = ReportPageResponse(
-            items=items, total=page.total, limit=limit, offset=offset
-        )
-    return result
+    # Build photo URLs only after the pooled connection is released.
+    storage = request.app.state.storage
+    items = [report_response(item, storage) for item in page.items]
+    return ReportPageResponse(items=items, total=page.total, limit=limit, offset=offset)
 
 
 @router.get("/reports/{report_id}", response_model=ReportResponse)
 def detail_route(report_id: UUID, request: Request):
     with transaction(request.app.state.session_factory) as session:
         report = reports.get_report(session, report_id)
-        if report is None:
-            raise HTTPException(status_code=404, detail="Report not found")
-        result = report_response(report, request.app.state.storage)
-    return result
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return report_response(report, request.app.state.storage)
 
 
 @router.get("/reports/{report_id}/photo")
@@ -71,17 +69,24 @@ def photo_route(report_id: UUID, request: Request):
         key = report.photo_key if report else None
     if not key:
         raise HTTPException(status_code=404, detail="Photo not found")
+    storage = request.app.state.storage
     try:
-        data = request.app.state.storage.read(key)
+        url = storage.direct_url(key)
+    except StorageError:
+        raise HTTPException(status_code=404, detail="Photo not found") from None
+    if url:
+        # S3 mode: the browser fetches the private object with a short-lived URL.
+        return RedirectResponse(
+            url, status_code=307, headers={"Cache-Control": "no-store"}
+        )
+    try:
+        data = storage.read(key)
     except StorageError:
         raise HTTPException(status_code=404, detail="Photo not found") from None
     if not data:
         raise HTTPException(status_code=404, detail="Photo not found")
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        media_type = "image/png"
-    elif data.startswith(b"\xff\xd8\xff"):
-        media_type = "image/jpeg"
-    else:
+    media_type = photo_media_type(data)
+    if media_type is None:
         raise HTTPException(status_code=404, detail="Photo not found")
     return Response(
         content=data,

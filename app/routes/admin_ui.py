@@ -7,6 +7,9 @@ from starlette.concurrency import run_in_threadpool
 
 from app import csrf
 from app.database import transaction
+from app.constants import MAX_OFFSET
+from app.schemas.reports import STATUSES
+from app.failures import log_failure
 from app.repositories import reports
 from app.security import require_admin
 from app.ui_templates import page, pagination_url
@@ -19,7 +22,7 @@ def admin_home(request: Request):
     csrf.check_host(request, request.app.state.origin)
     try:
         offset = int(request.query_params.get("offset", "0"))
-        if not 0 <= offset <= 9223372036854775807:
+        if not 0 <= offset <= MAX_OFFSET:
             raise ValueError
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid offset") from None
@@ -28,7 +31,8 @@ def admin_home(request: Request):
             result = reports.list_reports(session, limit=25, offset=offset)
             items = result.items
             total = result.total
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
         return page(
             request,
             "error.html",
@@ -74,13 +78,14 @@ async def update_form(request: Request, report_id: UUID):
         if not isinstance(token, str) or not isinstance(status, str):
             raise HTTPException(status_code=403, detail="Invalid form")
         csrf.verify(request, "admin", token, request.app.state.origin)
-        if status not in {"open", "resolved"}:
+        if status not in STATUSES:
             raise HTTPException(status_code=422, detail="Invalid status")
     try:
         found = await run_in_threadpool(
             _update, request.app.state.session_factory, report_id, status
         )
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        log_failure(request, exc)
         return page(
             request,
             "error.html",

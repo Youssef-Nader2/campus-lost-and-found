@@ -2,13 +2,21 @@
 
 from io import BytesIO
 from pathlib import PurePath
+import threading
 import warnings
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-MAX_PHOTO = 5 * 1024 * 1024
+from app.constants import MAX_PHOTO_BYTES
+
+MAX_PHOTO = MAX_PHOTO_BYTES  # kept for existing imports
 MAX_PIXELS = 16_000_000
 MAX_SIDE = 6000
+
+# Decoding holds several full-size bitmaps in memory at once. Without a bound,
+# a burst of uploads (up to the 40-thread pool) can exhaust a 2 GB instance.
+MAX_CONCURRENT_DECODES = 2
+_DECODE_SLOTS = threading.BoundedSemaphore(MAX_CONCURRENT_DECODES)
 
 
 class ImageError(ValueError):
@@ -29,6 +37,11 @@ def normalize_image(data: bytes, filename: str, declared: str) -> bytes:
         ".jpeg",
     }:
         raise ImageError(415, "Only PNG and JPEG images are supported")
+    with _DECODE_SLOTS:
+        return _decode_and_reencode(data, suffix, declared)
+
+
+def _decode_and_reencode(data: bytes, suffix: str, declared: str) -> bytes:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
