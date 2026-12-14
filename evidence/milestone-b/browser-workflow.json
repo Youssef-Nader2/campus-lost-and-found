@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-14",
+  "revision": "72a371c3220e7bacfdc9aca03954f7ebbc84bc1b",
+  "health": {
+    "http": 200,
+    "body": {
+      "status": "ready"
+    }
+  },
+  "synthetic_title": "Synthetic blue keyring MB-64f94a97",
+  "post_form": 303,
+  "detail_reload": 200,
+  "detail_api": 200,
+  "photo": {
+    "http": 200,
+    "type": "image/png"
+  },
+  "search": "Title plus mixed-case padded category matched; mismatched category excluded it.",
+  "category_suggestions": "present",
+  "public_admin": 404,
+  "browser_page_errors": 0
+}
