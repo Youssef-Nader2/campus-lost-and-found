@@ -1,0 +1,36 @@
+%% Campus Lost & Found - Azure bonus architecture (Mermaid source; architecture.svg is the drawn version)
+flowchart LR
+  laptop["Operator laptop<br/>admin IP /32<br/>az CLI + SSH key + browser"]
+  others["Other internet hosts"]
+  arm["Azure Resource Manager<br/>(control plane, Entra ID)"]
+
+  subgraph RG["Resource group rg-campuslf-azure-bonus (UAE North)"]
+    pip["Public IP Standard static<br/>+ DNS name :8080"]
+    subgraph VNET["VNet vnet-campuslf 10.20.0.0/16"]
+      subgraph PUB["snet-public 10.20.1.0/24 + nsg-campuslf-public<br/>22 from admin /32, 8080 from admin /32, deny rest"]
+        vm["VM vm-campuslf-app<br/>Ubuntu 24.04, Standard_B2s, Trusted Launch<br/>Docker Compose: app (FastAPI) + db (PostgreSQL)<br/>system-assigned managed identity"]
+        osd[("OS disk 30 GiB")]
+        dd[("Data disk 8 GiB<br/>/datadisk")]
+      end
+      subgraph PRIV["snet-private 10.20.2.0/24 + nsg-campuslf-private<br/>443 from snet-public only, no default outbound"]
+        pe["Private endpoint (blob)"]
+      end
+    end
+    sa["Storage account (StorageV2, LRS)<br/>no shared keys, no anonymous access<br/>firewall default Deny + admin /32<br/>containers: uploads, backups"]
+    dns["Private DNS zone<br/>privatelink.blob.core.windows.net"]
+    snap[("Incremental snapshot")]
+    rdisk[("Restored data disk")]
+    rbac["RBAC<br/>operator: Blob Data Contributor @ account<br/>VM identity: Blob Data Contributor @ backups container"]
+  end
+
+  laptop -- "HTTP 8080" --> pip --> vm
+  laptop -- "SSH 22" --> vm
+  others -. "denied by NSG" .-> pip
+  laptop -- "az CLI" --> arm
+  laptop -- "upload / download / SAS (HTTPS)" --> sa
+  vm --- osd
+  vm --- dd
+  vm -- "backups via managed identity" --> pe --> sa
+  dns -. "resolves account to PE IP" .- VNET
+  dd -. "snapshot" .-> snap -. "create disk" .-> rdisk -. "attach LUN 0" .-> vm
+  rbac -. "governs" .- sa

@@ -1,1 +1,6 @@
 docs/proposal.pdf -text -diff
+# Scripts executed on Linux (Azure VM / Cloud Shell) must keep LF endings
+azure-bonus/**/*.sh text eol=lf
+azure-bonus/**/*.yaml text eol=lf
+azure-bonus/**/*.env text eol=lf
+azure-bonus/docs/architecture.png binary

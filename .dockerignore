@@ -22,3 +22,4 @@ dist
 build
 *.log
 *.tmp
+azure-bonus
