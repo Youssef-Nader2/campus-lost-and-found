@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Report
+from app.models.report import mcp_report_owners
 from app.schemas.reports import KINDS, STATUSES
 
 
@@ -62,8 +63,25 @@ def create_report(
     return report
 
 
-def get_report(session: Session, report_id: UUID) -> Report | None:
-    return session.get(Report, report_id)
+def get_report(
+    session: Session, report_id: UUID, *, owner: str | None = None
+) -> Report | None:
+    if owner is None:
+        return session.get(Report, report_id)
+    return session.scalar(
+        select(Report).where(Report.id == report_id, _owned_by(owner))
+    )
+
+
+def _owned_by(owner: str):
+    return (
+        select(mcp_report_owners.c.report_id)
+        .where(
+            mcp_report_owners.c.report_id == Report.id,
+            mcp_report_owners.c.owner == owner,
+        )
+        .exists()
+    )
 
 
 def list_reports(
@@ -75,12 +93,15 @@ def list_reports(
     keyword: str | None = None,
     limit: int = 50,
     offset: int = 0,
+    owner: str | None = None,
 ) -> ReportPage:
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
         raise ValueError("limit must be between 1 and 100")
     if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
         raise ValueError("offset must be nonnegative")
     filters = []
+    if owner is not None:
+        filters.append(_owned_by(owner))
     if kind is not None:
         filters.append(Report.kind == _choice(kind, KINDS, "kind"))
     if status is not None:

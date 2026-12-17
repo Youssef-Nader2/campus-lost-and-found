@@ -183,6 +183,7 @@ def test_migration_round_trip_and_metadata(engine):
         command.upgrade(cfg, "head")
     inspector = inspect(engine)
     assert "reports" in inspector.get_table_names()
+    assert "mcp_report_owners" in inspector.get_table_names()
     assert {i["name"] for i in inspector.get_indexes("reports")} >= {
         "ix_reports_filters",
         "ix_reports_created_id",
@@ -191,5 +192,5 @@ def test_migration_round_trip_and_metadata(engine):
     with engine.connect() as connection:
         assert (
             connection.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261129_01"
+            == "20261217_01"
         )

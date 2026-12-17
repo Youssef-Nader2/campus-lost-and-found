@@ -238,6 +238,10 @@ See the [local validation](evidence/member-1/phase-06/validation.md), [security 
 
 Review the [proposal](docs/proposal.md) ([original proposal PDF with historical status](docs/proposal.pdf)), [Member 1 consolidated report](docs/MEMBER_1_FINAL_REPORT.md), [remediation status](docs/security-remediation-status.md), [current validation](evidence/member-1/phase-07/validation.md) and handoffs for [M2](docs/handoffs/member-2.md), [M3](docs/handoffs/member-3.md), [M4](docs/handoffs/member-4.md), [M5](docs/handoffs/member-5.md) and [M6](docs/handoffs/member-6.md). The local research candidate's 19-high scan result is historical; M4's later scan and its remaining findings are recorded in the M6 report. M6 completed a bounded integrated AWS verification, but no production release is claimed. The student reported project approval; names, contributions, independent review and course submission remain human actions.
 
+## Optional local MCP bonus
+
+The MCP adapter serves three report tools over Streamable HTTP with per-user bearer tokens against a disposable PostgreSQL dataset. See the [local MCP setup and smoke test](mcp_bonus/README.md).
+
 ## AWS infrastructure and handoffs
 
 The existing EC2 application, LabInstanceProfile/LabRole association, encrypted separate EBS data volume, completed snapshot and private versioned S3 bucket were verified across M2–M6. M6's fresh final read confirmed EC2 stopped, the single saved SSH-only ingress restored, and retained data controls intact. No resources were created or deleted in M6. See the [Member 2 final report](docs/MEMBER_2_FINAL_REPORT.md), [network as built](docs/member-2/network-as-built.md), [Member 3 EBS/S3 reports](docs/member-3/PHASE_03_REPORT.md) and [Phase 04 S3 report](docs/member-3/PHASE_04_REPORT.md), [Member 4 deployment](docs/member-4/PHASE_02_REPORT.md) and [closeout](docs/member-4/PHASE_03_REPORT.md), [Member 5 operations](docs/member-5/PHASE_02_REPORT.md), and [Member 6 final verification](docs/member-6/PHASE_02_REPORT.md).

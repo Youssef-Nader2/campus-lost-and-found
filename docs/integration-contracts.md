@@ -33,3 +33,9 @@ Both browser mutation flows use random signed, expiring double-submit tokens in 
 ## Phase 06 compatibility note
 
 Runtime dependencies were updated, including FastAPI and Starlette, after advisory review; the public/admin routes and payload contracts above are unchanged and were retested locally. Nonblocking Linux file open rejects non-regular photo objects without waiting on a FIFO. This does not make concurrent filesystem path swaps safe. M3/M4 must review adapter and deployment integration; see [Phase 06 handoff](handoffs/member-1-phase-06.md).
+
+## Optional local MCP mode
+
+`app.main:create_mcp_app` is a separate loopback FastAPI entry point. It exposes the same three report metadata routes and `/health`. The MCP service authenticates configured user tokens and uses a separate internal credential to pass the authenticated user ID to FastAPI. The API records ownership in the report transaction and applies it before pagination, totals, or detail lookup. Unknown and cross-user UUIDs receive the same 404. The private mode uses a guarded disposable PostgreSQL database and mounts only the metadata and health routes. The standard API rejects the reserved internal identity header so a misdirected MCP request fails before querying or writing reports. [Local setup and validation](../mcp_bonus/README.md)
+
+The MCP audit log records tool calls with the known tool name or `unknown` and an outcome. Authentication rejections use a fixed reason. The audit excludes bearer tokens, arguments, report contents, and request URLs.

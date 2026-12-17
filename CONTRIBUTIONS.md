@@ -24,6 +24,8 @@
 
 Update this log with actual individual work, dates and commit/evidence references. Do not infer contributions from role assignment.
 
+On 2026-12-17, the user specified and authorized the local MCP bonus and reported that manual tests passed for `create_report`, `search_reports`, and `get_report` in the official MCP Inspector. Codex implemented and tested the bonus on `feature/mcp-bonus` using synthetic data. The student contributor's identity and independent team review remain pending. [Local MCP setup and validation](mcp_bonus/README.md)
+
 ## Student identity and independent review — team completion required
 
 The repository does not contain verified student names or independent review records for all six members. Complete this table from the actual team; role assignment and AI-generated work are not evidence of individual contribution or review.

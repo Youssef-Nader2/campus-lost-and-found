@@ -21,9 +21,10 @@ from app.services.report_creation import create, report_response
 from app.storage.local import StorageError
 
 router = APIRouter()
+metadata_router = APIRouter()
 
 
-@router.get("/reports", response_model=ReportPageResponse)
+@metadata_router.get("/reports", response_model=ReportPageResponse)
 def list_route(
     request: Request,
     q: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
@@ -46,6 +47,7 @@ def list_route(
             keyword=q,
             limit=limit,
             offset=offset,
+            owner=getattr(request.state, "report_owner", None),
         )
     # Build photo URLs only after the pooled connection is released.
     storage = request.app.state.storage
@@ -53,10 +55,12 @@ def list_route(
     return ReportPageResponse(items=items, total=page.total, limit=limit, offset=offset)
 
 
-@router.get("/reports/{report_id}", response_model=ReportResponse)
+@metadata_router.get("/reports/{report_id}", response_model=ReportResponse)
 def detail_route(report_id: UUID, request: Request):
     with transaction(request.app.state.session_factory) as session:
-        report = reports.get_report(session, report_id)
+        report = reports.get_report(
+            session, report_id, owner=getattr(request.state, "report_owner", None)
+        )
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return report_response(report, request.app.state.storage)
@@ -95,15 +99,22 @@ def photo_route(report_id: UUID, request: Request):
     )
 
 
-@router.post(
+@metadata_router.post(
     "/reports", response_model=ReportResponse, status_code=status.HTTP_201_CREATED
 )
 def create_route(payload: ReportCreate, request: Request, response: Response):
     result = create(
-        request.app.state.session_factory, request.app.state.storage, payload, None
+        request.app.state.session_factory,
+        request.app.state.storage,
+        payload,
+        None,
+        owner=getattr(request.state, "report_owner", None),
     )
     response.headers["Location"] = f"/reports/{result.id}"
     return result
+
+
+router.include_router(metadata_router)
 
 
 @router.post(

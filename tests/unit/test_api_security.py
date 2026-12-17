@@ -93,6 +93,36 @@ def test_public_admin_path_not_registered_even_with_auth_and_spoofed_headers(
         assert response.status_code in (404, 405)
 
 
+def test_public_api_rejects_internal_mcp_identity(configured):
+    with TestClient(create_public_app()) as client:
+        response = client.post(
+            "/reports", headers={"X-Campus-MCP-User": "alice"}, json={}
+        )
+        assert response.status_code == 403
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "127.0.0.1:5432/ordinary_reports",
+        "127.0.0.1/campus_mcp_test",
+        "127.0.0.1:5432/campus_mcp_test?hostaddr=203.0.113.9",
+        "203.0.113.9:5432/campus_mcp_test",
+    ],
+)
+def test_mcp_database_refuses_other_targets_before_connecting(monkeypatch, target):
+    from app import mcp_access
+
+    def forbidden(*args):
+        pytest.fail("Invalid target reached engine creation")
+
+    monkeypatch.setenv("MCP_DATABASE_URL", f"postgresql+psycopg://local@{target}")
+    monkeypatch.setenv("MCP_DATABASE_CLUSTER_ID", "123")
+    monkeypatch.setattr(mcp_access, "create_database_engine", forbidden)
+    with pytest.raises(ValueError, match="dedicated loopback"):
+        mcp_access.create_mcp_engine()
+
+
 def test_validation_does_not_acquire_database(configured):
     with TestClient(create_public_app()) as client:
 

@@ -5,10 +5,13 @@ from datetime import date, datetime
 
 from sqlalchemy import (
     CheckConstraint,
+    Column,
     Date,
     DateTime,
+    ForeignKey,
     Index,
     String,
+    Table,
     Text,
     UniqueConstraint,
     func,
@@ -63,3 +66,16 @@ class Report(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+mcp_report_owners = Table(
+    "mcp_report_owners",
+    Base.metadata,
+    Column(
+        "report_id",
+        UUID(as_uuid=True),
+        ForeignKey("reports.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("owner", String(64), nullable=False, index=True),
+)
