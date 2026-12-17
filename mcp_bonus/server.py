@@ -4,8 +4,11 @@ import json
 import logging
 import os
 import re
+import argparse
 from contextvars import ContextVar
 from datetime import date, datetime
+from ipaddress import IPv4Address
+from pathlib import Path
 from secrets import compare_digest
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -16,6 +19,7 @@ import uvicorn
 from mcp.server import MCPServer
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field, ValidationError
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
@@ -49,9 +53,14 @@ class ReportPage(BaseModel):
     offset: int
 
 
-def configured_users(api_token: str) -> dict[str, str]:
+def configured_users(api_token: str, *, demo: bool = False) -> dict[str, str]:
+    raw = (
+        Path("/run/secrets/mcp_user_tokens").read_text(encoding="utf-8")
+        if demo
+        else os.getenv("MCP_USER_TOKENS", "")
+    )
     try:
-        users = json.loads(os.getenv("MCP_USER_TOKENS", ""))
+        users = json.loads(raw)
     except ValueError:
         users = None
     if (
@@ -105,20 +114,41 @@ async def audit_tool_call(
         audit.info("mcp_tool_call tool=%s outcome=%s", tool, outcome)
 
 
-def create_app(port: int) -> ASGIApp:
-    api_origin = os.getenv("MCP_API_ORIGIN", "http://127.0.0.1:18081")
-    try:
-        api_port = urlsplit(api_origin).port
-    except ValueError:
-        api_port = None
-    if not api_port or api_origin != f"http://127.0.0.1:{api_port}" or api_port == port:
-        raise ValueError(
-            "MCP_API_ORIGIN must be a distinct http://127.0.0.1:<port> origin"
+def create_app(port: int, *, demo: bool = False) -> ASGIApp:
+    if demo:
+        origin = os.environ["MCP_DEMO_PUBLIC_ORIGIN"]
+        parsed = urlsplit(origin)
+        if not parsed.hostname or origin != f"https://{parsed.hostname}" + (
+            f":{parsed.port}" if parsed.port and parsed.port != 443 else ""
+        ):
+            raise ValueError("MCP_DEMO_PUBLIC_ORIGIN must be a canonical HTTPS origin")
+        host = parsed.netloc
+        trusted_peer = str(IPv4Address(os.environ["MCP_DEMO_PROXY_IP"]))
+        api_origin = "http://mcp-api:18081"
+        api_token = (
+            Path("/run/secrets/mcp_api_token").read_text(encoding="utf-8").strip()
         )
-    api_token = os.getenv("MCP_API_TOKEN", "")
+    else:
+        host = f"127.0.0.1:{port}"
+        origin = f"http://{host}"
+        trusted_peer = "127.0.0.1"
+        api_origin = os.getenv("MCP_API_ORIGIN", "http://127.0.0.1:18081")
+        try:
+            api_port = urlsplit(api_origin).port
+        except ValueError:
+            api_port = None
+        if (
+            not api_port
+            or api_origin != f"http://127.0.0.1:{api_port}"
+            or api_port == port
+        ):
+            raise ValueError(
+                "MCP_API_ORIGIN must be a distinct http://127.0.0.1:<port> origin"
+            )
+        api_token = os.getenv("MCP_API_TOKEN", "")
     if not TOKEN.fullmatch(api_token):
         raise ValueError("Set MCP_API_TOKEN to a generated URL-safe token")
-    users = configured_users(api_token)
+    users = configured_users(api_token, demo=demo)
 
     mcp = MCPServer("Campus Lost & Found", middleware=[audit_tool_call])
 
@@ -197,9 +227,14 @@ def create_app(port: int) -> ASGIApp:
         return await request_api("POST", "/reports", Report, payload=payload)
 
     transport = mcp.streamable_http_app(
-        stateless_http=True, max_request_body_size=65536
+        stateless_http=True,
+        max_request_body_size=65536,
+        transport_security=TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=[host],
+            allowed_origins=[origin],
+        ),
     )
-    host = f"127.0.0.1:{port}"
 
     async def app(scope, receive, send):
         if scope["type"] != "http":
@@ -209,9 +244,9 @@ def create_app(port: int) -> ASGIApp:
         peer = scope.get("client")
         if (
             not peer
-            or peer[0] != "127.0.0.1"
+            or peer[0] != trusted_peer
             or headers.getlist("host") != [host]
-            or headers.getlist("origin") not in ([], [f"http://{host}"])
+            or headers.getlist("origin") not in ([], [origin])
         ):
             await JSONResponse({"error": "Forbidden"}, status_code=403)(
                 scope, receive, send
@@ -236,6 +271,9 @@ def create_app(port: int) -> ASGIApp:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--compose-demo", action="store_true")
+    demo = parser.parse_args().compose_demo
     listen_port = int(os.getenv("MCP_PORT", "18800"))
     if not 1 <= listen_port <= 65535:
         raise ValueError("MCP_PORT must be between 1 and 65535")
@@ -246,8 +284,8 @@ if __name__ == "__main__":
     # SDK and access logs can include caller-controlled names, URLs, or exceptions.
     logging.getLogger("mcp").setLevel(logging.CRITICAL + 1)
     uvicorn.run(
-        create_app(listen_port),
-        host="127.0.0.1",
+        create_app(listen_port, demo=demo),
+        host="0.0.0.0" if demo else "127.0.0.1",
         port=listen_port,
         proxy_headers=False,
         access_log=False,

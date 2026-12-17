@@ -2,8 +2,10 @@
 
 import os
 from contextlib import ExitStack, asynccontextmanager
+from ipaddress import IPv4Address
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -14,7 +16,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.database import create_database_engine, create_session_factory
 from app.error_pages import error_response
 from app.failures import DATABASE_UNAVAILABLE, log_failure
-from app.mcp_access import api_token, authenticated_owner, create_mcp_engine
+from app.mcp_access import (
+    api_token,
+    authenticated_owner,
+    create_demo_engine,
+    create_mcp_engine,
+)
 from app.routes import admin, health, reports, ui, admin_ui
 from app.security import admin_enabled, admin_secret, loopback_peer
 from app.csrf import configured_origin, signing_key
@@ -55,7 +62,9 @@ def harden(request: Request, response) -> None:
     )
 
 
-def make_app(*, admin_mode: bool = False, mcp_mode: bool = False) -> FastAPI:
+def make_app(
+    *, admin_mode: bool = False, mcp_mode: Literal["local", "demo"] | None = None
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if admin_mode:
@@ -66,8 +75,13 @@ def make_app(*, admin_mode: bool = False, mcp_mode: bool = False) -> FastAPI:
             app.state.admin_secret = admin_secret()
         with ExitStack() as cleanup:
             if mcp_mode:
-                app.state.mcp_token = api_token()
-                engine = create_mcp_engine()
+                demo = mcp_mode == "demo"
+                app.state.mcp_token = api_token(demo=demo)
+                if demo:
+                    app.state.mcp_peer = str(
+                        IPv4Address(os.environ["MCP_DEMO_API_PEER"])
+                    )
+                engine = create_demo_engine() if demo else create_mcp_engine()
                 cleanup.callback(engine.dispose)
                 storage_dir = cleanup.enter_context(
                     TemporaryDirectory(prefix="campus-mcp-")
@@ -110,9 +124,14 @@ def make_app(*, admin_mode: bool = False, mcp_mode: bool = False) -> FastAPI:
         return response
 
     async def _guard_and_sanitize(request: Request, call_next):
-        if (admin_mode or mcp_mode) and not loopback_peer(request):
+        if (admin_mode or mcp_mode == "local") and not loopback_peer(request):
             return error(request, 403, "forbidden", "Access denied")
         if mcp_mode:
+            if mcp_mode == "demo" and not (
+                (request.client and request.client.host == app.state.mcp_peer)
+                or (request.url.path == "/health" and loopback_peer(request))
+            ):
+                return error(request, 403, "forbidden", "Access denied")
             owner = authenticated_owner(request, app.state.mcp_token)
             if owner is None:
                 return error(
@@ -223,7 +242,11 @@ def create_admin_app() -> FastAPI:
 
 
 def create_mcp_app() -> FastAPI:
-    return make_app(mcp_mode=True)
+    return make_app(mcp_mode="local")
+
+
+def create_mcp_demo_app() -> FastAPI:
+    return make_app(mcp_mode="demo")
 
 
 app = create_public_app()

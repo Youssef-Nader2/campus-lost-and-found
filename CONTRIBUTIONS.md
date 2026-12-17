@@ -24,7 +24,7 @@
 
 Update this log with actual individual work, dates and commit/evidence references. Do not infer contributions from role assignment.
 
-On 2026-12-17, the user specified and authorized the local MCP bonus and reported that manual tests passed for `create_report`, `search_reports`, and `get_report` in the official MCP Inspector. Codex implemented and tested the bonus on `feature/mcp-bonus` using synthetic data. The student contributor's identity and independent team review remain pending. [Local MCP setup and validation](mcp_bonus/README.md)
+On 2026-12-17, the user specified and authorized the local MCP bonus and reported that manual tests passed for `create_report`, `search_reports`, and `get_report` in the official MCP Inspector. Codex implemented and tested the local service and the separate Docker HTTPS Compose demo on `feature/mcp-bonus` using synthetic data, and an AI assistant finalized the secret audit, architecture diagram, and handover documentation. AWS EC2 port 443 deployment, push/merge into `main`, student contributor identity, and independent team review remain pending. [MCP setup and handover](mcp_bonus/README.md) · [HTTPS deployment guide](mcp_bonus/deploy/README.md)
 
 ## Student identity and independent review — team completion required
 

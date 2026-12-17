@@ -240,7 +240,7 @@ Review the [proposal](docs/proposal.md) ([original proposal PDF with historical 
 
 ## Optional local MCP bonus
 
-The MCP adapter serves three report tools over Streamable HTTP with per-user bearer tokens against a disposable PostgreSQL dataset. See the [local MCP setup and smoke test](mcp_bonus/README.md).
+The MCP adapter serves three report tools over Streamable HTTP with per-user bearer tokens against a disposable PostgreSQL dataset. See the [local MCP setup, architecture, and handover checklist](mcp_bonus/README.md), the [MCP architecture diagram](mcp_bonus/architecture.mmd), and the [separate Docker HTTPS demo guide](mcp_bonus/deploy/README.md).
 
 ## AWS infrastructure and handoffs
 

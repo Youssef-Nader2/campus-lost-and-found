@@ -1,0 +1,101 @@
+"""Exercise the synthetic demo through its TLS endpoint."""
+
+import argparse
+import asyncio
+import json
+import ssl
+from datetime import date
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+
+
+def data(result):
+    assert not result.is_error and result.structured_content is not None, result.content
+    return result.structured_content
+
+
+async def verify(runtime: Path, report_id: UUID | None):
+    env = dict(
+        line.split("=", 1)
+        for line in (runtime / ".env").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    )
+    origin = env["MCP_DEMO_PUBLIC_ORIGIN"]
+    endpoint = f"{origin}/mcp"
+    tokens = json.loads((runtime / "mcp_user_tokens").read_text(encoding="utf-8"))
+    tls = ssl.create_default_context(cafile=str(runtime / "ca.crt"))
+    settings = {"verify": tls, "timeout": 10, "trust_env": False}
+    alice_headers = {"Authorization": f"Bearer {tokens['alice']}"}
+    bob_headers = {"Authorization": f"Bearer {tokens['bob']}"}
+
+    async with httpx2.AsyncClient(**settings) as http:
+        for headers in ({}, {"Authorization": f"Bearer {uuid4().hex}"}):
+            denied = await http.post(endpoint, headers=headers)
+            assert (
+                denied.status_code == 401
+                and denied.headers["WWW-Authenticate"] == "Bearer"
+            )
+        assert (
+            await http.get(f"{origin}/reports", headers=alice_headers)
+        ).status_code == 404
+        for header in ({"Origin": "https://invalid.test"}, {"Host": "invalid.test"}):
+            assert (
+                await http.post(endpoint, headers={**alice_headers, **header})
+            ).status_code == 403
+
+    async with (
+        httpx2.AsyncClient(
+            headers={**alice_headers, "Origin": origin}, **settings
+        ) as alice_http,
+        httpx2.AsyncClient(headers=bob_headers, **settings) as bob_http,
+        Client(streamable_http_client(endpoint, http_client=alice_http)) as alice,
+        Client(streamable_http_client(endpoint, http_client=bob_http)) as bob,
+    ):
+        assert {tool.name for tool in (await alice.list_tools()).tools} == {
+            "create_report",
+            "search_reports",
+            "get_report",
+        }
+        if report_id is None:
+            title = f"Synthetic HTTPS keys {uuid4()}"
+            created = data(
+                await alice.call_tool(
+                    "create_report",
+                    {
+                        "title": title,
+                        "description": "Synthetic fixture for the Compose HTTPS verification",
+                        "kind": "found",
+                        "category": "Demo keys",
+                        "location": "Synthetic campus desk",
+                        "event_date": date.today().isoformat(),
+                    },
+                )
+            )
+            report_id = UUID(created["id"])
+            results = data(await alice.call_tool("search_reports", {"q": title}))
+            assert results["total"] == 1 and results["items"] == [created]
+            assert (
+                data(await bob.call_tool("search_reports", {"q": title}))["total"] == 0
+            )
+        args = {"report_id": str(report_id)}
+        retrieved = data(await alice.call_tool("get_report", args))
+        assert retrieved["id"] == str(report_id) and retrieved["status"] == "open"
+        denied = await bob.call_tool("get_report", args)
+        assert denied.is_error and "Report not found" in denied.content[0].text
+    print(f"HTTPS verification passed. Synthetic report ID: {report_id}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("runtime_dir", type=Path)
+    parser.add_argument(
+        "--report-id",
+        type=UUID,
+        help="Check an existing synthetic report after restart",
+    )
+    args = parser.parse_args()
+    asyncio.run(verify(args.runtime_dir, args.report_id))

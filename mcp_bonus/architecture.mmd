@@ -1,0 +1,36 @@
+flowchart LR
+    C["Approved MCP client<br/>(Inspector / HTTPS client)<br/>trusts demo ca.crt + user bearer token"]
+
+    subgraph HOST["Docker host (local rehearsal :18443 / authorized EC2 :443 pending)"]
+      subgraph ING["ingress network"]
+        NGX["Nginx reverse proxy<br/>published :18443 or :443 -> :8443<br/>TLS 1.2/1.3, /mcp only, buffering off"]
+      end
+
+      subgraph EDGE["edge network (internal, 172.29.240.0/24)"]
+        MCP["MCP adapter (mcp_bonus.server)<br/>:18800, Streamable HTTP<br/>verifies proxy IP, Host, Origin, user bearer"]
+      end
+
+      subgraph API["api network (internal, 172.29.241.0/24)"]
+        FAST["Private FastAPI (create_mcp_demo_app)<br/>:18081, metadata routes + /health<br/>verifies adapter IP, API token, owner header"]
+      end
+
+      subgraph DATA["data network (internal)"]
+        MIG["mcp-migrate (one-shot)<br/>Alembic upgrade + GRANTs<br/>role: mcp_migrator"]
+        DB["PostgreSQL 18.6 (campus_mcp_demo)<br/>:5432, not published<br/>reports + mcp_report_owners"]
+        VOL[("Named volume<br/>demo-db")]
+      end
+
+      SEC["Private host runtime dir (.local-data, ignored)<br/>mounted read-only at /run/secrets/*"]
+    end
+
+    C -->|"HTTPS POST /mcp<br/>Authorization: Bearer &lt;user-token&gt;"| NGX
+    NGX -->|"HTTP :18800 (proxy IP 172.29.240.10)"| MCP
+    MCP -->|"HTTP :18081 (adapter IP 172.29.241.10)<br/>Bearer API token + X-Campus-MCP-User"| FAST
+    FAST -->|"TCP :5432 (role: mcp_runtime)"| DB
+    MIG -. "one-shot schema init" .-> DB
+    DB --- VOL
+    SEC -. "tls.crt, tls.key" .-> NGX
+    SEC -. "mcp_user_tokens, mcp_api_token" .-> MCP
+    SEC -. "mcp_api_token, mcp_runtime_password" .-> FAST
+    SEC -. "mcp_migrator_password" .-> MIG
+    SEC -. "bootstrap/migrator/runtime passwords" .-> DB
