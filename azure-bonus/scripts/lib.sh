@@ -27,7 +27,7 @@ source <(tr -d '\r' <"$BONUS_DIR/config.env")
 # shellcheck disable=SC1090
 [[ -f "$STATE_FILE" ]] && source "$STATE_FILE"
 
-: "${PREFIX:=campuslf}" "${LOCATION:=uaenorth}" "${VM_SIZE:=Standard_B2s}"
+: "${PREFIX:=campuslf}" "${LOCATION:=uaenorth}" "${VM_SIZE:=Standard_B2als_v2}"
 : "${VM_IMAGE:=Canonical:ubuntu-24_04-lts:server:latest}" "${ADMIN_USERNAME:=azureuser}"
 : "${APP_ACCESS:=admin}" "${VNET_CIDR:=10.20.0.0/16}"
 : "${PUBLIC_SUBNET_CIDR:=10.20.1.0/24}" "${PRIVATE_SUBNET_CIDR:=10.20.2.0/24}"
@@ -80,6 +80,10 @@ exists() { az "$@" -o none >/dev/null 2>&1; }
 native_path() {
   if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
+
+# curl on Windows is native too: with the path setting above, "-o /dev/null"
+# fails with exit code 23 and stops the script.
+NULL_FILE="$(native_path /dev/null)"
 
 save_state() {
   local key=$1 value=$2 tmp

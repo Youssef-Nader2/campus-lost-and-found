@@ -25,7 +25,7 @@ for _ in $(seq 1 10); do
   if curl -fsS --max-time 5 "$ORIGIN/health"; then echo; break; fi
   sleep 3
 done
-curl -fsS --max-time 5 -o /dev/null -w "Home page HTTP %{http_code}\n" "$ORIGIN/"
+curl -fsS --max-time 5 -o "$NULL_FILE" -w "Home page HTTP %{http_code}\n" "$ORIGIN/"
 
 log "Open the app in your browser: $ORIGIN/"
 echo "Use this host name, not the bare IP: the app checks the Host header against PUBLIC_ORIGIN."

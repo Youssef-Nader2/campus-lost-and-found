@@ -45,8 +45,10 @@ fi
 ok "$LOCATION can be used"
 
 log "VM size $VM_SIZE in $LOCATION"
+# Count only region-wide blocks. Student subscriptions often also carry a "Zone"
+# restriction, which does not matter here: 02-vm.sh does not pick a zone.
 sku="$(azv vm list-skus -l "$LOCATION" --size "$VM_SIZE" --resource-type virtualMachines \
-  --query "[?name=='$VM_SIZE'] | [0].{name:name, restricted:length(restrictions)}")"
+  --query "[?name=='$VM_SIZE'] | [0].{name:name, restricted:length(restrictions[?type=='Location'])}")"
 [[ -n "$sku" ]] || die "$VM_SIZE is not offered in $LOCATION. Try Standard_B2als_v2 or another region."
 read -r _ restricted <<<"$sku"
 [[ "$restricted" == "0" ]] || die "$VM_SIZE is restricted for this subscription in $LOCATION (SkuNotAvailable). Change VM_SIZE or LOCATION."

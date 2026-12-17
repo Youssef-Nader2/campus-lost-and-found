@@ -45,7 +45,9 @@ exists network private-dns zone show -g "$RG" -n "$PRIVATE_DNS_ZONE" \
 exists network private-dns link vnet show -g "$RG" -z "$PRIVATE_DNS_ZONE" -n "link-$VNET" \
   || run az network private-dns link vnet create -g "$RG" -z "$PRIVATE_DNS_ZONE" -n "link-$VNET" \
        --virtual-network "$VNET" --registration-enabled false -o none
-exists network private-endpoint dns-zone-group show -g "$RG" --endpoint-name "$PE" -n default \
+# Check the list: "dns-zone-group show" exits 0 with {} when the group is missing
+# (Azure CLI 2.94), so exists() would skip the create and leave the VM without DNS.
+[[ -n "$(azv network private-endpoint dns-zone-group list -g "$RG" --endpoint-name "$PE" --query "[?name=='default'].name")" ]] \
   || run az network private-endpoint dns-zone-group create -g "$RG" --endpoint-name "$PE" -n default \
        --private-dns-zone "$PRIVATE_DNS_ZONE" --zone-name blob -o none
 
