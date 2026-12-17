@@ -10,7 +10,7 @@ Save the files as `azure-bonus/evidence/screenshots/NN-name.png`. Before committ
 | 04 | `04-nsg-public-rules.png` | Portal → `nsg-…-public` → Inbound rules | 100 SSH from admin /32, 110 TCP 8080, 4000 Deny all | Network |
 | 05 | `05-nsg-private-rules.png` | Portal → `nsg-…-private` → Inbound rules | 443 from the public subnet only, deny all | Network |
 | 06 | `06-ip-flow-verify.png` | terminal, `10-verify.sh` | Allow for admin on 22/8080; Deny for other IP and for 5432/8001 | Network |
-| 07 | `07-vm-overview.png` | Portal → VM → Overview | Size Standard_B2s, Ubuntu 24.04, region, Trusted Launch, identity on | VM |
+| 07 | `07-vm-overview.png` | Portal → VM → Overview | Size Standard_B2als_v2, Ubuntu 24.04, region, Trusted Launch, identity on | VM |
 | 08 | `08-docker-ps.png` | terminal, `02`/`04` output or `stack.sh status` | `app` and `db` containers healthy, port 8080 | VM |
 | 09 | `09-app-browser-home.png` | browser at `http://<dns>:8080/` | Board page loaded from Azure (address bar visible, DNS partly blurred) | VM |
 | 10 | `10-app-browser-report.png` | browser | A synthetic report created on Azure, with a photo | VM |
