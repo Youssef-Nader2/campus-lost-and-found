@@ -10,7 +10,7 @@ require_state STORAGE_ACCOUNT
 BLOB_URL="https://${STORAGE_ACCOUNT}.blob.core.windows.net"
 SAS_FILE="$STATE_DIR/sas-url.txt"
 redact() { sed -E 's/sig=[^&]+/sig=REDACTED/'; }
-code() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$@"; }
+code() { curl -s -o "$NULL_FILE" -w '%{http_code}' --max-time 15 "$@"; }
 
 if [[ "${1:-}" == "revoke" ]]; then
   [[ -f "$SAS_FILE" ]] || die "No SAS issued yet"

@@ -33,7 +33,9 @@ echo "Token received (not printed)."
 
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 echo "== Create backup set $stamp =="
-bash "$STACK" compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' >"$WORK/campus-db.dump"
+# </dev/null: this script arrives on stdin (ssh ... bash -s), and "exec -T" would
+# read the rest of it, ending the run here with exit 0 and nothing uploaded.
+bash "$STACK" compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' </dev/null >"$WORK/campus-db.dump"
 tar -C /datadisk -czf "$WORK/photos.tar.gz" photos
 ( cd "$WORK" && sha256sum campus-db.dump photos.tar.gz >SHA256SUMS )
 ls -l "$WORK"

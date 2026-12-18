@@ -38,8 +38,8 @@
 
   <rect x="24" y="250" width="190" height="66" rx="10" class="box"/>
   <text x="40" y="276" class="h">Other internet hosts</text>
-  <text x="40" y="296" class="s">Denied by NSG (SSH, 5432, 8001;</text>
-  <text x="40" y="310" class="s">8080 too when APP_ACCESS=admin)</text>
+  <text x="40" y="296" class="s">Denied by the NSG:</text>
+  <text x="40" y="310" class="s">22, 8080, 5432 and 8001</text>
 
   <rect x="24" y="360" width="190" height="80" rx="10" class="box"/>
   <text x="40" y="386" class="h">Azure Resource Manager</text>
@@ -66,7 +66,7 @@
   <!-- VM -->
   <rect x="300" y="246" width="420" height="200" rx="10" class="box" stroke="#334155"/>
   <text x="314" y="268" class="h">VM vm-campuslf-app</text>
-  <text x="314" y="286" class="s">Ubuntu 24.04 LTS, Standard_B2s (2 vCPU, 4 GiB), Trusted Launch,</text>
+  <text x="314" y="286" class="s">Ubuntu 24.04 LTS, Standard_B2als_v2 (2 vCPU, 4 GiB), Trusted Launch,</text>
   <text x="314" y="300" class="s">SSH key only, system-assigned managed identity, auto-shutdown</text>
   <rect x="314" y="312" width="190" height="78" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
   <text x="324" y="332" class="lbl">Docker Compose</text>
@@ -77,8 +77,8 @@
   <text x="526" y="332" class="lbl">Disks</text>
   <text x="526" y="350" class="s">OS disk 30 GiB Standard SSD</text>
   <text x="526" y="366" class="s">Data disk 8 GiB Standard SSD</text>
-  <text x="526" y="382" class="s">LUN 0 -&gt; /datadisk (postgres, photos)</text>
-  <text x="314" y="412" class="s">Private IP 10.20.1.4 (dynamic)  |  NIC has no NSG: the subnet NSG is the single policy point</text>
+  <text x="526" y="382" class="s">LUN 0 -&gt; /datadisk (DB, photos)</text>
+  <text x="314" y="412" class="s">Private IP 10.20.1.4  |  NSG on the subnet, none on the NIC</text>
   <text x="314" y="430" class="s">.env with generated DB password + CSRF secret stays on the VM (root, 0600)</text>
 
   <!-- Public IP -->
@@ -180,11 +180,11 @@
   <line x1="214" y1="266" x2="282" y2="266" class="line dash" stroke="#dc2626"/>
   <text x="244" y="262" class="lbl" fill="#dc2626">X</text>
   <!-- laptop -> ARM -->
-  <line x1="119" y1="202" x2="119" y2="358" class="line" marker-end="url(#arrow)"/>
-  <text x="126" y="232" class="lbl">az CLI</text>
+  <path d="M24,170 H12 V400 H22" class="line" marker-end="url(#arrow)"/>
+  <text x="24" y="342" class="lbl">az CLI</text>
   <!-- laptop -> storage (upload / SAS) -->
-  <path d="M214,120 C 600,70 1000,70 1085,122" class="blue" marker-end="url(#arrowBlue)"/>
-  <text x="880" y="80" class="lbl" fill="#0f6cbd">upload / download / SAS over HTTPS (admin IP allowed)</text>
+  <path d="M214,118 C 232,82 250,74 290,74 L 1040,74 C 1070,74 1085,90 1085,122" class="blue" marker-end="url(#arrowBlue)"/>
+  <text x="880" y="67" class="lbl" fill="#0f6cbd">upload / download / SAS over HTTPS (admin IP allowed)</text>
   <!-- VM -> PE -->
   <line x1="700" y1="446" x2="700" y2="510" class="blue" marker-end="url(#arrowBlue)"/>
   <text x="708" y="476" class="lbl" fill="#0f6cbd">backups (managed identity)</text>

@@ -8,7 +8,7 @@ flowchart LR
     pip["Public IP Standard static<br/>+ DNS name :8080"]
     subgraph VNET["VNet vnet-campuslf 10.20.0.0/16"]
       subgraph PUB["snet-public 10.20.1.0/24 + nsg-campuslf-public<br/>22 from admin /32, 8080 from admin /32, deny rest"]
-        vm["VM vm-campuslf-app<br/>Ubuntu 24.04, Standard_B2s, Trusted Launch<br/>Docker Compose: app (FastAPI) + db (PostgreSQL)<br/>system-assigned managed identity"]
+        vm["VM vm-campuslf-app<br/>Ubuntu 24.04, Standard_B2als_v2, Trusted Launch<br/>Docker Compose: app (FastAPI) + db (PostgreSQL)<br/>system-assigned managed identity"]
         osd[("OS disk 30 GiB")]
         dd[("Data disk 8 GiB<br/>/datadisk")]
       end

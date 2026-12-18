@@ -5,14 +5,14 @@ Every command below is run by the scripts in `azure-bonus/scripts/`. Each run is
 | # | Command (shortened) | Service | Purpose | Script |
 |---|---|---|---|---|
 | 1 | `az login`, `az account show` | Entra ID / ARM | Sign in and confirm which subscription will be billed. | 00 |
-| 2 | `az vm list-skus -l <region> --size Standard_B2s` | Compute | Check that the VM size is offered and not restricted for this subscription before creating anything. | 00 |
+| 2 | `az vm list-skus -l <region> --size Standard_B2als_v2` | Compute | Check that the VM size is offered and not restricted for this subscription before creating anything. | 00 |
 | 3 | `az vm list-usage -l <region>` | Compute | Show the vCPU quota already used and the limit. | 00 |
 | 4 | `az provider register --namespace Microsoft.Network` | ARM | Enable the resource providers the subscription needs. | 00 |
 | 5 | `az group create -n rg-campuslf-azure-bonus` | ARM | One resource group (with tags) for every resource, so cost tracking and cleanup take one command. | 01 |
 | 6 | `az network nsg create` / `az network nsg rule create` | Virtual Network | Create the subnet firewalls. Rules: SSH 22 from the admin /32 only, app 8080, explicit deny of everything else. | 01 |
 | 7 | `az network vnet create` / `az network vnet subnet create` | Virtual Network | Create the 10.20.0.0/16 VNet, the public subnet (VM) and the private subnet (private endpoint, no default outbound access), each with its NSG. | 01 |
 | 8 | `az network public-ip create --sku Standard --allocation-method Static --dns-name` | Virtual Network | Stable public address and DNS name for the browser and for `PUBLIC_ORIGIN`. | 02 |
-| 9 | `az vm create --image Ubuntu 24.04 --size Standard_B2s --ssh-key-values --assign-identity [system] --custom-data cloud-init.yaml --security-type TrustedLaunch` | Compute | Create the Linux VM with key-only SSH, a managed identity, Secure Boot/vTPM, and Docker installed by cloud-init on first boot. | 02 |
+| 9 | `az vm create --image Ubuntu 24.04 --size Standard_B2als_v2 --ssh-key-values --assign-identity [system] --custom-data cloud-init.yaml --security-type TrustedLaunch` | Compute | Create the Linux VM with key-only SSH, a managed identity, Secure Boot/vTPM, and Docker installed by cloud-init on first boot. | 02 |
 | 10 | `az vm auto-shutdown --time 2000` | Compute / DevTest Labs | Deallocate the VM every evening so a forgotten VM stops costing compute. | 02 |
 | 11 | `az vm run-command invoke --scripts "cat /etc/ssh/ssh_host_ed25519_key.pub"` | Compute | Read the VM's SSH host key through the authenticated Azure control plane, so the first SSH connection is verified and not trusted blindly. | 02 |
 | 12 | `az disk create --size-gb 8 --sku StandardSSD_LRS` | Compute (Managed Disks) | Create the persistent data disk, separate from the OS disk. | 03 |
