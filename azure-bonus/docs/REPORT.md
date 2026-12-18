@@ -1,10 +1,10 @@
 # Campus Lost & Found on Microsoft Azure
 
-**CSE363 Cloud Computing, Azure bonus technical report** · Submitted by: ⟦FILL: names and IDs⟧ · 17 December 2026
+**CSE363 Cloud Computing, Azure bonus technical report** · Submitted by: ⟦FILL: names and IDs⟧ · 17 December 2026, updated 18 December
 
 ## 1. Objective and result
 
-Our main project runs on AWS. For this bonus we moved **the same application, with no code changes**, to Azure: a FastAPI web app and PostgreSQL in Docker Compose. Only the infrastructure is new. It is created by numbered Azure CLI scripts (`azure-bonus/scripts/00` to `10`), all in one resource group, with synthetic data only. We ran it on 17 December 2026 on an Azure for Students subscription. Every Azure result below was observed in that run, and the AWS facts come from our project records; screenshot numbers refer to `azure-bonus/evidence/screenshots/`.
+Our main project runs on AWS. For this bonus we moved **the same application, with no code changes**, to Azure: a FastAPI web app and PostgreSQL in Docker Compose. Only the infrastructure is new. It is created by numbered Azure CLI scripts (`azure-bonus/scripts/00` to `10`), all in one resource group, with synthetic data only. We ran it on 17 December 2026 on an Azure for Students subscription, and it was still running when we checked it again on 18 December. Every Azure result below was observed in that run, and the AWS facts come from our project records; screenshot numbers refer to `azure-bonus/evidence/screenshots/`.
 
 ![Azure resources and how they connect](architecture.png)
 
@@ -38,7 +38,7 @@ We checked the rules with Network Watcher's IP flow verify, and by probing the p
 | SSH 22 or app 8080 from another internet address | Denied | Deny-All-Other-Inbound (4000) |
 | PostgreSQL 5432 or admin 8001, even from our IP | Denied; ports closed | Deny-All-Other-Inbound (4000) |
 
-Administrative access has three layers: SSH is open to one address only, it accepts only our key, and the VM's host key was read through Azure's authenticated Run Command before the first connection.
+Administrative access has three layers: SSH is open to one address only, it accepts only our key, and the VM's host key was read through Azure's authenticated Run Command before the first connection. Limiting access by address has a practical cost: the next day our home connection had a new public IP, so the firewall refused us too. The rule must be updated whenever that happens.
 
 | Concept | AWS (main project) | Azure (this bonus) |
 |---|---|---|
@@ -49,12 +49,15 @@ Administrative access has three layers: SSH is open to one address only, it acce
 
 ## 4. Storage, persistence and recovery
 
-**Managed disk.** A separate 8 GiB disk is attached at LUN 0 and mounted at `/datadisk` by filesystem UUID (11, 12). It holds the PostgreSQL files and the photos. The setup script formats a disk only if it is blank: a second run kept the existing filesystem. We compared a fingerprint of all 10 reports before and after two tests:
+**Managed disk.** A separate 8 GiB disk is attached at LUN 0 and mounted at `/datadisk` by filesystem UUID (11, 12). It holds the PostgreSQL files and the photos. The setup script formats a disk only if it is blank: a second run kept the existing filesystem. We compared a fingerprint of all 10 reports before and after the first two tests:
 
 | Persistence test | Result |
 |---|---|
 | Delete and recreate both containers | Same 10 reports, same fingerprint |
 | Stop (deallocate) the VM, then start it | Same 10 reports and same address; app healthy 54 seconds after the start command |
+| Leave it running for 34 hours | Both containers healthy with no restarts; still 10 reports, 7 with photos |
+
+Mounting by UUID mattered in practice. After the restart Linux named the disk `/dev/sda` instead of `/dev/sdb`, and it was still mounted in the right place.
 
 **Snapshot and recovery.** We created report A, stopped the app so the database files were consistent, took an incremental snapshot, and then created report B. Next we detached the data disk to simulate losing it. The app **refused to start** without its disk, instead of silently writing to the OS disk. We built a new disk from the snapshot, attached it and started the app. Report A was back, report B was gone, and all 7 photos opened (13, 14a, 14b, 15). The snapshot command took 17 seconds and the full restore 54 seconds. The original disk was kept.
 
@@ -104,7 +107,17 @@ All resources were created with the Azure CLI. [cli-commands.md](cli-commands.md
 
 **A limit of this comparison:** on AWS the app stores photos directly in S3. It has no Azure Blob mode, so on Azure the photos stay on the managed disk and Blob holds backups and shared files.
 
-**Cost.** At list prices our setup costs about **$0.066 per hour** while running: VM $0.0451, private endpoint $0.01, public IP $0.005 and three disks $0.006. Blob and snapshot storage add very little at this size. With the VM stopped it still costs about $0.02 per hour, or $0.50 a day, mostly for the endpoint and the IP. A daily auto-shutdown limits forgotten hours (26). Azure had not yet recorded any charge when this was written. Final cost after cleanup: ⟦FILL: from Cost Management⟧.
+**Cost.** At list prices our setup costs about **$0.066 per hour**, or $1.58 a day, while running. Azure Cost Management then showed what we were really charged:
+
+| Service | 17 December, the first full day |
+|---|---|
+| Virtual machine | $1.08 |
+| Private endpoint and public IP | $0.35 |
+| Disks and storage | $0.16 |
+| Private DNS zone | $0.02 |
+| **Total** | **$1.61** |
+
+The estimate and the charge differ by 3 cents. The total recorded by midday on 18 December was $1.95, all paid from student credit. With the VM stopped, the setup still costs about $0.50 a day, mostly for the endpoint and the IP. We first used a daily auto-shutdown (26), then turned it off so the app stays available for the demo recording. Final cost after cleanup: ⟦FILL: from Cost Management⟧.
 
 ## 7. Problems we met and fixed
 
@@ -120,5 +133,5 @@ Claude Code (Anthropic) wrote the scripts, the Compose override, the diagram and
 ## References
 
 - Microsoft Learn: [Network security groups](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview), [IP flow verify](https://learn.microsoft.com/en-us/azure/network-watcher/ip-flow-verify-overview), [Private endpoint DNS](https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-dns), [User delegation SAS](https://learn.microsoft.com/en-us/rest/api/storageservices/create-user-delegation-sas), [Roles for blob data](https://learn.microsoft.com/en-us/azure/storage/blobs/assign-azure-role-data-access), [Incremental snapshots](https://learn.microsoft.com/en-us/azure/virtual-machines/disks-incremental-snapshots).
-- Prices: [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices), UAE North, read on 17 December 2026.
+- Prices: [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices), UAE North, read on 17 December 2026. Charges: Azure Cost Management for our resource group, read on 18 December 2026.
 - Our AWS records: `docs/member-2/network-as-built.md`, `docs/member-3/PHASE_02_IAM_MATRIX.md`, `docs/member-3/PHASE_05_FINAL_REPORT.md`, `docs/integration-cost-review.md`, and the S3 checks in `docs/aws-release/AWS_REDEPLOYMENT_REPORT.md` (branch `codex/aws-release-preflight`).
