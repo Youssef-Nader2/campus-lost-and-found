@@ -26,7 +26,7 @@ Update this log with actual individual work, dates and commit/evidence reference
 
 On 2026-12-17, the user specified and authorized the local MCP bonus and reported that manual tests passed for `create_report`, `search_reports`, and `get_report` in the official MCP Inspector. Codex implemented and tested the local service and the separate Docker HTTPS Compose demo on `feature/mcp-bonus` using synthetic data, and an AI assistant finalized the secret audit, architecture diagram, and handover documentation. AWS EC2 port 443 deployment, push/merge into `main`, student contributor identity, and independent team review remain pending. [MCP setup and handover](mcp_bonus/README.md) · [HTTPS deployment guide](mcp_bonus/deploy/README.md)
 
-On 2026-12-19, Claude Code completed the in-app AI agent, the public Caddy/Let's Encrypt profile, and the bonus README and diagram on `feature/mcp-bonus`, and validated them locally (see AI_ASSISTANCE.md). The public deployment, the Claude and Codex demos, the demo video, the student's name and an independent review remain to be recorded.
+On 2026-12-19, Claude Code completed the in-app AI agent, the public Caddy/Let's Encrypt profile, and the bonus README and diagram on `feature/mcp-bonus`, and validated them locally (see AI_ASSISTANCE.md). Later that day it was deployed to AWS Learner Lab (with instructor approval confirmed by the user) and verified with the agent and Codex. The Claude connector, the demo video, the student's name and an independent review remain to be recorded. [Status](mcp_bonus/HANDOVER.md)
 
 ## Student identity and independent review — team completion required
 
