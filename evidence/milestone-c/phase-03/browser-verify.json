@@ -1,0 +1,9 @@
+{
+  "post_recovery_health_http": 200,
+  "detail_http": 200,
+  "resolved_api_http": 200,
+  "resolved_status": "resolved",
+  "signed_photo_http": 200,
+  "unsigned_photo_http": 403,
+  "image_sha256": "e05a1bdea785b58a52430b8543dac2806506f762112edcb95aff574c77555b47"
+}

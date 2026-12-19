@@ -1,0 +1,3 @@
+2026-12-19T19:03:42Z Runtime identity: LabRole (STS verified; provider=iam-role; profile=LabInstanceProfile)
+2026-12-19T19:03:43Z Allowed action: PASS (s3:HeadObject via s3:GetObject; HTTP 200; image/png; 1351 bytes)
+2026-12-19T19:03:43Z Denied action: PASS (iam:GetPolicy attachment 1; HTTP 403; AccessDenied)

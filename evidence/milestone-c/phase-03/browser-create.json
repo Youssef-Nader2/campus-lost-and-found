@@ -1,0 +1,13 @@
+{
+  "home_http": 200,
+  "health_http": 200,
+  "create_http": 303,
+  "search_filter": "matched synthetic fixture; unrelated category excluded it",
+  "detail_http": 200,
+  "signed_photo_http": 200,
+  "unsigned_photo_http": 403,
+  "signing_expiry_seconds": 900,
+  "photo_bytes": 1305,
+  "image_sha256": "e05a1bdea785b58a52430b8543dac2806506f762112edcb95aff574c77555b47",
+  "page_errors": 0
+}

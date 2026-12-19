@@ -1,0 +1,1 @@
+2026-12-19T19:03:56Z TUNNEL=strict SSH; loopback 18001 ready; owned process recorded
