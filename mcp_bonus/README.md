@@ -12,6 +12,15 @@ This folder holds the optional CSE363 bonus (Bonus guide pp. 1–4): a remote **
 | Architecture diagram | [`architecture.mmd`](architecture.mmd) (rendered below) |
 | Tests | [`test_agent_loop.py`](test_agent_loop.py), [`test_audit_logging.py`](test_audit_logging.py), [`smoke_test.py`](smoke_test.py), [`deploy/verify.py`](deploy/verify.py) |
 
+## Deployed endpoint
+
+| | URL |
+|---|---|
+| MCP server (Streamable HTTP) | `https://44-211-52-27.sslip.io/mcp` |
+| In-app AI agent | `https://44-211-52-27.sslip.io/agent/` |
+
+Deployed on 2026-12-19 to an AWS Learner Lab EC2 instance (`t3.small`, Ubuntu 24.04, `us-east-1`, with instructor approval). The security group allows inbound 443 from anywhere and SSH from the admin IP only. The Let's Encrypt certificate is valid until 2027-03-19. The Learner Lab gives the instance a new public IP after every stop/start, which changes the host name; see [Troubleshooting](#troubleshooting). In the sections below, `HOST` means `44-211-52-27.sslip.io`.
+
 ## Architecture
 
 ```mermaid
