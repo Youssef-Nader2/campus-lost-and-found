@@ -80,4 +80,4 @@ Close your browser sessions and loopback tunnel. From Windows:
 .\scripts\verify-aws-storage.ps1
 ```
 
-Expect stopped EC2, the saved SSH-only rule, no temporary SSH/web/EIC rules, and retained EBS, snapshot and S3. If the guard reused an already running instance, use `-StopPreexistingInstance` only for an authorized stop. Individual explanations, actual contributions and academic assessment remain for each team member and the instructor.
+Expect stopped EC2, the saved SSH-only rule, no temporary SSH/web/EIC rules, and retained EBS, snapshot and S3. The final independent stopped-state check passed at 23:22 UTC on December 19, 2026. If the guard reused an already running instance, use `-StopPreexistingInstance` only for an authorized stop. Individual explanations, actual contributions and academic assessment remain for each team member and the instructor.

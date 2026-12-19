@@ -1,0 +1,58 @@
+EC2 status: instance and system checks OK.
+VPC: exact project public subnet routes to its IGW; private subnet has only its local route.
+Security group: current operator IPv4 /32 for HTTP 8080 and direct SSH; no internet DB/admin ingress.
+Guest access: strict SSH and EC2 Instance Connect helper verified; AWS-managed us-east-1 IPv4 prefix on TCP 22; SSM agent online.
+External TCP 8080: HTTP 200 ready.
+Guest: PostgreSQL has no host listener or port binding; admin listens only on 127.0.0.1:8001.
+External TCP 5432: timeout (corroborated by SG and guest checks).
+External TCP 8001: timeout (corroborated by SG and guest checks).
+Strict SSH admin tunnel: HTTP 401 authentication challenge.
+CloudWatch: latest 5-minute EC2 CPU average 14.26%.
+Overall network: PASS
+PASS: project ingress baseline restored and cleanup verified. Retained EBS, snapshot, S3, and instance resources were not deleted.
+2026-12-19T23:16:50Z campus-lab authentication: PASS (operator preflight)
+2026-12-19T23:16:56Z EC2, LabInstanceProfile, IMDSv2 and SSH-only security group: PASS (initial EC2 state=stopped)
+2026-12-19T23:16:59Z S3 project bucket: PASS (versioning and all four Block Public Access settings enabled)
+2026-12-19T23:17:00Z IAM denial target: PASS (customer-managed attachment verified on LabRole)
+EBS: exact attached encrypted 8 GiB gp3 data volume.
+Snapshot: existing encrypted data snapshot completed. No restore was run.
+S3: versioning enabled; SSE-S3 default encryption; bucket-owner enforced; all four Block Public Access settings enabled.
+Overall operator storage: PASS
+PASS: existing project application is healthy at [operator endpoint withheld]
+Admin remains loopback-only on the instance; use the strict-SSH tunnel command in the README.
+Use stop-aws.ps1 to remove temporary ingress and stop the project instance when the validation window ends.
+Persistence PASS: boot identity changed; four installed commands and protected probe/config checksums unchanged.
+EC2: verified target; Linux 6.12.115-140.213.amzn2023.x86_64; deployed revision 72a371c3220e7bacfdc9aca03954f7ebbc84bc1b
+Docker Engine 25.0.18; Docker Compose 5.8.1
+Compose: campus-lf-app-1 running healthy exit=0
+Compose: campus-lf-db-1 running healthy exit=0
+Compose: campus-lf-migrate-1 exited exit=0
+Application HTTP 200 ready; PostgreSQL ready; migration exited 0 (20261129_01)
+App logs: startup=observed; health 200=observed
+DB logs: ready=observed
+Bindings: app loopback 8000; DB 5432 unpublished; admin 8001 loopback only when enabled.
+Storage: PostgreSQL uses the verified persistent XFS/EBS bind.
+Overall: PASS
+2026-12-19T23:21:17Z Runtime identity: LabRole (STS verified; provider=iam-role; profile=LabInstanceProfile)
+2026-12-19T23:21:17Z Allowed action: PASS (s3:HeadObject via s3:GetObject; HTTP 200; image/png; 1351 bytes)
+2026-12-19T23:21:17Z Denied action: PASS (iam:GetPolicy attachment 1; HTTP 403; AccessDenied)
+Overall IAM demo: PASS
+EBS: exact device serial; UUID-based XFS guard; PostgreSQL data bind confirmed.
+Photo: app redirect 307; SigV4 expiry 900s; signed GET 200; unsigned GET 403; PNG 1351 bytes; SSE-S3
+Photo SHA-256: 47a6c523e1301905f32ba3c04ac811dc3c16b5860d85947e24367560dfc4168f (matches retained synthetic evidence)
+Operator: verify-aws-storage.ps1 checks EBS encryption, snapshot and private S3 controls.
+Overall: PASS
+Recovery preflight: verified release; guard; healthy app/DB; disk free at least 5142 MiB; memory available 1295 MiB.
+Photo: app redirect 307; SigV4 expiry 900s; signed GET 200; unsigned GET 403; PNG 1351 bytes; SSE-S3
+Photo SHA-256: 47a6c523e1301905f32ba3c04ac811dc3c16b5860d85947e24367560dfc4168f (matches retained synthetic evidence)
+Overall: PASS (read-only recovery preflight)
+PASS: project ingress baseline restored and cleanup verified. Retained EBS, snapshot, S3, and instance resources were not deleted.
+2026-12-19T23:21:54Z campus-lab authentication: PASS (operator preflight)
+2026-12-19T23:22:01Z EC2, LabInstanceProfile, IMDSv2 and SSH-only security group: PASS (initial EC2 state=stopped)
+2026-12-19T23:22:03Z S3 project bucket: PASS (versioning and all four Block Public Access settings enabled)
+2026-12-19T23:22:04Z IAM denial target: PASS (customer-managed attachment verified on LabRole)
+EBS: exact attached encrypted 8 GiB gp3 data volume.
+Snapshot: existing encrypted data snapshot completed. No restore was run.
+S3: versioning enabled; SSE-S3 default encryption; bucket-owner enforced; all four Block Public Access settings enabled.
+Overall operator storage: PASS
+2026-12-19T23:22:36.8108584Z Independent final check: EC2 stopped; exact saved SSH only; temporary SSH/web/EIC gone; no guard record or local admin tunnel.
