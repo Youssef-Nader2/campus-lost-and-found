@@ -1,5 +1,7 @@
 # Separate HTTPS demo for EC2
 
+> **Public deployment for the bonus (Claude, Codex, agent):** use the `public` profile, with Caddy on 443, a Let's Encrypt certificate and the in-app agent. Its steps are in [../README.md#deploy-public-https-on-port-443](../README.md#deploy-public-https-on-port-443). This page describes the `local` profile (Nginx with a generated demo CA). `prepare.py` without `--public` selects it automatically through `COMPOSE_PROFILES=local`.
+
 This Compose project runs Nginx, the MCP adapter, a private FastAPI instance, and PostgreSQL on one host. Only Nginx is published. The FastAPI instance uses its own PostgreSQL volume and report ownership table. The existing project can continue using its own containers and storage. Use synthetic data throughout this demo.
 
 ## Local rehearsal

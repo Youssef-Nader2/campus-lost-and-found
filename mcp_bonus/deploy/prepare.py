@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 from datetime import UTC, datetime, timedelta
 from ipaddress import IPv4Address
@@ -93,7 +94,25 @@ def main():
     )
     parser.add_argument("--bind", type=IPv4Address, default=IPv4Address("127.0.0.1"))
     parser.add_argument("--port", type=int, default=18443)
+    parser.add_argument(
+        "--public",
+        action="store_true",
+        help="Public mode: Caddy on 443 with a Let's Encrypt certificate for --host, "
+        "plus the in-app AI agent",
+    )
+    parser.add_argument(
+        "--tls",
+        choices=("acme", "internal"),
+        default="acme",
+        help="Public mode only: 'internal' uses Caddy's test CA for a local rehearsal",
+    )
     args = parser.parse_args()
+    if args.public:
+        if isinstance(host_identity(args.host.lower()), x509.IPAddress):
+            parser.error("--public needs a DNS name, e.g. 203-0-113-7.sslip.io")
+        args.port = 443
+        if args.bind == IPv4Address("127.0.0.1") and args.tls == "acme":
+            args.bind = IPv4Address("0.0.0.0")
     host = args.host.lower()
     identity = host_identity(host)
     if not 1 <= args.port <= 65535:
@@ -110,6 +129,8 @@ def main():
         "mcp_api_token",
     ):
         files[name] = token_urlsafe(32).encode()
+    # The LLM key is read from the operator's environment, never from a file in Git.
+    files["llm_api_key"] = os.environ.get("LLM_API_KEY", "").strip().encode()
     files["mcp_user_tokens"] = json.dumps(
         {user: token_urlsafe(32) for user in ("alice", "bob")}
     ).encode()
@@ -124,11 +145,22 @@ def main():
         f"MCP_DEMO_RUNTIME_DIR='{runtime.as_posix()}'\n"
         f"MCP_DEMO_BIND_IP={args.bind}\n"
         f"MCP_DEMO_HTTPS_PORT={args.port}\n"
-        f"MCP_DEMO_PUBLIC_ORIGIN={origin}\n",
+        f"MCP_DEMO_PUBLIC_ORIGIN={origin}\n"
+        + (
+            f"COMPOSE_PROFILES=public\n"
+            f"MCP_PUBLIC_HOST={host}\n"
+            f"MCP_TLS={args.tls}\n"
+            if args.public
+            else "COMPOSE_PROFILES=local\n"
+        ),
         encoding="utf-8",
     )
     (runtime / ".env").chmod(0o600)
-    print(f"Prepared {runtime}\nDemo endpoint: {origin}/mcp")
+    print(f"Prepared {runtime}\nMCP endpoint: {origin}/mcp")
+    if args.public:
+        print(f"Agent page:   {origin}/agent/")
+        if not files["llm_api_key"]:
+            print("LLM_API_KEY was not set: write the key to llm_api_key before 'up'.")
 
 
 if __name__ == "__main__":

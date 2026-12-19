@@ -40,4 +40,6 @@ Runtime dependencies were updated, including FastAPI and Starlette, after adviso
 
 The MCP audit log records tool calls with the known tool name or `unknown` and an outcome. Authentication rejections use a fixed reason. The audit excludes bearer tokens, arguments, report contents, and request URLs.
 
+The bonus `public` Compose profile replaces Nginx with Caddy on 443, which holds a Let's Encrypt certificate for `MCP_PUBLIC_HOST` and routes only `/mcp` (to the adapter) and `/agent*` (to the in-app agent). The agent calls the same public `/mcp` URL through Caddy with the signed-in user's own bearer token, so it gets the same per-user scope as Claude and Codex. It reads the tool list from `tools/list` on every run and keeps only an LLM API key in its Compose secret. [Bonus README](../mcp_bonus/README.md)
+
 The [separate HTTPS demo](../mcp_bonus/deploy/README.md) uses opt-in container entry points and a dedicated `campus_mcp_demo` PostgreSQL volume. Only Nginx publishes HTTPS. The adapter verifies the proxy peer and configured public Host and Origin, and the private API verifies the adapter peer and internal service credential. The migration role manages the demo tables. The runtime role can read and insert reports and ownership rows.

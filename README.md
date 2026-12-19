@@ -238,9 +238,9 @@ See the [local validation](evidence/member-1/phase-06/validation.md), [security 
 
 Review the [proposal](docs/proposal.md) ([original proposal PDF with historical status](docs/proposal.pdf)), [Member 1 consolidated report](docs/MEMBER_1_FINAL_REPORT.md), [remediation status](docs/security-remediation-status.md), [current validation](evidence/member-1/phase-07/validation.md) and handoffs for [M2](docs/handoffs/member-2.md), [M3](docs/handoffs/member-3.md), [M4](docs/handoffs/member-4.md), [M5](docs/handoffs/member-5.md) and [M6](docs/handoffs/member-6.md). The local research candidate's 19-high scan result is historical; M4's later scan and its remaining findings are recorded in the M6 report. M6 completed a bounded integrated AWS verification, but no production release is claimed. The student reported project approval; names, contributions, independent review and course submission remain human actions.
 
-## Optional local MCP bonus
+## Optional bonus: AI agent and MCP server
 
-The MCP adapter serves three report tools over Streamable HTTP with per-user bearer tokens against a disposable PostgreSQL dataset. See the [local MCP setup, architecture, and handover checklist](mcp_bonus/README.md), the [MCP architecture diagram](mcp_bonus/architecture.mmd), and the [separate Docker HTTPS demo guide](mcp_bonus/deploy/README.md).
+The MCP server serves three report tools (`search_reports`, `get_report`, `create_report`) over Streamable HTTP at `https://HOST/mcp`, with one bearer token per user. An in-app AI agent at `https://HOST/agent/` discovers those tools at runtime and chains them in a tool-calling loop, and Claude and Codex connect to the same URL. The [bonus README](mcp_bonus/README.md) covers the tools, deployment, Claude and Codex setup, the demo checklist and troubleshooting. The [architecture diagram](mcp_bonus/architecture.mmd) shows the components and where authentication happens.
 
 ## AWS infrastructure and handoffs
 

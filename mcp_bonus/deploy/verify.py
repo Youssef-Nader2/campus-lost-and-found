@@ -18,7 +18,7 @@ def data(result):
     return result.structured_content
 
 
-async def verify(runtime: Path, report_id: UUID | None):
+async def verify(runtime: Path, report_id: UUID | None, ca_file: Path | None = None):
     env = dict(
         line.split("=", 1)
         for line in (runtime / ".env").read_text(encoding="utf-8").splitlines()
@@ -27,7 +27,11 @@ async def verify(runtime: Path, report_id: UUID | None):
     origin = env["MCP_DEMO_PUBLIC_ORIGIN"]
     endpoint = f"{origin}/mcp"
     tokens = json.loads((runtime / "mcp_user_tokens").read_text(encoding="utf-8"))
-    tls = ssl.create_default_context(cafile=str(runtime / "ca.crt"))
+    # Local profile: trust the generated demo CA. Public profile: the certificate
+    # is publicly trusted (Let's Encrypt), unless --ca names a test CA.
+    if ca_file is None and env.get("COMPOSE_PROFILES") != "public":
+        ca_file = runtime / "ca.crt"
+    tls = ssl.create_default_context(cafile=str(ca_file) if ca_file else None)
     settings = {"verify": tls, "timeout": 10, "trust_env": False}
     alice_headers = {"Authorization": f"Bearer {tokens['alice']}"}
     bob_headers = {"Authorization": f"Bearer {tokens['bob']}"}
@@ -43,9 +47,12 @@ async def verify(runtime: Path, report_id: UUID | None):
             await http.get(f"{origin}/reports", headers=alice_headers)
         ).status_code == 404
         for header in ({"Origin": "https://invalid.test"}, {"Host": "invalid.test"}):
-            assert (
-                await http.post(endpoint, headers={**alice_headers, **header})
-            ).status_code == 403
+            # Nginx forwards a foreign Host and the adapter answers 403; Caddy
+            # never routes a foreign Host to the adapter and sends an empty reply.
+            reply = await http.post(endpoint, headers={**alice_headers, **header})
+            assert reply.status_code == 403 or (
+                "Host" in header and not reply.content
+            ), reply.status_code
 
     async with (
         httpx2.AsyncClient(
@@ -97,5 +104,6 @@ if __name__ == "__main__":
         type=UUID,
         help="Check an existing synthetic report after restart",
     )
+    parser.add_argument("--ca", type=Path, help="Extra CA file to trust (rehearsal)")
     args = parser.parse_args()
-    asyncio.run(verify(args.runtime_dir, args.report_id))
+    asyncio.run(verify(args.runtime_dir, args.report_id, args.ca))
