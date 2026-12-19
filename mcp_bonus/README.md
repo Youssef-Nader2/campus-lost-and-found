@@ -218,6 +218,8 @@ Both return `HTTP/2 401`, `www-authenticate: Bearer` and `{"error":"Authenticati
 
 ## Demo video checklist (Bonus guide p. 3)
 
+Ready-made Windows scripts: [`demo/codex-demo.ps1`](demo/codex-demo.ps1) loads the token without printing it and opens Codex. [`demo/reject-demo.ps1`](demo/reject-demo.ps1) shows both 401 cases. Run them with `powershell -ExecutionPolicy Bypass -File <script>`.
+
 1. The agent page: enter the token (a password field, so it is hidden), run the wallet task, and show the discovered tools, `search_reports` → `create_report`, and the answer.
 2. Claude: the connector settings (token hidden), then a chat where Claude calls `search_reports` and `create_report`.
 3. Codex: `/mcp` listing the tools, then a tool call.
