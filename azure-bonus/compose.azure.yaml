@@ -1,0 +1,34 @@
+# Azure override for the main project's compose.yaml. Used only on the Azure VM:
+#   docker compose -f compose.yaml -f azure-bonus/compose.azure.yaml ...
+# Database files and photos live on the Azure Managed Disk mounted at /datadisk.
+# create_host_path: false makes the stack fail closed if the disk is not mounted,
+# instead of silently writing to the OS disk.
+services:
+  db:
+    user: "999:999"
+    volumes:
+      - type: bind
+        source: /datadisk/postgres
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+
+  app:
+    environment:
+      STORAGE_MODE: local
+      LOCAL_STORAGE_DIR: /data/photos
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN to http://<vm-fqdn>:8080}
+      CSRF_SECRET: ${CSRF_SECRET:?Set CSRF_SECRET in the VM .env}
+    volumes:
+      - type: bind
+        source: /datadisk/photos
+        target: /data/photos
+        bind:
+          create_host_path: false
+    # The Azure NSG is the network firewall; only TCP 8080 is published.
+    # PostgreSQL (5432) stays on the internal Docker network and the admin
+    # listener stays disabled (ADMIN_ENABLED=false in compose.yaml).
+    ports:
+      - "8080:8000"
+    restart: unless-stopped
