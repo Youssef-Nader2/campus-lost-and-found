@@ -29,11 +29,13 @@ foreach ($port in 5432, 8001) {
 }
 ```
 
-Expected and observed in rehearsal: 8080 HTTP 200 ready, 5432 timeout, 8001 timeout. From the authorized AWS workstation, read the exact project's SG rules using the private manifest and show only the approved port summary. Match them against the guest bindings below. For the standalone IAM demonstration, run the tested command **before** opening the main window, then confirm its automated closeout. It owns the guarded start and stop; use only its preflight when planning a separate active-window workflow. [Phase 01 commands](PHASE_01_IAM_VERIFICATION.md#live-demonstration-for-member-3) · [Phase 03 repeated IAM output](../../evidence/milestone-c/phase-03/iam.txt)
+Expected and observed in rehearsal: 8080 HTTP 200 ready, 5432 timeout, 8001 timeout. From the authorized AWS workstation, read the exact project's SG rules using the private manifest and show only the approved port summary. Match them against the guest bindings below. For the IAM segment, use the installed guest command in the existing running window. [Guest demo setup and explanations](GUEST_IAM_DEMO.md)
 
-```powershell
-pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1
+```bash
+sudo campus-lf-iam-demo
 ```
+
+The standalone Phase 01 workstation runner is available for a separate window and owns its own guarded start and stop. [Phase 01 commands](PHASE_01_IAM_VERIFICATION.md#live-demonstration-for-member-3) · [Phase 03 repeated IAM output](../../evidence/milestone-c/phase-03/iam.txt)
 
 From the saved strict SSH target during the main window, run these guest commands under the existing authorized operator account. Share only redacted or bounded summaries.
 
@@ -109,7 +111,7 @@ Confirm stopped EC2, SSH-only ingress, removed run state, attached encrypted EBS
 | --- | --- |
 | M1 | Trace the request from browser through VPC/EC2, Compose, PostgreSQL and S3. Explain one cited design trade-off and identify the intended AWS revision. |
 | M2 | Run the three network probes and corroborate each with approved ingress and the actual guest bindings. |
-| M3 | Run the standalone LabRole demo before the main window. Explain XFS/UUID, the approved snapshot sample scope, private S3 and the fresh photo access results. |
+| M3 | Run `sudo campus-lf-iam-demo` inside the running EC2 guest. Explain XFS/UUID, the approved snapshot sample scope, private S3 and the fresh photo access results. |
 | M4 | Drive report create/search/detail and the tunneled status update. Show app, DB and migration status, then explain the controlled 502 and guarded recreation. |
 | M5 | Operate the guarded start/stop window, show CPU/memory/disk use and the dated cost scenarios, and confirm independent closeout. |
 | M6 | Independently reproduce the health and fixture checks after recovery, present the evidence matrix and confirm what each member can personally defend. |

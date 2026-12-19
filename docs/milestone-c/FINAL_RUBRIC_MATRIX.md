@@ -4,6 +4,8 @@ Audit and latest live rehearsal: 2026-12-19 UTC. The requirement wording and dis
 
 Phase 03 rechecked all five live items from Phase 02 and verified current container recreation, mounted storage, controlled failure and cleanup. Fifteen shared rows now have VERIFIED status and one retains HISTORICAL PASS for the completed snapshot restore. Individual rubric statuses remain open. [Live rehearsal report](PHASE_03_LIVE_REHEARSAL_REPORT.md) · [Final demo commands](FINAL_DEMO_COMMANDS.md)
 
+The one-command demonstration crosswalk includes the exact operator and guest commands, lead member, and fresh or historical evidence scope for all shared requirements. [Final live demo cheat sheet](FINAL_LIVE_DEMO_CHEAT_SHEET.md)
+
 **VERIFIED** means current targeted evidence or a checked repository artifact supports the item. **HISTORICAL PASS** means a dated successful test is retained. **LIVE RECHECK REQUIRED** means prior evidence exists and the discussion needs a fresh observation. **PARTIAL** means the available artifact or evidence supports only part of the requirement. **MISSING** means no qualifying result was found. Member numbers identify rehearsal leads and project areas.
 
 ## 1. Live Deployment & Docker — 2 points
