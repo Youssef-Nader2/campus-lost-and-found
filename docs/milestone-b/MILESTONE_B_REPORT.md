@@ -1,6 +1,6 @@
 # Milestone B technical checkpoint — final delivery
 
-**Result: PASS, scoped.** The self-contained final report is 29 pages and includes the official Week 13 compliance matrix, embedded architecture and browser captures, sanitized local/AWS results, complete Dockerfile and Compose appendices, and clearly dated historical versus latest AWS evidence.
+**Result: PASS, scoped.** The self-contained final report is six pages and includes the official Week 13 compliance matrix, embedded architecture and browser captures, sanitized local/AWS results, essential Dockerfile and Compose excerpts, and clearly dated historical versus latest AWS evidence.
 
 - Final PDF: MILESTONE_B_TECHNICAL_CHECKPOINT_FINAL.pdf
 - Editable report source: MILESTONE_B_TECHNICAL_CHECKPOINT_FINAL.md

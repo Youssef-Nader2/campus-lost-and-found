@@ -3,7 +3,7 @@
 # This report builder reads local images/configs only and performs no AWS/app operations.
 from pathlib import Path
 from html import escape
-import json
+import re
 import mistune
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -13,67 +13,8 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, 
 
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "docs" / "milestone-b"
-EVID = ROOT / "evidence" / "milestone-b"
 MD = DOC / "MILESTONE_B_TECHNICAL_CHECKPOINT_FINAL.md"
 PDF = DOC / "MILESTONE_B_TECHNICAL_CHECKPOINT_FINAL.pdf"
-MARKER = "<!-- CONFIG_APPENDICES -->"
-
-def appendix(title, files):
-    out = ["<!-- page -->", "# " + title, ""]
-    for label, path, note in files:
-        out += ["## " + label, "", note, ""]
-        out += ["    " + line for line in path.read_text(encoding="utf-8").rstrip().splitlines()]
-        out.append("")
-    return "\n".join(out)
-
-def prepare_source():
-    md = MD.read_text(encoding="utf-8")
-    if MARKER in md:
-        pages = []
-        pages.append(appendix("Appendix A. Full sanitized base Compose configuration", [
-            ("compose.yaml", ROOT / "compose.yaml", "Verified base file. The private .env is excluded; placeholders remain.")
-        ]))
-        pages.append(appendix("Appendix A. Local and AWS Compose overlays", [
-            ("compose.local.yaml", ROOT / "compose.local.yaml", "Local loopback web port and persistent local photo volume."),
-            ("compose.aws.yaml", ROOT / "compose.aws.yaml", "Existing EBS path, loopback app binding, private S3 configuration.")
-        ]))
-        pages.append(appendix("Appendix A. Admin and test Compose overlays", [
-            ("compose.local-admin.yaml", ROOT / "compose.local-admin.yaml", "Optional loopback-only database route for the host-native local admin service."),
-            ("compose.test.yaml", ROOT / "compose.test.yaml", "Isolated test target; no production database configuration.")
-        ]))
-        pages.append(appendix("Appendix B. Complete Dockerfile", [
-            ("Dockerfile", ROOT / "Dockerfile", "Full verified Dockerfile; base is digest-pinned and runtime runs as UID/GID 10001.")
-        ]))
-        pages.append(appendix("Appendix C. Local checkpoint transcript", [
-            ("Sanitized actual output, 14 December 2026", EVID / "local-checkpoint.txt", "Recorded local Compose, migration, health, SQL, focused test and cleanup results.")
-        ]))
-        browser = (EVID / "aws-live-browser.json").read_text(encoding="utf-8")
-        aws_summary = (EVID / "aws-live-acceptance.md").read_text(encoding="utf-8")
-        awsfile = EVID / "aws-live-browser.json"
-        pages.append(appendix("Appendix D. Latest AWS live acceptance evidence", [
-            ("Sanitized browser result JSON, 16 December 2026", awsfile, "Actual saved results; no active URL, account ID, or credential."),
-            ("Release summary", EVID / "aws-live-acceptance.md", "Sanitized actual live acceptance and command record.")
-        ]))
-        provenance = [
-            ["Embedded evidence", "Origin/date", "Use and qualification"],
-            ["Figure 1 AWS topology", "M6 as-built diagram, 1 Dec 2026", "Historical reconciled VPC/EC2 design. Latest release reused existing infrastructure."],
-            ["Figure 2 creation form", "M1 local browser validation, 1 Dec 2026", "Actual local UI screenshot; later successful create has HTTP/SQL evidence."],
-            ["Figure 3 search/filter", "Latest AWS browser, 16 Dec 2026", "Actual synthetic result and live filter behavior."],
-            ["Figure 4 photo detail", "Latest AWS browser, 16 Dec 2026", "Actual synthetic S3 photo; signed URL redacted."],
-            ["Figure 5 admin", "M1 local admin validation, 1 Dec 2026", "Historical local UI, not AWS. Latest AWS change has HTTP/SQL evidence."],
-            ["Local transcript", "Milestone B checkpoint, 14 Dec 2026", "Compose status, migration, health, synthetic SQL and focused tests."],
-            ["AWS result/report", "Latest release, 16 Dec 2026", "Live health, S3, admin, rollback, persistence and cleanup."],
-            ["Schema/backup", "M4 closeout, 1 Dec 2026", "Schema-only live dump and synthetic-only restore; no live row restore."],
-            ["Official rubric", "CSE363 assignment pp. 6 and 8", "Milestone B criteria and LabRole alternative cited in report."]
-        ]
-        matrix = "| " + " | ".join(provenance[0]) + " |\n|---|---|---|\n"
-        matrix += "\n".join("| " + " | ".join(row) + " |" for row in provenance[1:])
-        pages.append("<!-- page -->\n# Appendix E. Evidence register, provenance, limitations\n\n" + matrix +
-                     "\n\nUnavailable/not claimed: latest AWS console screenshot of the admin transition. The AWS result is evidenced by actual HTTP outcomes and database status read-back. No secret-bearing output, live presigned URL, production user data, or external repository hyperlink is embedded. The architecture figure is a prior dated capture paired with the later release evidence.\n\nReport ends. The PDF includes cover, contents, 18 report sections and appendices.")
-        md = md.replace(MARKER, "\n\n".join(pages))
-        MD.write_text(md, encoding="utf-8")
-    if MARKER in md:
-        raise RuntimeError("Appendix marker remains in editable source")
 
 styles = getSampleStyleSheet()
 NAVY = colors.HexColor("#16324F")
@@ -82,14 +23,14 @@ INK = colors.HexColor("#233244")
 MUTED = colors.HexColor("#5B6B7A")
 LIGHT = colors.HexColor("#F4F7FA")
 LINE = colors.HexColor("#D7E0E8")
-styles.add(ParagraphStyle(name="H1x", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=16, leading=19, textColor=NAVY, spaceAfter=9))
-styles.add(ParagraphStyle(name="H2x", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=10, leading=12, textColor=TEAL, spaceBefore=6, spaceAfter=4))
-styles.add(ParagraphStyle(name="Bodyx", parent=styles["BodyText"], fontName="Helvetica", fontSize=8.1, leading=10.2, textColor=INK, spaceAfter=4))
+styles.add(ParagraphStyle(name="H1x", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=19, leading=23, textColor=NAVY, spaceAfter=9))
+styles.add(ParagraphStyle(name="H2x", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=12, leading=15, textColor=TEAL, spaceBefore=6, spaceAfter=4))
+styles.add(ParagraphStyle(name="Bodyx", parent=styles["BodyText"], fontName="Helvetica", fontSize=10.5, leading=14, textColor=INK, spaceAfter=4))
 styles.add(ParagraphStyle(name="Smallx", parent=styles["BodyText"], fontName="Helvetica", fontSize=6.9, leading=8.4, textColor=INK, spaceAfter=3))
-styles.add(ParagraphStyle(name="Captionx", parent=styles["BodyText"], fontName="Helvetica-Oblique", fontSize=7, leading=8.3, textColor=MUTED, alignment=1, spaceBefore=3, spaceAfter=5))
-styles.add(ParagraphStyle(name="Cellx", parent=styles["BodyText"], fontName="Helvetica", fontSize=6.65, leading=8, textColor=INK))
-styles.add(ParagraphStyle(name="Headcellx", parent=styles["BodyText"], fontName="Helvetica-Bold", fontSize=6.75, leading=8.1, textColor=colors.white))
-styles.add(ParagraphStyle(name="Codex", fontName="Courier", fontSize=6.2, leading=7.2, textColor=INK, backColor=LIGHT, borderColor=LINE, borderWidth=.3, borderPadding=4, spaceBefore=2, spaceAfter=3))
+styles.add(ParagraphStyle(name="Captionx", parent=styles["BodyText"], fontName="Helvetica-Oblique", fontSize=8.5, leading=11, textColor=MUTED, alignment=1, spaceBefore=3, spaceAfter=5))
+styles.add(ParagraphStyle(name="Cellx", parent=styles["BodyText"], fontName="Helvetica", fontSize=9.1, leading=12, textColor=INK))
+styles.add(ParagraphStyle(name="Headcellx", parent=styles["BodyText"], fontName="Helvetica-Bold", fontSize=9.2, leading=12, textColor=colors.white))
+styles.add(ParagraphStyle(name="Codex", fontName="Courier", fontSize=8, leading=10.3, textColor=INK, backColor=LIGHT, borderColor=LINE, borderWidth=.3, borderPadding=4, spaceBefore=2, spaceAfter=3))
 styles.add(ParagraphStyle(name="Coverx", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=24, leading=29, textColor=NAVY, alignment=1, spaceAfter=12))
 styles.add(ParagraphStyle(name="Subx", parent=styles["Normal"], fontName="Helvetica", fontSize=13, leading=17, textColor=TEAL, alignment=1, spaceAfter=8))
 
@@ -138,13 +79,13 @@ def table_widths(header, n):
     if n == 3 and header and header[0].lower() == "id":
         return [38, 152, W-190]
     if n == 3:
-        return [106, 214, W-320]
+        return [240, 48, W-288]
     if n == 2:
         if "team member" in h: return [4.25*inch, W-4.25*inch]
         if "section" in h: return [W-56, 56]
         if "objective" in h: return [1.55*inch, W-1.55*inch]
         if "risk" in h: return [1.55*inch, W-1.55*inch]
-        return [1.42*inch, W-1.42*inch]
+        return [1.55*inch, W-1.55*inch]
     return [W/n] * n
 
 def render_table(token):
@@ -172,8 +113,6 @@ def render_table(token):
 def blocks(page, index):
     ast = mistune.create_markdown(renderer="ast", plugins=["table"])(page)
     result = []
-    headings = 0
-    creation_gallery = False
     for tok in ast:
         typ = tok.get("type")
         if typ in ("blank_line", "thematic_break"):
@@ -184,28 +123,21 @@ def blocks(page, index):
             if index == 0:
                 if lvl == 1:
                     result += [Spacer(1, .18*inch), Paragraph(text, styles["Subx"])]
-                elif lvl == 2:
+                elif lvl == 2 and not any(isinstance(item, Paragraph) and item.style.name == "Coverx" for item in result):
                     result.append(Paragraph(text, styles["Coverx"]))
-                else:
+                elif lvl == 3 or lvl == 4:
                     result.append(Paragraph(text, styles["Subx"]))
+                else:
+                    result.append(Paragraph(text, styles["H2x"]))
             else:
                 result.append(Paragraph(text, styles["H1x"] if lvl == 1 else styles["H2x"]))
-                headings += 1
         elif typ == "paragraph":
             children = tok.get("children", [])
             pics = [c for c in children if c.get("type") == "image"]
             if pics and len(children) == 1:
-                if index == 12:
-                    if not creation_gallery:
-                        images = [c for block in ast if block.get("type") == "paragraph" for c in block.get("children", []) if c.get("type") == "image"]
-                        half = (W - 10) / 2
-                        pair = [image_flow(c.get("attrs", {}).get("url", ""), half, 3.2*inch) for c in images[:2]]
-                        grid = Table([pair], colWidths=[half,half], hAlign="CENTER")
-                        grid.setStyle(TableStyle([("VALIGN",(0,0),(-1,-1),"TOP"),("LEFTPADDING",(0,0),(-1,-1),2),("RIGHTPADDING",(0,0),(-1,-1),2)]))
-                        result.append(grid)
-                        creation_gallery = True
-                else:
-                    result.append(image_flow(pics[0].get("attrs", {}).get("url", "")))
+                url = pics[0]["attrs"]["url"]
+                max_height = 230 if index == 4 else 390
+                result.append(image_flow(url, max_height=max_height))
             else:
                 text = inlines(children)
                 is_caption = text.startswith("<i>Figure") or text.startswith("<i>Historical") or text.startswith("<i>Actual")
@@ -215,7 +147,7 @@ def blocks(page, index):
             result.append(Spacer(1,4))
         elif typ == "block_code":
             raw = tok.get("raw", "").rstrip()
-            result.append(Preformatted(raw, styles["Codex"], maxLineLength=125))
+            result.append(Preformatted(raw, styles["Codex"], maxLineLength=103))
         elif typ == "list":
             ordered = tok.get("attrs", {}).get("ordered", False)
             for i, item in enumerate(tok.get("children", []), 1):
@@ -245,11 +177,10 @@ def on_page(canvas, doc):
     canvas.restoreState()
 
 def build():
-    prepare_source()
     md = MD.read_text(encoding="utf-8")
     pages = [p.strip() for p in md.split("<!-- page -->")]
-    if len(pages) != 29:
-        raise RuntimeError(f"expected 29 authored pages, found {len(pages)}")
+    if len(pages) != 6:
+        raise RuntimeError(f"expected 6 authored pages, found {len(pages)}")
     story = []
     for idx, page in enumerate(pages):
         story.extend(blocks(page, idx))
@@ -264,5 +195,4 @@ def build():
     print("AUTHORED_PAGES", len(pages))
 
 if __name__ == "__main__":
-    import re
     build()
