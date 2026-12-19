@@ -1,1 +1,2 @@
 docs/proposal.pdf -text -diff
+docs/milestone-b/*.pdf -text -diff

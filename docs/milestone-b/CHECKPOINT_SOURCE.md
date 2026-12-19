@@ -1,3 +1,5 @@
+> Superseded historical checkpoint draft. Use MILESTONE_B_TECHNICAL_CHECKPOINT_FINAL.md and MILESTONE_B_TECHNICAL_CHECKPOINT_FINAL.pdf for the final report, updated with the 16 December AWS redeployment.
+
 # Campus Lost & Found
 CSE363 Cloud Computing | Milestone B | Week 13 | 14 December 2026
 
@@ -65,6 +67,6 @@ Official assignment: CSE363 Cloud Computing Project (Updated), page 6, section 7
 - Lab constraints: short sessions and ephemeral public IPv4 require the operator to refresh the lab session and reconnect. The course-provided LabRole is broader than a production least-privilege role.
 - Reliability: one instance and one AZ. Recovery requires an operator. An existing snapshot and prior backup/restore evidence support recovery; they do not provide automatic failover.
 - Known UI limitation: the JavaScript filter hint is hidden while referenced by aria-describedby. Prior image scan findings apply to the previously scanned image only.
-- Final release: deployment of PR #6/#7 and verification of the revised presigned URLs on real S3 are pending. Optional work includes domain/HTTPS, CI, load testing, automated backups, and CloudWatch alarms.
+- Latest release: source revision 72a371c3220e7bacfdc9aca03954f7ebbc84bc1b passed AWS acceptance, including real S3 SigV4 verification, on 16 December 2026. See the final self-contained report. Optional work includes domain/HTTPS, CI, load testing, automated backups, and CloudWatch alarms.
 
 All five checkpoint elements are evidenced. See [demo steps](DEMO_STEPS.md) and the [checkpoint report](MILESTONE_B_REPORT.md). Confirm Week 13 presentation or upload instructions in the actual course announcement.

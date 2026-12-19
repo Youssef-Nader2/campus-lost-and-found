@@ -37,4 +37,4 @@ docker compose @compose down --volumes
 docker image rm "campus-lost-and-found-api:$env:APP_IMAGE_TAG"
 ```
 
-The volume removal command applies only to the unique disposable project above. Close the PowerShell window to discard its temporary environment. See [recorded status and SQL](../../evidence/milestone-b/local-checkpoint.txt), [screenshots and workflow results](../../evidence/milestone-b/), and the [checkpoint PDF](MILESTONE_B_TECHNICAL_CHECKPOINT.pdf).
+The volume removal command applies only to the unique disposable project above. Close the PowerShell window to discard its temporary environment. See [recorded status and SQL](../../evidence/milestone-b/local-checkpoint.txt), [screenshots and workflow results](../../evidence/milestone-b/), and the [checkpoint PDF](MILESTONE_B_TECHNICAL_CHECKPOINT_FINAL.pdf).

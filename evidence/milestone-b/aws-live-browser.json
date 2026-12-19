@@ -1,0 +1,19 @@
+{
+  "health": 200,
+  "create": 303,
+  "detail": 200,
+  "browser_photo": true,
+  "sigv4": true,
+  "expires_seconds": 900,
+  "signed_image": 200,
+  "unsigned_image": 403,
+  "image_sha256": "47a6c523e1301905f32ba3c04ac811dc3c16b5860d85947e24367560dfc4168f",
+  "image_dimensions": [
+    320,
+    220
+  ],
+  "desktop_mobile": "PASS",
+  "search": "PASS",
+  "public_admin": 404,
+  "page_errors": 0
+}
