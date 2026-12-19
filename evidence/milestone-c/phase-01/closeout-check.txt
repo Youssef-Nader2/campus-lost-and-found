@@ -1,0 +1,4 @@
+2026-12-19T18:44:32Z campus-lab authentication: PASS (operator preflight)
+2026-12-19T18:44:38Z EC2, LabInstanceProfile, IMDSv2 and SSH-only security group: PASS (initial EC2 state=stopped)
+2026-12-19T18:44:41Z S3 project bucket: PASS (versioning and all four Block Public Access settings enabled)
+2026-12-19T18:44:42Z IAM denial target: PASS (customer-managed attachment verified on LabRole)
