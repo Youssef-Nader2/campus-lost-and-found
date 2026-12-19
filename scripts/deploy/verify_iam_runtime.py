@@ -57,11 +57,15 @@ def verify():
         return False
 
     caller = sdk.client("sts", config=AWS_CONFIG).get_caller_identity()
-    expected = f"arn:aws:sts::{caller['Account']}:assumed-role/LabRole/{selectors['instance']}"
+    expected = (
+        f"arn:aws:sts::{caller['Account']}:assumed-role/LabRole/{selectors['instance']}"
+    )
     if caller["Arn"] != expected:
         emit("Runtime identity: FAIL (STS role or instance session differs)")
         return False
-    emit("Runtime identity: LabRole (STS verified; provider=iam-role; profile=LabInstanceProfile)")
+    emit(
+        "Runtime identity: LabRole (STS verified; provider=iam-role; profile=LabInstanceProfile)"
+    )
 
     with Session(create_database_engine()) as database:
         key = database.scalar(select(Report.photo_key).where(Report.id == FIXTURE_ID))
@@ -80,9 +84,13 @@ def verify():
     status = result["ResponseMetadata"]["HTTPStatusCode"]
     size = result["ContentLength"]
     if status != 200 or size <= 0 or result.get("ContentType") != "image/png":
-        emit(f"Allowed action: FAIL (s3:HeadObject; HTTP {status}; unexpected photo metadata)")
+        emit(
+            f"Allowed action: FAIL (s3:HeadObject; HTTP {status}; unexpected photo metadata)"
+        )
         return False
-    emit(f"Allowed action: PASS (s3:HeadObject via s3:GetObject; HTTP 200; image/png; {size} bytes)")
+    emit(
+        f"Allowed action: PASS (s3:HeadObject via s3:GetObject; HTTP 200; image/png; {size} bytes)"
+    )
 
     iam = sdk.client("iam", config=AWS_CONFIG)
     candidates = [
@@ -112,6 +120,8 @@ if __name__ == "__main__":
     try:
         passed = verify()
     except Exception:
-        emit("Phase 01 IAM: FAIL (runtime check could not complete; raw error suppressed)")
+        emit(
+            "Phase 01 IAM: FAIL (runtime check could not complete; raw error suppressed)"
+        )
         passed = False
     raise SystemExit(0 if passed else 1)
