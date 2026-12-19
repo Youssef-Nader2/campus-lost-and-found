@@ -17,7 +17,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
-from mcp_bonus.agent import AgentError, LLMConfig, run_agent
+from mcp_bonus.agent import LLMConfig, find_agent_error, run_agent
 
 MCP_URL = os.getenv("MCP_SERVER_URL", "")
 
@@ -165,9 +165,9 @@ async def run(request: Request):
             llm=LLMConfig.from_env(),
             today=date.today().isoformat(),
         )
-    except AgentError as exc:
-        return JSONResponse({"error": str(exc)}, status_code=exc.status)
     except Exception as exc:  # report the type only; details can hold user data
+        if known := find_agent_error(exc):
+            return JSONResponse({"error": str(known)}, status_code=known.status)
         logging.getLogger("campus.agent").warning("agent_failed %s", type(exc).__name__)
         return JSONResponse({"error": "The agent could not finish"}, status_code=502)
     return JSONResponse(

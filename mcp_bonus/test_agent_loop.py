@@ -92,8 +92,11 @@ class SchemaTest(unittest.TestCase):
             input_schema={
                 "type": "object",
                 "title": "x",
-                "properties": {"report_id": {"type": "string", "format": "uuid"}},
-                "required": ["report_id"],
+                "properties": {
+                    "report_id": {"type": "string", "format": "uuid"},
+                    "title": {"type": "string", "title": "Title"},
+                },
+                "required": ["report_id", "title"],
             },
         )
         spec = tools_for_llm([tool])[0]["function"]
@@ -102,8 +105,12 @@ class SchemaTest(unittest.TestCase):
             spec["parameters"],
             {
                 "type": "object",
-                "properties": {"report_id": {"type": "string"}},
-                "required": ["report_id"],
+                # A field named "title" survives; only schema metadata is dropped.
+                "properties": {
+                    "report_id": {"type": "string"},
+                    "title": {"type": "string"},
+                },
+                "required": ["report_id", "title"],
             },
         )
 

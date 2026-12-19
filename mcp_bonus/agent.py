@@ -92,15 +92,32 @@ class AgentError(Exception):
         self.status = status
 
 
+def find_agent_error(exc: BaseException) -> AgentError | None:
+    """AgentError raised inside the MCP client's task group arrives wrapped in
+    an ExceptionGroup; dig it out so callers can show the real message."""
+    if isinstance(exc, AgentError):
+        return exc
+    if isinstance(exc, BaseExceptionGroup):
+        for inner in exc.exceptions:
+            if found := find_agent_error(inner):
+                return found
+    return None
+
+
 def _clean_schema(schema: Any) -> Any:
     """Drop keys some OpenAI-compatible providers reject; the MCP server still
     validates every argument itself."""
     if isinstance(schema, dict):
-        return {
-            key: _clean_schema(value)
-            for key, value in schema.items()
-            if key not in {"title", "format", "$schema"}
-        }
+        cleaned = {}
+        for key, value in schema.items():
+            if key in {"title", "format", "$schema"}:
+                continue
+            if key in {"properties", "$defs"} and isinstance(value, dict):
+                # Keys here are field names (one may be called "title"), not keywords.
+                cleaned[key] = {name: _clean_schema(sub) for name, sub in value.items()}
+            else:
+                cleaned[key] = _clean_schema(value)
+        return cleaned
     if isinstance(schema, list):
         return [_clean_schema(item) for item in schema]
     return schema
@@ -298,8 +315,10 @@ def main() -> None:
                 today=date.today().isoformat(),
             )
         )
-    except AgentError as exc:
-        sys.exit(f"Agent error: {exc}")
+    except Exception as exc:
+        if known := find_agent_error(exc):
+            sys.exit(f"Agent error: {known}")
+        raise
     print_steps(steps)
 
 
