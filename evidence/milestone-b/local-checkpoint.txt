@@ -1,0 +1,30 @@
+Milestone B local checkpoint | 2026-12-14 | 72a371c3220e7bacfdc9aca03954f7ebbc84bc1b
+
+Build: docker compose @compose up -d --build --wait --wait-timeout 120
+Dependency layers reused build cache. App and migration source copied from the checked revision.
+
+docker compose @compose ps -a
+SERVICE   STATUS                          PORTS
+app       Up About a minute (healthy)     127.0.0.1:18413->8000/tcp
+db        Up About a minute (healthy)     5432/tcp
+migrate   Exited (0) About a minute ago
+
+Migration exit code: 0
+docker compose @compose logs --tail=15 migrate
+migrate-1  | INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+migrate-1  | INFO  [alembic.runtime.migration] Will assume transactional DDL.
+migrate-1  | INFO  [alembic.runtime.migration] Running upgrade  -> 20261129_01, Create report metadata.
+
+GET /health: HTTP 200 {"status":"ready"}
+Backend network internal: true
+
+docker compose @compose exec -T db psql -U campus -d campus -Atc "SELECT title, kind, category, status FROM reports WHERE title = 'Synthetic blue keyring MB-64f94a97';"
+Synthetic blue keyring MB-64f94a97|lost|Keys|open
+
+python evidence/milestone-b/browser_workflow.py
+PASS (see browser-workflow.json and screenshots)
+
+python -m pytest -q -p no:cacheprovider tests/unit/test_redesign.py tests/unit/test_security_headers.py tests/unit/test_photo_urls.py
+25 passed in 2.76s
+
+Cleanup: project containers, networks, disposable volumes and temporary image tag removed.
