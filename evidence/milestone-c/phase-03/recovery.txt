@@ -1,0 +1,11 @@
+2026-12-19T19:05:56Z REHEARSAL_STAGE=before_controlled_failure
+2026-12-19T19:05:56Z REHEARSAL_BASELINE=same original cluster; preexisting rows unchanged after workflow; synthetic report resolved with photo
+2026-12-19T19:05:56Z REHEARSAL_STAGE=controlled_stop_app
+2026-12-19T19:05:56Z REHEARSAL_OUTAGE=app exited; DB healthy; Nginx health HTTP 502
+2026-12-19T19:05:56Z REHEARSAL_APP_STOP_LOG=graceful process exit observed=1
+2026-12-19T19:05:56Z REHEARSAL_NGINX_LOG=upstream connect failure observed
+2026-12-19T19:05:56Z REHEARSAL_DIAGNOSIS=deliberate app container stop removed loopback upstream; PostgreSQL stayed healthy
+2026-12-19T19:05:56Z REHEARSAL_STAGE=guarded_recreate
+2026-12-19T19:05:56Z REHEARSAL_RECOVERY=app and DB container IDs changed; migration exit 0; app and DB healthy; HTTP 200 ready
+2026-12-19T19:05:56Z REHEARSAL_PERSISTENCE=same cluster and XFS UUID and DB bind; 7 preexisting rows matched exactly; resolved fixture fields matched
+2026-12-19T19:05:56Z REHEARSAL_GUEST_SCRATCH=removed

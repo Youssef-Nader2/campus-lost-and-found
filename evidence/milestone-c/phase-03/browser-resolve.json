@@ -1,0 +1,10 @@
+{
+  "unauthenticated_admin_http": 401,
+  "public_admin_http": 404,
+  "tunneled_admin_http": 200,
+  "admin_update_http": 303,
+  "resolved_api_http": 200,
+  "resolved_status": "resolved",
+  "signed_photo_http": 200,
+  "image_sha256": "e05a1bdea785b58a52430b8543dac2806506f762112edcb95aff574c77555b47"
+}

@@ -1,0 +1,71 @@
+# Milestone C Phase 02 — final rubric audit
+
+**Audit date:** 2026-12-19 UTC. **Review branch:** `codex/milestone-c-phase-01`. Phase 01 scripts, report and sanitized evidence were validated and committed as `f7d5b78`. The team has dated evidence for all 16 shared technical requirements. Five need fresh demonstration in the final window. The six students' independent demonstrations, explanations, cross-area answers, and what-if diagnoses remain unverified. [Detailed matrix](FINAL_RUBRIC_MATRIX.md) · [Final rehearsal](LIVE_REHEARSAL_PLAN.md)
+
+## Source and scope
+
+Inspected the nine-page instructor brief `CSE363_Cloud_Computing_Project_Updated.pdf`. Page 2 describes the six roles and individual participation, pp. 3–5 define R1–R8, p. 6 lists the final package, p. 7 defines T1–T8 and the 12–15 minute team demonstration, and p. 8 confirms the Learner Lab instance-profile and synthetic-data rules. Its project-wide rubric is a separate 20-mark table on p. 7. This audit uses the exact five-section final discussion rubric supplied with Phase 02 and makes no conversion to the project-wide marks. [Repository course-requirements index](../requirements.md)
+
+Reviewed Git merge history and touched implementation files, M1–M6 test and handoff artifacts, the technical report and diagram records, the December release, and Phase 01 evidence. Current checks were local or AWS read-only. Phase 02 made no EC2 start, ingress change, IAM change, or application data change.
+
+## Revision and deployment reconciliation
+
+| Source | Observed revision or verification |
+| --- | --- |
+| Intended version | Fetched `origin/main` at `72a371c3220e7bacfdc9aca03954f7ebbc84bc1b`, the December 10 merge of PR #7 after PR #6. |
+| Recorded deployment | December 16 release evidence pins exactly `72a371c3220e7bacfdc9aca03954f7ebbc84bc1b` and records the loaded app/migration image, OCI revision, browser workflow, and rollback/retry. |
+| Most recent on-instance check | Phase 01 on December 19 inspected the app image's OCI revision and both container health states over strict SSH before exercising LabRole. The app revision was `72a371c`. |
+| Review branch | Checked zero diff from `origin/main` for the app, migrations, Dockerfile, Compose base/AWS override, app dependency inputs and guarded guest Compose launcher. Review-branch differences include the AWS release records, Windows lifecycle closeout fix, and Phase 01 verification files. |
+
+The intended application and last verified AWS image revision match. Earlier M4/M6 reports refer to earlier deployments and retain their original test scopes. A new Git merge or new image build would require another revision comparison before the discussion. [Release report](../aws-release/AWS_REDEPLOYMENT_REPORT.md) · [Phase 01 live transcript](../../evidence/milestone-c/phase-01/live-verification.txt)
+
+## Phase 02 read-only results
+
+| Check | Observation on 2026-12-19 UTC |
+| --- | --- |
+| Phase 01 commit validation | PowerShell parsing, Python syntax, expected transcript markers for the AWS success and denial, independent stopped-state evidence, scoped privacy scan and staged whitespace check passed. The existing end-to-end run was preserved. |
+| Focused local regression | 37 existing tests passed across deployment consistency, guarded Compose/admin launch, operability, and photo URLs. One dependency deprecation warning was emitted. |
+| `verify-aws-iam.ps1 -PreflightOnly`, 18:48–18:49 | Authenticated `campus-lab`. Project EC2 stopped, exact saved SSH-only security group, associated `LabInstanceProfile`/LabRole, enabled IMDS with IMDSv2 required and hop limit 2. Verified an existing customer-managed attachment for the denial target without repeating the runtime request. |
+| `check-aws.ps1`, approximately 18:50 | The project EC2 remained stopped. Existing encrypted 8 GiB data EBS volume attached, project snapshot completed, and S3 versioning plus all four Block Public Access settings enabled. |
+| VPC project-scoped route checks, 18:51:23 | AWS read-only subnet, route-table and IGW queries matched the explicit public subnet route table with active IPv4 default route to the project IGW, and the private subnet route table with only its local route. Identifiers stayed private. |
+
+The stopped-state read supports the cloud inventory and security baseline. Running endpoint behavior, Docker logs, mounted filesystem state and actual integration outcomes use the dated live evidence and the rehearsal actions in the matrix. [M6 live network evidence](../../evidence/member-6/phase-02/live-validation.json) · [Previous independent closeout](../../evidence/milestone-c/phase-01/closeout-check.txt)
+
+## Automation approved for reuse by the evidence
+
+| Entry point | Verified use | Rehearsal limits |
+| --- | --- | --- |
+| [`check-aws.ps1`](../../scripts/check-aws.ps1) | Phase 02 authenticated, checked project EC2/EBS/snapshot and S3 controls. | Read-only. Its aggregate counts are lab inventory and the exact project selectors are validated separately. |
+| [`verify-aws-iam.ps1 -PreflightOnly`](../../scripts/verify-aws-iam.ps1) | Phase 02 read-only guard for the stopped/running EC2, profile, metadata settings, ingress, S3 and attached policy candidate. | Requires the private manifest/key/host record. The preflight expects the saved SSH-only baseline and no earlier run record. |
+| [`verify-aws-iam.ps1`](../../scripts/verify-aws-iam.ps1) | Phase 01 end-to-end on December 19. | Use PowerShell 7 and a standalone window. It pins the revision/fixture, runs start and stop itself, and rejects an existing run record. |
+| [`start-aws.ps1`](../../scripts/start-aws.ps1) and [`stop-aws.ps1`](../../scripts/stop-aws.ps1) | M5/M6 and the December 16/19 live runs. Review branch contains the fix for an absent tunnel PID. | Start adds temporary operator-scoped ingress and updates the ephemeral origin. Use `-StartAdmin` only for the loopback tunnel; close it and reserve time for confirmed stop. `-StopPreexistingInstance` requires authorization for that stop. |
+| [README tunnel command](../../README.md) and [guest inspection](../../evidence/member-6/phase-02/guest-listener-check.sh) | M6 and release proved the isolated admin listener and strict SSH. | Use the saved host identity and an explicit loopback tunnel. For fresh DB publication evidence, query the exact project DB container's host port bindings. An image's exposed container port is insufficient to show publication. |
+| [`start-local.ps1`](../../scripts/start-local.ps1) and [`stop-local.ps1`](../../scripts/stop-local.ps1) | 2026-12-01 M5/M6 isolated local app and persistence checks. | Use the local synthetic stack for outage drills and fallback. The official EC2 demonstration still needs the live deployment. [M6 local regression](../../evidence/member-6/phase-01/local-regression.json) |
+
+## Missing evidence and remaining limitations
+
+- **Individual readiness and attribution.** No six-person run, independently assessed explanations, cross-area answers or individual what-if diagnoses were found. All six names and reviewer fields remain open. M3 Phase 04/05 work has branch evidence but its individual attribution is still explicitly unrecorded. Confirm actual contributions and the AI disclosure together. The approval record reports the student's confirmation. The underlying approval and Canvas submission were not independently verified. [Contribution log](../../CONTRIBUTIONS.md) · [AI disclosure](../../AI_ASSISTANCE.md) · [Approval record](../member-3/PROJECT_APPROVAL_RECORD.md)
+- **Final live capture.** Refresh EC2 reachability, the end-to-end synthetic browser workflow, current app/DB health plus a short sanitized log sample, the three network paths, and a fresh signed photo GET. For the two blocked paths, keep the timestamps, actual reasons seen by the client, security-group observations, and host binding/internal service observations. M6's exact original external probe shell command was not retained. The replacement is in the rehearsal plan. [M6 live evidence](../../evidence/member-6/phase-02/live-validation.json)
+- **Recovery boundaries.** The encrypted EBS snapshot restore verified one sample file on a separate temporary volume. PostgreSQL logical recovery verified the live schema with one isolated synthetic row. A database-consistent recovery of the real deployed dataset, an RPO/RTO measurement and automated recovery remain unverified. The documented sample restore satisfies the scope of R4/T5 in the course brief, p. 4. Show these as separate exercises. [Snapshot result](../member-3/PHASE_05_FINAL_REPORT.md) · [Logical restore](../member-4/PHASE_03_REPORT.md#postgresql-logical-backup-and-restore)
+- **Security and lifecycle.** Broad LabRole, single EC2/AZ, operator-driven recovery and operator-only HTTP remain documented limitations. Three customer-managed policies could not be fully inspected during the original review. The runtime IAM test establishes one allowed action and one genuine denial. The versioned bucket is private, and a presigned URL can be reused until expiration by anyone who obtains it. The earlier image scan had unresolved medium/low findings and applies to its recorded build. Use synthetic fixtures, current authorized operator access and the existing SSH tunnel. [IAM review](../member-3/PHASE_02_REPORT.md) · [Recorded image scan](../../evidence/member-4/phase-01/image-scan-full.md) · [Release evidence](../../evidence/aws-release/live-acceptance.md)
+- **Stale submission material.** M6's December 1 checklist still calls PR #5 unmerged; `54b9af4` is its recorded merge on main. The December 1 technical report and integrated matrix predate PRs #6/#7, AWS promotion, and Phase 01. Link the later release/audit in the final package and reconcile the submission narrative. The existing report has eight technical body pages per its render evidence, within the p. 6 range. The existing AI declaration includes an older M4 note before the later synthetic logical restore. Update disclosure and attribution after students confirm their involvement. [Checklist](../member-6/FINAL_SUBMISSION_CHECKLIST.md) · [Report validation](../../evidence/member-6/phase-02/report-render-validation.json)
+- **Time and cost.** The published-rate scenario is dated December 1. Session expiry, changing public IP, approved source IP and intermittent network conditions can delay the show. Keep cleanup time and monitor the Learner Lab credit privately. EC2 was stopped during this audit and the masked inventory showed retained storage. [Cost table](../research-cost-assumptions.md)
+
+## Contribution reconciliation
+
+Merge diffs, non-merge commits and the contribution/disclosure records support these work streams. Branch names and commit metadata alone do not establish who personally implemented, reviewed, or can defend each change.
+
+| Member area | Main integration and representative commits | What the records establish | What still needs student confirmation |
+| --- | --- | --- | --- |
+| M1 — architect/researcher | `4ecf7af`; `16bff15` requirements/architecture, `99c46a8` DB foundation, `57eea5a` API, `46b0762` UI/photos, `e1cf802` image experiment | AI-assisted architecture, app foundation, measurement, and integration/hand-off artifacts. [M1 report](../MEMBER_1_FINAL_REPORT.md) | Name, actual decisions/work and independent review. |
+| M2 — compute/network | `cf16c1b`; `37021a4` VPC foundation, `eb51498` compute recovery, `b9bf2f2` fingerprint handoff | Network/EC2 bootstrap and validation, plus the documented student console fingerprint handoff with AI assistance. [M2 report](../MEMBER_2_FINAL_REPORT.md) | Name, exact owned technical contributions and independent review. |
+| M3 — IAM/storage | `627827c`; `7424e43` IAM review, `70a99f1` EBS guard, `6395122` S3 storage, `7fb2c92` snapshot audit | AI-assisted implementation and tests are recorded for the early phases. S3 and snapshot project artifacts are traceable to the branch. Phase 01 is separately committed on the review branch. [IAM review](../member-3/PHASE_02_REPORT.md) · [Snapshot audit](../member-3/PHASE_05_FINAL_REPORT.md) | Name and actual Phase 04/05 participation, reviewers, and any own Phase 01 work. |
+| M4 — Docker/deployment | `a11741c`; `9a8b2fa` Docker, `4da2c20` metadata-firewall compatibility, `1a585bb` persistence and admin tunnel, `6eb819e` closeout | AI-assisted Docker/Compose, live deployment/recovery, and a recorded user confirmation of manual website/admin testing. [M4 closeout](../member-4/PHASE_03_REPORT.md) | Name and personal implementation, deployment, and review details. |
+| M5 — automation/cost | `51823f7`; `8f98807` automation, `43bfd03` native error handling, `f48f796` live ops/cost | AI-assisted lifecycle and cost work, verified script repairs and operational evidence. [M5 report](../member-5/PHASE_02_REPORT.md) | Name, actual operator/analysis role, review of costs and procedures. |
+| M6 — testing/documentation | `54b9af4`; `05f7920` local audit, `f06500b` live verification and package, `a4f7eae` delivery verification | AI-assisted integrated testing, diagrams, report and evidence package. [M6 report](../member-6/PHASE_02_REPORT.md) | Name, independently reproduced checks, review and final package ownership. |
+
+PRs #6/#7 changed photo delivery, filters, error/security and logging behavior and redesigned the UI. Their commits are separate from the six member-area merges. Attribute them only after checking the students' actual roles. [PR #6](https://github.com/Youssef-Nader2/campus-lost-and-found/pull/6) · [PR #7](https://github.com/Youssef-Nader2/campus-lost-and-found/pull/7)
+
+## Readiness estimate
+
+**Shared evidence: 16 of 16 items have support.** Seven are verified in the current evidence set, four retain a historical pass, and five need a live recheck. This is strong technical rehearsal readiness subject to a working lab window and successful live demonstrations. The individual rubric remains unassessed: four requirements lack per-student evidence and two have partial repository support. Before the final discussion, run the ordered rehearsal, capture the five live rechecks, complete the six individual records, and reconcile the dated submission material. The audit gives no estimate of academic marks. [Matrix](FINAL_RUBRIC_MATRIX.md) · [Rehearsal plan](LIVE_REHEARSAL_PLAN.md)

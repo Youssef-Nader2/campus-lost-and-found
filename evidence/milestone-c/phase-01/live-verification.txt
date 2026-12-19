@@ -1,0 +1,11 @@
+2026-12-19T18:42:41Z campus-lab authentication: PASS (operator preflight)
+2026-12-19T18:42:47Z EC2, LabInstanceProfile, IMDSv2 and SSH-only security group: PASS (initial EC2 state=running)
+2026-12-19T18:42:50Z S3 project bucket: PASS (versioning and all four Block Public Access settings enabled)
+2026-12-19T18:42:51Z IAM denial target: PASS (customer-managed attachment verified on LabRole)
+2026-12-19T18:43:27Z Guarded start: PASS (EC2 system/instance checks OK; operator-scoped application health HTTP 200)
+Deployed revision 72a371c and app/database container health: PASS
+2026-12-19T18:43:32Z Runtime identity: LabRole (STS verified; provider=iam-role; profile=LabInstanceProfile)
+2026-12-19T18:43:32Z Allowed action: PASS (s3:HeadObject via s3:GetObject; HTTP 200; image/png; 1351 bytes)
+2026-12-19T18:43:32Z Denied action: PASS (iam:GetPolicy attachment 1; HTTP 403; AccessDenied)
+2026-12-19T18:44:08Z Closeout: PASS (EC2 stopped; original SSH-only ingress restored; guarded run record removed)
+2026-12-19T18:44:08Z Phase 01 IAM: PASS

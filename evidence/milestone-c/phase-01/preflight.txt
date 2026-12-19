@@ -1,0 +1,5 @@
+Command: pwsh -NoProfile -File scripts/verify-aws-iam.ps1 -PreflightOnly
+Exit code: 1
+
+2026-12-19T18:40:50Z Phase 01 preflight or transport: BLOCKED (AWS CLI operation sts get-caller-identity failed: ExpiredToken)
+2026-12-19T18:40:50Z Phase 01 IAM: INCOMPLETE

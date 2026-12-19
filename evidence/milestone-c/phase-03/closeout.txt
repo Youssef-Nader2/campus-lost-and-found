@@ -1,0 +1,13 @@
+2026-12-19T19:06:28Z RETAINED=exact synthetic photo selected privately for post-stop HeadObject
+2026-12-19T19:06:32Z TUNNEL=owned SSH process closed; loopback port 18001 closed
+PASS: project ingress baseline restored and cleanup verified. Retained EBS, snapshot, S3, and instance resources were not deleted.
+2026-12-19T19:07:16Z AWS=campus-lab authenticated; EC2=stopped; LabInstanceProfile; IMDSv2 required hop limit 2
+2026-12-19T19:07:16Z STORAGE=exact encrypted 8 GiB gp3 attachment; exact encrypted completed data snapshot; S3 versioning/SSE-S3/owner enforced/all four public blocks
+2026-12-19T19:07:16Z CLOSEOUT=EC2 stopped; only saved SSH rule; guarded run record absent
+PASS: campus-lab authentication succeeded; role=voclabs
+Read-only inventory counts: EC2=1 EBS=2 S3=1
+EC2 project instance: PASS state=stopped type=t3.small
+EBS data volume: PASS state=in-use encrypted=true sizeGiB=8
+EBS snapshot: PASS state=completed
+S3 bucket: PASS versioning=Enabled blockPublicAccess=all-four-enabled
+2026-12-19T19:07:30Z RETAINED=synthetic object present after EC2 stop; image/png; 1305 bytes; SSE-S3

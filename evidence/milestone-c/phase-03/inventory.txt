@@ -1,0 +1,4 @@
+2026-12-19T19:03:47Z AWS=campus-lab authenticated; EC2=running; LabInstanceProfile; IMDSv2 required hop limit 2
+2026-12-19T19:03:47Z STORAGE=exact encrypted 8 GiB gp3 attachment; exact encrypted completed data snapshot; S3 versioning/SSE-S3/owner enforced/all four public blocks
+2026-12-19T19:03:48Z NETWORK=EC2 system and instance checks OK; saved SSH plus 2 scoped ingress rules; TCP 8080 operator only; TCP 5432/8001 absent
+2026-12-19T19:03:49Z CLOUDWATCH_CPU=3 samples; mean=2.21%; peak=4.63%

@@ -38,7 +38,8 @@ exit 0
 
 function Stop-OwnedTunnel {
     param([object]$State)
-    if (-not $State.TunnelProcessId) { return $true }
+    $tunnelProcess = $State.PSObject.Properties['TunnelProcessId']
+    if (-not $tunnelProcess -or -not $tunnelProcess.Value) { return $true }
     $process = Get-Process -Id ([int]$State.TunnelProcessId) -ErrorAction SilentlyContinue
     if (-not $process) { return $true }
     $cim = Get-CimInstance Win32_Process -Filter "ProcessId = $([int]$State.TunnelProcessId)" -ErrorAction Stop
