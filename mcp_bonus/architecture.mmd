@@ -6,6 +6,7 @@ flowchart LR
     end
 
     LLM["LLM provider<br/>(OpenAI-compatible API,<br/>e.g. Gemini free tier)"]
+    CORE["Core Campus Lost &amp; Found<br/>independent deployment and PostgreSQL data"]
 
     subgraph CLOUD["Cloud VM (EC2 / Azure VM), Docker Compose project campus-mcp"]
       SG{{"Security group / NSG<br/>inbound: 443/tcp + SSH from admin IP only<br/>5432, 18800, 18081, 8090 never published"}}
@@ -38,3 +39,4 @@ flowchart LR
     CADDY -->|"/mcp, HTTP"| MCP
     MCP -->|"REST /reports + X-Campus-MCP-User"| FAST
     FAST -->|"SQL"| DB
+    FAST -. "shared FastAPI validation, service and repository source" .-> CORE

@@ -12,14 +12,14 @@ This folder holds the optional CSE363 bonus (Bonus guide pp. 1–4): a remote **
 | Architecture diagram | [`architecture.mmd`](architecture.mmd) (rendered below) |
 | Tests | [`test_agent_loop.py`](test_agent_loop.py), [`test_audit_logging.py`](test_audit_logging.py), [`smoke_test.py`](smoke_test.py), [`deploy/verify.py`](deploy/verify.py) |
 
-## Deployed endpoint
+## Last recorded deployment
 
 | | URL |
 |---|---|
 | MCP server (Streamable HTTP) | `https://44-211-52-27.sslip.io/mcp` |
 | In-app AI agent | `https://44-211-52-27.sslip.io/agent/` |
 
-Deployed on 2026-12-19 to an AWS Learner Lab EC2 instance (`t3.small`, Ubuntu 24.04, `us-east-1`, with instructor approval). The security group allows inbound 443 from anywhere and SSH from the admin IP only. The Let's Encrypt certificate is valid until 2027-03-19. The Learner Lab gives the instance a new public IP after every stop/start, which changes the host name; see [Troubleshooting](#troubleshooting). In the sections below, `HOST` means `44-211-52-27.sslip.io`.
+The December 19 handover recorded this URL. On December 20, the workstation's connection to it timed out before TLS. For the live demo, `HOST` means the current hostname supplied by the operator of the existing bonus instance. Use the recovery and verification steps in the [three-client runbook](demo/THREE_CLIENTS.md).
 
 ## Architecture
 
@@ -32,6 +32,7 @@ flowchart LR
     end
 
     LLM["LLM provider<br/>(OpenAI-compatible API,<br/>e.g. Gemini free tier)"]
+    CORE["Core Campus Lost &amp; Found<br/>independent deployment and PostgreSQL data"]
 
     subgraph CLOUD["Cloud VM (EC2 / Azure VM), Docker Compose project campus-mcp"]
       SG{{"Security group / NSG<br/>inbound: 443/tcp + SSH from admin IP only<br/>5432, 18800, 18081, 8090 never published"}}
@@ -64,6 +65,7 @@ flowchart LR
     CADDY -->|"/mcp, HTTP"| MCP
     MCP -->|"REST /reports + X-Campus-MCP-User"| FAST
     FAST -->|"SQL"| DB
+    FAST -. "shared FastAPI validation, service and repository source" .-> CORE
 ```
 
 Authentication happens in two places. **(1)** The MCP server maps each `Authorization: Bearer <token>` to one user ID and rejects anything else with `401` and `WWW-Authenticate: Bearer`. **(2)** The application API accepts only the MCP server's internal API token from the MCP server's fixed network address, and scopes every query and insert to the forwarded user ID through the `mcp_report_owners` table. The agent holds no user token of its own. It forwards the token the signed-in user typed into the page, so the agent can only reach that user's reports.
@@ -184,9 +186,9 @@ After the demo and grading, remove the 443 rule and stop or delete the VM and an
 ## Connect Claude (custom connector)
 
 1. Check that `https://HOST/mcp` is up (`verify` passes).
-2. In Claude, open **Settings → Connectors → Add custom connector**.
+2. In Claude, open **Customize → Connectors → Add → Custom → Web**. Select **Add custom connector** if your client labels the button that way.
 3. Name: `Campus Lost & Found`. URL: `https://HOST/mcp` (include `/mcp`, no port).
-4. Under authentication, add the request header `Authorization` with the value `Bearer <your user token>` (a fixed credential, not OAuth).
+4. Choose **API key** and **Authorization: Bearer**, then enter the token by itself. Claude adds the prefix. If your client uses fixed request headers, set `Authorization` to `Bearer <your user token>`. [Claude custom connectors guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 5. Enable the connector in a chat and ask, for example: *"Use Campus Lost & Found to list my open reports, then report that I found a grey umbrella at the cafeteria today."*
 
 Free accounts can add one custom connector. On Team and Enterprise plans, only an Owner can add one. To change the token, remove the connector and add it again (Bonus guide p. 3).
@@ -232,7 +234,7 @@ Hide every token on screen. If one appears in a recording, rotate it.
 
 | Symptom | Fix |
 |---|---|
-| Caddy log: `could not get certificate` | Check that the DNS name resolves to the VM's current public IP and that 443 is open to `0.0.0.0/0`. Let's Encrypt must reach the server on 443. After an EC2 restart the IP and the `sslip.io` name change: re-run `prepare` with the new host in a new runtime directory. |
+| Caddy log: `could not get certificate` | Verify DNS points to the current public IP and that the existing firewall permits the certificate challenge and client traffic on 443. If a stop/start changes the hostname, update the existing runtime with [the rehost procedure](demo/THREE_CLIENTS.md#resume-the-existing-bonus-deployment). |
 | Claude: "couldn't connect" | The URL must be `https://HOST/mcp` on 443 with a public certificate. `localhost`, private IPs and `:8443` do not work. Check that the header value is exactly `Bearer <token>`. |
 | `403 Forbidden` from `/mcp` | The request's `Host` or `Origin` header does not match `MCP_DEMO_PUBLIC_ORIGIN`. Use the exact host given to `prepare`. A browser-based client that sends another `Origin` is refused on purpose (DNS-rebinding protection). |
 | `401` with a token you think is right | The token must be one of the values in `mcp_user_tokens`, without quotes. Token changes need `restart mcp`. |

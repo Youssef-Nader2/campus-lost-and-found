@@ -14,7 +14,9 @@ from mcp.client.streamable_http import streamable_http_client
 
 
 def data(result):
-    assert not result.is_error and result.structured_content is not None, result.content
+    assert not result.is_error and result.structured_content is not None, (
+        "MCP tool did not return structured data"
+    )
     return result.structured_content
 
 
@@ -67,6 +69,10 @@ async def verify(runtime: Path, report_id: UUID | None, ca_file: Path | None = N
             "search_reports",
             "get_report",
         }
+        invalid = await alice.call_tool("create_report", {"kind": "invalid"})
+        assert invalid.is_error, "MCP accepted an invalid report payload"
+        invalid_query = await alice.call_tool("search_reports", {"limit": 0})
+        assert invalid_query.is_error, "MCP accepted an invalid search limit"
         if report_id is None:
             title = f"Synthetic HTTPS keys {uuid4()}"
             created = data(
@@ -83,17 +89,22 @@ async def verify(runtime: Path, report_id: UUID | None, ca_file: Path | None = N
                 )
             )
             report_id = UUID(created["id"])
-            results = data(await alice.call_tool("search_reports", {"q": title}))
-            assert results["total"] == 1 and results["items"] == [created]
-            assert (
-                data(await bob.call_tool("search_reports", {"q": title}))["total"] == 0
-            )
         args = {"report_id": str(report_id)}
         retrieved = data(await alice.call_tool("get_report", args))
         assert retrieved["id"] == str(report_id) and retrieved["status"] == "open"
+        title = retrieved["title"]
+        results = data(await alice.call_tool("search_reports", {"q": title}))
+        assert any(item["id"] == str(report_id) for item in results["items"])
+        assert data(await bob.call_tool("search_reports", {"q": title}))["total"] == 0
         denied = await bob.call_tool("get_report", args)
         assert denied.is_error and "Report not found" in denied.content[0].text
-    print(f"HTTPS verification passed. Synthetic report ID: {report_id}")
+    print(
+        "PASS: TLS and Streamable HTTP; missing/invalid token 401; hidden API; invalid inputs rejected"
+    )
+    print(
+        "PASS: owner search and lookup; different identity received no search result and no UUID access"
+    )
+    print(f"Synthetic report ID: {report_id}")
 
 
 if __name__ == "__main__":

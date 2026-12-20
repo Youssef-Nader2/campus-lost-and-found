@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+import tempfile
 from datetime import UTC, datetime, timedelta
 from ipaddress import IPv4Address
 from pathlib import Path
@@ -86,9 +87,71 @@ def issue_tls(identity):
     }
 
 
+def rehost(runtime: Path, host: str) -> None:
+    """Update the public origin while keeping the existing runtime secrets."""
+    if not isinstance(host_identity(host), x509.DNSName):
+        raise ValueError("Public mode requires a DNS hostname")
+    env_file = runtime / ".env"
+    if env_file.is_symlink():
+        raise ValueError("The runtime environment file must not be a symbolic link")
+    lines = env_file.read_text(encoding="utf-8").splitlines()
+    settings = {}
+    for line in lines:
+        if line.strip() and not line.lstrip().startswith("#"):
+            name, value = line.split("=", 1)
+            if name in settings:
+                raise ValueError("Duplicate setting in runtime environment file")
+            settings[name] = value
+    if (
+        settings.get("COMPOSE_PROFILES") != "public"
+        or settings.get("MCP_DEMO_HTTPS_PORT") != "443"
+        or settings.get("MCP_TLS") != "acme"
+        or settings.get("MCP_DEMO_RUNTIME_DIR") != f"'{runtime.as_posix()}'"
+        or not settings.get("MCP_PUBLIC_HOST")
+        or settings.get("MCP_DEMO_PUBLIC_ORIGIN")
+        != f"https://{settings.get('MCP_PUBLIC_HOST')}"
+    ):
+        raise ValueError("Expected the existing public ACME runtime directory")
+    for name in (
+        "mcp_bootstrap_password",
+        "mcp_migrator_password",
+        "mcp_runtime_password",
+        "mcp_api_token",
+        "mcp_user_tokens",
+    ):
+        secret = runtime / name
+        if not secret.is_file() or secret.is_symlink() or not secret.stat().st_size:
+            raise ValueError("Existing runtime secrets are incomplete")
+    replacements = {
+        "MCP_PUBLIC_HOST": host,
+        "MCP_DEMO_PUBLIC_ORIGIN": f"https://{host}",
+    }
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=runtime, delete=False
+    ) as output:
+        temporary = Path(output.name)
+        try:
+            for line in lines:
+                name = line.partition("=")[0]
+                output.write(
+                    f"{name}={replacements[name]}" if name in replacements else line
+                )
+                output.write("\n")
+            output.close()
+            os.replace(temporary, env_file)
+        finally:
+            temporary.unlink(missing_ok=True)
+    print(f"MCP endpoint: https://{host}/mcp\nAgent page: https://{host}/agent/")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runtime_dir", type=Path)
+    parser.add_argument(
+        "--rehost",
+        action="store_true",
+        help="Update the hostname of an existing public ACME runtime without replacing credentials",
+    )
     parser.add_argument(
         "--host", default="127.0.0.1", help="IPv4 address or DNS name clients use"
     )
@@ -107,6 +170,19 @@ def main():
         help="Public mode only: 'internal' uses Caddy's test CA for a local rehearsal",
     )
     args = parser.parse_args()
+    if args.rehost:
+        if (
+            args.public
+            or args.tls != "acme"
+            or args.port != 18443
+            or args.bind != IPv4Address("127.0.0.1")
+        ):
+            parser.error("Use --rehost with --host and the existing runtime directory")
+        try:
+            rehost(args.runtime_dir.resolve(), args.host.lower())
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        return
     if args.public:
         if isinstance(host_identity(args.host.lower()), x509.IPAddress):
             parser.error("--public needs a DNS name, e.g. 203-0-113-7.sslip.io")
@@ -147,9 +223,7 @@ def main():
         f"MCP_DEMO_HTTPS_PORT={args.port}\n"
         f"MCP_DEMO_PUBLIC_ORIGIN={origin}\n"
         + (
-            f"COMPOSE_PROFILES=public\n"
-            f"MCP_PUBLIC_HOST={host}\n"
-            f"MCP_TLS={args.tls}\n"
+            f"COMPOSE_PROFILES=public\nMCP_PUBLIC_HOST={host}\nMCP_TLS={args.tls}\n"
             if args.public
             else "COMPOSE_PROFILES=local\n"
         ),
