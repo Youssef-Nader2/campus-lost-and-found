@@ -1,0 +1,55 @@
+# Public HTTPS entry point (profile "public"). Caddy obtains and renews a
+# publicly trusted Let's Encrypt certificate for MCP_PUBLIC_HOST on its own,
+# using the TLS-ALPN challenge on port 443, so only 443/tcp has to be open.
+# Set MCP_TLS=internal for a local rehearsal with Caddy's own test CA.
+{
+	admin off
+	skip_install_trust
+	http_port 8080
+}
+
+(tls_acme) {
+}
+
+(tls_internal) {
+	tls internal
+}
+
+{$MCP_PUBLIC_HOST}:443 {
+	import tls_{$MCP_TLS:acme}
+
+	# MCP Streamable HTTP endpoint used by the app agent, Claude and Codex.
+	handle /mcp {
+		reverse_proxy mcp:18800 {
+			header_up -X-Campus-MCP-User
+			flush_interval -1
+		}
+	}
+
+	# In-app AI agent page and API.
+	handle /agent* {
+		reverse_proxy agent:8090 {
+			header_up -X-Campus-MCP-User
+		}
+	}
+
+	handle / {
+		redir /agent/ 302
+	}
+
+	handle {
+		respond 404
+	}
+
+	request_body {
+		max_size 64KB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	log {
+		output stderr
+		format console
+	}
+}

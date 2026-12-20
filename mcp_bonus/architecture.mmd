@@ -1,0 +1,42 @@
+flowchart LR
+    subgraph CLIENTS["External MCP clients (same URL, same server)"]
+      USER["Student browser<br/>https://HOST/agent/<br/>enters own MCP token"]
+      CLAUDE["Claude<br/>custom connector"]
+      CODEX["Codex<br/>~/.codex/config.toml<br/>bearer_token_env_var"]
+    end
+
+    LLM["LLM provider<br/>(OpenAI-compatible API,<br/>e.g. Gemini free tier)"]
+    CORE["Core Campus Lost &amp; Found<br/>independent deployment and PostgreSQL data"]
+
+    subgraph CLOUD["Cloud VM (EC2 / Azure VM), Docker Compose project campus-mcp"]
+      SG{{"Security group / NSG<br/>inbound: 443/tcp + SSH from admin IP only<br/>5432, 18800, 18081, 8090 never published"}}
+
+      subgraph ING["ingress network"]
+        CADDY["Caddy reverse proxy :443<br/>Let's Encrypt cert for HOST (TLS-ALPN)<br/>routes /mcp and /agent only"]
+        AGENT["In-app AI agent (agent_web)<br/>:8090 internal<br/>list_tools at runtime + tool-calling loop<br/>forwards the user's own token"]
+      end
+
+      subgraph EDGE["edge network (internal)"]
+        MCP["MCP server (mcp_bonus.server)<br/>:18800 Streamable HTTP, stateless<br/>AUTH 1: Bearer token -> user ID<br/>401 on missing/invalid token<br/>checks proxy IP, Host, Origin<br/>pydantic input validation, audit log"]
+      end
+
+      subgraph API["api network (internal)"]
+        FAST["Application API (FastAPI, create_mcp_demo_app)<br/>:18081<br/>AUTH 2: internal API token + adapter IP<br/>owner scoping via mcp_report_owners<br/>server-side validation (ReportCreate)"]
+      end
+
+      subgraph DATA["data network (internal)"]
+        DB[("PostgreSQL 18.6<br/>campus_mcp_demo<br/>role mcp_runtime: SELECT, INSERT")]
+      end
+    end
+
+    USER -->|"HTTPS /agent/api/run<br/>Authorization: Bearer user-token"| SG
+    CLAUDE -->|"HTTPS POST /mcp<br/>Authorization: Bearer user-token"| SG
+    CODEX -->|"HTTPS POST /mcp<br/>Authorization: Bearer user-token"| SG
+    SG --> CADDY
+    CADDY -->|"/agent*"| AGENT
+    AGENT -->|"HTTPS https://HOST/mcp<br/>(through Caddy, same endpoint)"| CADDY
+    AGENT -->|"chat/completions + tool specs"| LLM
+    CADDY -->|"/mcp, HTTP"| MCP
+    MCP -->|"REST /reports + X-Campus-MCP-User"| FAST
+    FAST -->|"SQL"| DB
+    FAST -. "shared FastAPI validation, service and repository source" .-> CORE

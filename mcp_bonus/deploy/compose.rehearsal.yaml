@@ -1,0 +1,11 @@
+# Local rehearsal of the public profile with MCP_TLS=internal (Caddy's own CA).
+# After the first `up`, copy Caddy's test root into the runtime directory:
+#   docker cp <project>-proxy-public-1:/data/caddy/pki/authorities/local/root.crt \
+#     "$MCP_DEMO_RUNTIME_DIR/caddy-root.crt"
+# then `up` again with this file so the agent trusts it. Never use on the real server.
+services:
+  agent:
+    environment:
+      MCP_CA_FILE: /run/caddy-root.crt
+    volumes:
+      - ${MCP_DEMO_RUNTIME_DIR:?Set the absolute demo runtime directory}/caddy-root.crt:/run/caddy-root.crt:ro

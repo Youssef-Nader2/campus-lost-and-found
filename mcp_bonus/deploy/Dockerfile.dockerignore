@@ -1,0 +1,6 @@
+**
+!mcp_bonus/
+!mcp_bonus/requirements.txt
+!mcp_bonus/server.py
+!mcp_bonus/agent.py
+!mcp_bonus/agent_web.py

@@ -3,6 +3,7 @@
 import logging
 
 from app.database import transaction
+from app.models.report import mcp_report_owners
 from app.repositories import reports
 from app.schemas.reports import ReportCreate, ReportResponse
 from app.storage.local import PhotoStorage, StorageError, is_object_key
@@ -37,13 +38,24 @@ def _cleanup(storage: PhotoStorage, key: str) -> None:
 
 
 def create(
-    factory, storage: PhotoStorage, payload: ReportCreate, photo: bytes | None
+    factory,
+    storage: PhotoStorage,
+    payload: ReportCreate,
+    photo: bytes | None,
+    *,
+    owner: str | None = None,
 ) -> ReportResponse:
+    if owner is not None and photo is not None:
+        raise ValueError("Private reports support metadata only")
     if photo is None:
         with transaction(factory) as session:
             report = reports.create_report(
                 session, **payload.model_dump(), photo_key=None
             )
+            if owner is not None:
+                session.execute(
+                    mcp_report_owners.insert().values(report_id=report.id, owner=owner)
+                )
         return report_response(report, storage)
 
     key = storage.put(photo)

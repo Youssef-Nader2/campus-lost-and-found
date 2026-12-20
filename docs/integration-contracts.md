@@ -33,3 +33,13 @@ Both browser mutation flows use random signed, expiring double-submit tokens in 
 ## Phase 06 compatibility note
 
 Runtime dependencies were updated, including FastAPI and Starlette, after advisory review; the public/admin routes and payload contracts above are unchanged and were retested locally. Nonblocking Linux file open rejects non-regular photo objects without waiting on a FIFO. This does not make concurrent filesystem path swaps safe. M3/M4 must review adapter and deployment integration; see [Phase 06 handoff](handoffs/member-1-phase-06.md).
+
+## Optional local MCP mode
+
+`app.main:create_mcp_app` is a separate loopback FastAPI entry point. It exposes the same three report metadata routes and `/health`. The MCP service authenticates configured user tokens and uses a separate internal credential to pass the authenticated user ID to FastAPI. The API records ownership in the report transaction and applies it before pagination, totals, or detail lookup. Unknown and cross-user UUIDs receive the same 404. The private mode uses a guarded disposable PostgreSQL database and mounts only the metadata and health routes. The standard API rejects the reserved internal identity header so a misdirected MCP request fails before querying or writing reports. [Local setup and validation](../mcp_bonus/README.md)
+
+The MCP audit log records tool calls with the known tool name or `unknown` and an outcome. Authentication rejections use a fixed reason. The audit excludes bearer tokens, arguments, report contents, and request URLs.
+
+The bonus `public` Compose profile replaces Nginx with Caddy on 443, which holds a Let's Encrypt certificate for `MCP_PUBLIC_HOST` and routes only `/mcp` (to the adapter) and `/agent*` (to the in-app agent). The agent calls the same public `/mcp` URL through Caddy with the signed-in user's own bearer token, so it gets the same per-user scope as Claude and Codex. It reads the tool list from `tools/list` on every run and keeps only an LLM API key in its Compose secret. [Bonus README](../mcp_bonus/README.md)
+
+The [separate HTTPS demo](../mcp_bonus/deploy/README.md) uses opt-in container entry points and a dedicated `campus_mcp_demo` PostgreSQL volume. Only Nginx publishes HTTPS. The adapter verifies the proxy peer and configured public Host and Origin, and the private API verifies the adapter peer and internal service credential. The migration role manages the demo tables. The runtime role can read and insert reports and ownership rows.
