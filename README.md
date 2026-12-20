@@ -41,26 +41,14 @@ Set-PrivateAcl -Path $manifestPath
 
 Keep the ED25519 private key, trusted `campus-lf-project` host key, approved SSH `/32`, manifest, and run state outside the worktree with restrictive ACLs. Do not regenerate host-key trust from the live network.
 
-In Windows PowerShell 5.1, from the repository root:
+Use PowerShell 7 in this checkout on the approved workstation. The launcher validates the private manifest and existing `campus-lab` profile, opens or reuses one guarded EC2 session, scopes access to the current network, and prints the website and loopback admin URLs.
 
 ```powershell
-.\scripts\check-aws.ps1
-.\scripts\start-aws.ps1 -StartAdmin
+.\scripts\start-discussion.ps1
+.\scripts\stop-aws.ps1 -StopPreexistingInstance -Confirm:$false
 ```
 
-The start script checks the existing resources and saved SSH baseline, adds only temporary operator-scoped SSH and TCP/8080 rules when required, updates `PUBLIC_ORIGIN`, checks the mount guard and app health, and keeps admin port 8001 on EC2 loopback. For manual admin access, set `$manifest` from the private file and retrieve the current address without writing it into a report:
-
-```powershell
-$manifestPath = Join-Path $env:LOCALAPPDATA 'CampusLostFound\aws-resources.json'
-$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-$publicIp = (aws ec2 describe-instances --instance-ids $manifest.instanceId --query 'Reservations[0].Instances[0].PublicIpAddress' --profile campus-lab --region us-east-1 --no-cli-pager --output text).Trim()
-if ($LASTEXITCODE -ne 0 -or $publicIp -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { throw 'Could not retrieve the current project address.' }
-ssh -i $manifest.privateKeyPath -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$($manifest.knownHostsFile)" -o HostKeyAlias=campus-lf-project -N -L 127.0.0.1:18001:127.0.0.1:8001 "$($manifest.sshUser)@$publicIp"
-```
-
-Open the website at `http://<current-public-ip>:8080/` and the admin at `http://127.0.0.1:18001/admin`. Keep the strict-SSH tunnel in its own terminal and stop it with Ctrl+C before cleanup. Do not add a public rule for 8001 or 5432. After the authorized demo, run `.\scripts\stop-aws.ps1 -Confirm:$false`; this removes only run-owned ingress, restores the saved SSH-only baseline, closes any recorded tunnel and stops the instance if this run started it. If it was already running before the guarded start and the owner authorizes stopping it, include `-StopPreexistingInstance`. This workflow retains EBS, snapshots, S3 data and the EC2 resource. The no-state repeat is read-only and succeeds only when the exact stopped baseline is already present.
-
-Useful read-only checks include `aws ec2 describe-instance-status --instance-ids $manifest.instanceId --include-all-instances --profile campus-lab --region us-east-1` and CloudWatch `get-metric-statistics` for `AWS/EC2` metrics. The instance has basic monitoring only; use SSH for guest memory/disk and Docker/systemd diagnostics. M4's guarded recovery path is operator-driven: inspect `systemctl status campus-lf-compose`, container health and sanitized logs, then recover through `sudo systemctl restart campus-lf-compose.service` after checking the EBS mount guard. Never publish unredacted logs or resource identifiers.
+Run the first command to start or after changing networks, and the second when the authorized discussion is over. Add `-OpenBrowser` to start to open both URLs. The launcher owns the strict SSH admin tunnel and the stop command closes it. The rubric scripts below are for demonstration. [Discussion cheat sheet](docs/milestone-c/FINAL_LIVE_DEMO_CHEAT_SHEET.md)
 
 ## Local Compose release — Member 4 Phase 01
 

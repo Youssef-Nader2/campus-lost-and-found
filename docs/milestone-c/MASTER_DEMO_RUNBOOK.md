@@ -4,27 +4,13 @@ Reserve a setup and cleanup window around a 14-minute discussion. M5 owns each g
 
 ## Before the discussion
 
-1. M1 and M5 confirm the exact application revision and lab baseline from the review checkout in PowerShell 7.
+M5 launches the discussion from the designated checkout in PowerShell 7:
 
-   ```powershell
-   git fetch origin main
-   git log -1 --oneline origin/main
-   git diff --name-status 72a371c..origin/main
-   pwsh -NoProfile -File .\scripts\check-aws.ps1
-   pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1 -PreflightOnly
-   ```
+```powershell
+.\scripts\start-discussion.ps1
+```
 
-   Expect the intended AWS code to match the released `72a371c`, inventory checks to pass, and the instance to be stopped with the saved SSH-only baseline. At the rehearsal, the main difference was an Azure bonus ZIP. Pause on any deployable difference until release identity is reconciled.
-
-2. M5 starts the main window. In a separate private terminal, open the loopback-only admin tunnel using the saved host alias and the current exact EC2 address. Keep that terminal open until cleanup. [Private address lookup and tunnel command](../../README.md#member-5-aws-operations)
-
-   ```powershell
-   pwsh -NoProfile -File .\scripts\start-aws.ps1 -EnableInstanceConnect -StartAdmin '-Confirm:$false'
-   ```
-
-   Expect both EC2 status checks OK, HTTP 200 ready and a loopback-only admin path. If tunnel setup or guest health fails, keep the stopped-state cleanup procedure available and resolve the actual guard failure first.
-
-   On university Wi-Fi or the hotspot, use the guarded switch after connecting to the new network. [Network switch and browser access](DISCUSSION_NETWORK_SWITCH.md)
+The launcher detects the network, enables EC2 Instance Connect, verifies application and database health and opens the loopback-only admin tunnel. It prints the website, admin and guest connection instructions. Use it again after changing networks. [Network switch and browser access](DISCUSSION_NETWORK_SWITCH.md)
 
 ## 14-minute sequence
 
@@ -52,15 +38,10 @@ If asked to repeat the controlled failure, budget it outside the 14-minute slot 
 
 ## Mandatory closeout
 
-1. M5 closes the owned admin tunnel with Ctrl+C in its terminal.
+Close browser-based guest shells, then run:
 
-   ```powershell
-   pwsh -NoProfile -File .\scripts\stop-aws.ps1 '-Confirm:$false'
-   pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1 -PreflightOnly
-   pwsh -NoProfile -File .\scripts\check-aws.ps1
-   Test-NetConnection 127.0.0.1 -Port 18001 -InformationLevel Quiet -WarningAction SilentlyContinue
-   ```
+```powershell
+.\scripts\stop-aws.ps1 -StopPreexistingInstance -Confirm:$false
+```
 
-2. M6 records stopped EC2, restored SSH-only ingress, closed port (`False`), removed private run state and retained EBS/snapshot/bucket. Use the override for a preexisting running instance only with the owner's stop authorization. Preserve the fixture and retained resources. [Verified rehearsal closeout](../../evidence/milestone-c/phase-03/closeout.txt)
-
-Use the documented isolated local workflow if AWS is unavailable, and label any live cloud paths that could not be demonstrated. Ask each student one cross-area question and one what-if question. [Submission checklist](SUBMISSION_CHECKLIST.md)
+M6 records that EC2 is stopped, the tunnel is closed and the original SSH-only ingress is restored. EBS, S3 and the snapshot are retained. [Submission checklist](SUBMISSION_CHECKLIST.md)

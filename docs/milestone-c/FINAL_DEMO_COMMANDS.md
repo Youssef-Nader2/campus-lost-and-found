@@ -5,15 +5,10 @@ Run from the review checkout on the approved operator workstation in PowerShell 
 ## Start
 
 ```powershell
-git fetch origin main
-git log -1 --oneline origin/main
-git diff --name-status 72a371c..origin/main
-pwsh -NoProfile -File .\scripts\check-aws.ps1
-pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1 -PreflightOnly
-pwsh -NoProfile -File .\scripts\start-aws.ps1 -StartAdmin '-Confirm:$false'
+.\scripts\start-discussion.ps1
 ```
 
-The rehearsal saw both EC2 checks OK and operator HTTP 200 `ready`. The earlier `git diff` showed only the Azure bonus ZIP; reconcile any later deployable change before claiming a match. Privately obtain the current address from the exact instance selector using the [README procedure](../../README.md#member-5-aws-operations). Set `$publicIp` from that result. Open the README's strict SSH admin tunnel in a separate terminal and leave it open until closeout.
+Use the printed website and loopback admin URLs. For a network change, run the same launcher again. The probes below are examiner demonstrations. For any manual procedure that uses `$publicIp`, set it privately from the current website URL.
 
 ## Monitor and demonstrate
 
@@ -94,16 +89,13 @@ Compare the new app and database IDs, same cluster/UUID/bind, identical preexist
 
 ## Stop and verify
 
-Close the tunnel with Ctrl+C in its own terminal, then run:
+Close browser-based guest shells and run:
 
 ```powershell
-pwsh -NoProfile -File .\scripts\stop-aws.ps1 '-Confirm:$false'
-pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1 -PreflightOnly
-pwsh -NoProfile -File .\scripts\check-aws.ps1
-Test-NetConnection 127.0.0.1 -Port 18001 -InformationLevel Quiet -WarningAction SilentlyContinue
+.\scripts\stop-aws.ps1 -StopPreexistingInstance -Confirm:$false
 ```
 
-Confirm stopped EC2, SSH-only ingress, removed run state, attached encrypted EBS, completed snapshot, and versioned S3 with public blocks. The local tunnel check should return `False`. The new synthetic fixture was retained intentionally. [Rehearsal closeout](../../evidence/milestone-c/phase-03/closeout.txt)
+The guarded closeout owns the local tunnel and temporary ingress. [Rehearsal closeout](../../evidence/milestone-c/phase-03/closeout.txt)
 
 ## Member handoffs
 

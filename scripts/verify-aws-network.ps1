@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ops\common.ps1')
 . (Join-Path $PSScriptRoot 'ops\aws-ingress.ps1')
 . (Join-Path $PSScriptRoot 'ops\demo-session.ps1')
+. (Join-Path $PSScriptRoot 'ops\admin-tunnel.ps1')
 $tunnel = $null
 $restoreAdmin = $false
 $lock = $null
@@ -106,35 +107,17 @@ test "$(docker inspect -f '{{len .HostConfig.PortBindings}}' campus-lf-db-1)" = 
     }
 
     $stage = 'strict loopback admin tunnel'
-    if (Test-LoopbackTcpPort -Port 18001) {
-        $listeners = @(Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 18001 -State Listen)
-        if ($listeners.Count -ne 1) { throw 'Existing loopback listener cannot be verified.' }
-        $process = Get-CimInstance Win32_Process -Filter "ProcessId = $($listeners[0].OwningProcess)"
-        if ($process.Name -ne 'ssh.exe' -or $process.CommandLine -notmatch 'HostKeyAlias=campus-lf-project' -or
-            $process.CommandLine -notmatch 'StrictHostKeyChecking=yes' -or
-            $process.CommandLine -notmatch '-L\s+["]?(?:127\.0\.0\.1:)?18001:127\.0\.0\.1:8001' -or
-            $process.CommandLine -notmatch [regex]::Escape($session.Target)) {
-            throw 'Existing local listener is not a verified strict project tunnel. Close it and rerun.'
+    $owner = Get-CampusAdminListener
+    if ($owner) {
+        if (-not (Get-CampusAdminTunnelIdentity $config $session.Target $owner)) {
+            throw 'The existing strict tunnel exited during validation.'
         }
     } else {
-        $argsSsh = $session.Options + @('-o','ExitOnForwardFailure=yes','-N','-L','127.0.0.1:18001:127.0.0.1:8001',$session.Target)
-        $quoted = $argsSsh | ForEach-Object { '"' + $_ + '"' }
-        $tunnel = Start-Process -FilePath (Get-Command ssh).Source -ArgumentList $quoted -WindowStyle Hidden -PassThru
-        for ($attempt=0; $attempt -lt 16 -and -not $tunnel.HasExited; $attempt++) {
-            if (Test-LoopbackTcpPort -Port 18001) { break }
-            Start-Sleep -Milliseconds 250
-        }
-        if ($tunnel.HasExited -or -not (Test-LoopbackTcpPort -Port 18001)) { throw 'Strict loopback admin SSH tunnel did not start.' }
+        $tunnel = Start-CampusAdminTunnel $session
+        Wait-CampusAdminTunnel $tunnel
     }
     $stage = 'admin authentication challenge'
-    try {
-        $reply = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:18001/admin' -TimeoutSec 6
-        $challenge = [int]$reply.StatusCode
-    } catch {
-        if (-not $_.Exception.PSObject.Properties['Response'] -or -not $_.Exception.Response) { throw }
-        $challenge = [int]$_.Exception.Response.StatusCode
-    }
-    if ($challenge -ne 401) { throw 'The tunneled admin route did not return HTTP 401.' }
+    Test-CampusAdminChallenge
     Write-Output 'Strict SSH admin tunnel: HTTP 401 authentication challenge.'
     try {
         $end = [DateTime]::UtcNow

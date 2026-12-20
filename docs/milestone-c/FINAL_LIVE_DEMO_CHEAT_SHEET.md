@@ -4,23 +4,23 @@ Use the existing **us-east-1** Learner Lab deployment. Allow setup and cleanup t
 
 ## 1. Windows operator workstation
 
-From the review checkout in PowerShell 7, use the existing active `campus-lab` profile. Start only when EC2 is stopped and there is no existing guarded run.
+From the review checkout in PowerShell 7, run the first command at the beginning and the second at the end:
 
 ```powershell
-.\scripts\check-aws.ps1
-.\scripts\start-aws.ps1 -EnableInstanceConnect -StartAdmin -Confirm:$false
+.\scripts\start-discussion.ps1
+.\scripts\stop-aws.ps1 -StopPreexistingInstance -Confirm:$false
+```
+
+Run the same launcher again after changing networks. It refreshes the scoped ingress rules, reuses the valid session and tunnel, and prints both URLs. Add `-OpenBrowser` if you want both URLs opened. The following checks are for the exam demonstration:
+
+```powershell
 .\scripts\verify-aws-network.ps1
 .\scripts\verify-aws-storage.ps1
 ```
 
-If the guarded session is already running, skip start. For a changed network use `.\scripts\switch-aws-network.ps1 -EnableInstanceConnect`. The verifier checks VPC routes, the exact SG and the current operator source. Expect HTTP 200 ready on 8080, timeouts or refusal on external 5432/8001, corroborating absent ingress and guest bindings, and a tunneled admin HTTP 401 challenge. Operator storage checks use the private manifest for the exact encrypted EBS attachment, completed snapshot and S3 controls. [Network and connection procedure](DISCUSSION_NETWORK_SWITCH.md)
+Expect 8080 HTTP 200, external 5432 and 8001 unavailable with SG and guest corroboration, tunneled HTTP 401, and a match for the existing EBS, snapshot, and S3 controls. [Network and connection procedure](DISCUSSION_NETWORK_SWITCH.md)
 
-Setup only, for an authorized operator if the installed helpers need refreshing:
-
-```powershell
-.\scripts\install-aws-iam-demo.ps1
-.\scripts\install-aws-live-demos.ps1
-```
+The launcher passed live cold-start, repeated-launch, and cleanup checks. [Sanitized launcher acceptance](../../evidence/milestone-c/live-demo/discussion-launcher.md)
 
 ## 2. Inside EC2
 
@@ -70,14 +70,6 @@ The fresh controlled run demonstrated HTTP 502 with PostgreSQL healthy, then HTT
 
 ## Physical checks and shutdown
 
-On **university Wi-Fi** and then **the mobile hotspot**, finish any captive portal, run the guarded switch, and rerun the network verifier. Check the AWS browser shell and fallback independently. These networks require physical testing. If direct 8080 or SSH is filtered after AWS rules pass, try the hotspot or show the dated evidence for the unavailable path. If authentication expires, refresh the existing profile privately and rerun preflight. A direct 5432 or 8001 connection is a blocker.
+On **university Wi-Fi** and then **the mobile hotspot**, finish any captive portal, rerun the launcher, and use the network verifier for the physical test. Check the AWS browser shell and fallback independently. These networks require physical testing. If direct 8080 or SSH is filtered after AWS rules pass, try the hotspot or show the dated evidence for the unavailable path. If authentication expires, refresh the existing profile privately and rerun preflight. A direct 5432 or 8001 connection is a blocker.
 
-Close your browser sessions and loopback tunnel. From Windows:
-
-```powershell
-.\scripts\stop-aws.ps1 -Confirm:$false
-.\scripts\verify-aws-iam.ps1 -PreflightOnly
-.\scripts\verify-aws-storage.ps1
-```
-
-Expect stopped EC2, the saved SSH-only rule, no temporary SSH/web/EIC rules, and retained EBS, snapshot and S3. The final independent stopped-state check passed at 23:22 UTC on December 19, 2026. If the guard reused an already running instance, use `-StopPreexistingInstance` only for an authorized stop. Individual explanations, actual contributions and academic assessment remain for each team member and the instructor.
+Close your browser-based EC2 or Session Manager shells, then run the stop command shown above. The guarded stop closes the owned tunnel, removes temporary SSH/web/EIC rules, restores the SSH-only baseline and stops the authorized instance. EBS, the snapshot, and S3 are retained. Individual explanations and contribution confirmation remain with the team.

@@ -1,37 +1,30 @@
 # Discussion network switch
 
-Use the same operator workstation and private guard record on home Wi-Fi, university Wi-Fi and your mobile hotspot. The current public IPv4 is resolved at runtime. Keep the prior SSH or admin tunnel closed when changing networks.
+Use the same operator workstation and private guard record on home Wi-Fi, university Wi-Fi and your mobile hotspot. The current public IPv4 is resolved at runtime. The launcher reconnects its recorded tunnel if needed.
 
 ## Start or switch
 
-If the project is stopped, open one guarded window with browser EC2 Instance Connect enabled. Add `-StartAdmin` only if you will demonstrate the loopback-tunneled admin panel.
+In PowerShell 7, join the intended network, finish its captive portal if required, and run:
 
 ```powershell
-pwsh -NoProfile -File .\scripts\start-aws.ps1 -EnableInstanceConnect -StartAdmin '-Confirm:$false'
+.\scripts\start-discussion.ps1
 ```
 
-If the project is already running under the guard, join the next network, finish its captive-portal sign-in if required, then run:
-
-```powershell
-pwsh -NoProfile -File .\scripts\switch-aws-network.ps1 -EnableInstanceConnect
-```
-
-The switch scopes temporary direct SSH and web access to the workstation's current IPv4 /32, removes the stale temporary sources, and retains the original SSH rule and optional AWS prefix. The script verifies the resulting ingress set and attempts HTTP 8080 `/health`. It leaves the instance running. If AWS ingress passes but this network blocks 8080, try the hotspot and repeat the same switch command. If the local CLI profile has expired, refresh the existing Learner Lab profile privately before retrying.
+Use the same command for home Wi-Fi, university Wi-Fi and the hotspot. The launcher reuses a valid running session, detects the current IPv4, reconciles the scoped rules and reconnects the managed tunnel if needed. If the network blocks direct 8080 or SSH, try the hotspot. If the CLI session expired, refresh the existing Learner Lab profile privately.
 
 1. Open the current private demo address on port 8080. Expect HTTP 200 and `ready` on `/health`.
 2. In the AWS EC2 console, select the existing project instance in **US East (N. Virginia)**, choose **Connect → EC2 Instance Connect**, select public IPv4, and use the manifest's SSH user. Choose **SSM Session Manager** as the browser fallback. The EC2 Instance Connect browser reaches the regional proxy over HTTPS/WebSocket on 443. The AWS proxy reaches TCP/22 from AWS's managed IPv4 prefix list. A network may still filter the browser connection. [AWS EC2 Instance Connect prerequisites](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-connect-prerequisites.html)
-3. At the guest prompt, run `sudo campus-lf-iam-demo`. Expect LabRole via `iam-role`, S3 HeadObject HTTP 200, IAM GetPolicy HTTP 403 `AccessDenied`, and overall PASS. For direct SSH and the admin tunnel, use the existing strict host-key procedure with the current EC2 address. Reopen the tunnel on local loopback port 18001. Session Manager provides a terminal when available; it does not test reachability of the website or the local SSH tunnel. [Trusted SSH and admin tunnel](../../README.md#member-5-aws-operations) · [Guest IAM demo](GUEST_IAM_DEMO.md)
+3. At the guest prompt, run `sudo campus-lf-iam-demo`. Expect LabRole via `iam-role`, S3 HeadObject HTTP 200, IAM GetPolicy HTTP 403 `AccessDenied`, and overall PASS. Use the loopback admin URL printed by the launcher. Session Manager provides a terminal when available; it does not test reachability of the website or the local SSH tunnel. [Trusted SSH and admin tunnel](../../README.md#member-5-aws-operations) · [Guest IAM demo](GUEST_IAM_DEMO.md)
 
 ## Close the window
 
-Close your own browser shell and any SSH tunnel. On the guard workstation:
+Close your browser-based EC2 or Session Manager shell. Run:
 
 ```powershell
-pwsh -NoProfile -File .\scripts\stop-aws.ps1 '-Confirm:$false'
-pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1 -PreflightOnly
+.\scripts\stop-aws.ps1 -StopPreexistingInstance -Confirm:$false
 ```
 
-The guarded stop removes the exact logged temporary rule IDs, including the optional prefix-list rule. Confirm the stopped state and saved SSH-only baseline. If the guard originally reused an already running instance, use `-StopPreexistingInstance` for an authorized stop of that instance. The original baseline and storage resources are retained.
+The guard closes the recorded local tunnel, removes the exact temporary ingress rule IDs and stops the authorized instance. The saved SSH-only baseline and retained storage remain.
 
 ## Verification on December 19, 2026 UTC
 

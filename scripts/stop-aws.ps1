@@ -4,6 +4,7 @@ param([switch]$StopPreexistingInstance)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ops\common.ps1')
 . (Join-Path $PSScriptRoot 'ops\aws-ingress.ps1')
+. (Join-Path $PSScriptRoot 'ops\admin-tunnel.ps1')
 
 function Invoke-StrictProjectSshStop {
     param([object]$Config, [string]$PublicIp)
@@ -35,21 +36,6 @@ exit 0
     )
     $sshResult = Invoke-CampusNativeCommand -Command 'ssh' -Arguments $arguments
     return ($sshResult.ExitCode -eq 0)
-}
-
-function Stop-OwnedTunnel {
-    param([object]$State)
-    $tunnelProcess = $State.PSObject.Properties['TunnelProcessId']
-    if (-not $tunnelProcess -or -not $tunnelProcess.Value) { return $true }
-    $process = Get-Process -Id ([int]$State.TunnelProcessId) -ErrorAction SilentlyContinue
-    if (-not $process) { return $true }
-    $cim = Get-CimInstance Win32_Process -Filter "ProcessId = $([int]$State.TunnelProcessId)" -ErrorAction Stop
-    $command = [string]$cim.CommandLine
-    if ($cim.Name -ne 'ssh.exe' -or $command -notmatch '(?i)-L\s+(?:127\.0\.0\.1:)?18001:127\.0\.0\.1:8001' -or $command -notmatch 'campus-lf-project') {
-        throw 'The recorded tunnel PID does not match the project strict-SSH tunnel; it was not stopped.'
-    }
-    Stop-Process -Id $process.Id -ErrorAction Stop
-    return (-not (Get-Process -Id $process.Id -ErrorAction SilentlyContinue))
 }
 
 function Get-CurrentProjectInstance {
@@ -104,7 +90,9 @@ try {
         }
         else { $remoteStopped = $false }
     }
-    $tunnelStopped = Stop-OwnedTunnel -State $state
+    $tunnelStopped = $true
+    try { Stop-CampusRecordedAdminTunnel $config $state }
+    catch { $tunnelStopped = $false }
 
     Remove-CampusOwnedIngress $config $state $statePath
     $rules = Invoke-CampusAwsJson -Arguments @('ec2', 'describe-security-group-rules', '--filters', "Name=group-id,Values=$($config.securityGroupId)")
