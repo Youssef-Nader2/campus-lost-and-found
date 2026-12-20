@@ -57,10 +57,15 @@ if ($SetGeminiKey) {
         $secureKey = Read-Host 'Gemini API key' -AsSecureString
         $buffer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
         $keyValue = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($buffer)
-        if ($keyValue -notmatch '^[A-Za-z0-9_-]{20,}$') { throw 'Gemini key format is invalid.' }
-        $writeKey = 'set -eu; umask 077; cd campus-mcp/.local-data/mcp-public; tmp=$(mktemp); trap ''rm -f "$tmp"'' EXIT; tr -d ''\r\n'' > "$tmp"; test -s "$tmp"; chmod 444 "$tmp"; mv "$tmp" llm_api_key'
-        $keyValue | & ssh @options $target $writeKey
-        if ($LASTEXITCODE -ne 0) { throw 'Could not write Gemini key over SSH.' }
+        $source = [IO.File]::ReadAllBytes((Join-Path $BonusRoot 'mcp_bonus/deploy/set_gemini_key.py'))
+        $encoded = [Convert]::ToBase64String($source)
+        $validateAndInstall = 'set -eu; umask 077; cd campus-mcp; tmp=$(mktemp); trap ''rm -f $tmp'' EXIT; echo ENCODED_SCRIPT | base64 -d > $tmp; .venv/mcp/bin/python $tmp'
+        $previousEncoding = $OutputEncoding
+        try {
+            $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+            $keyValue | & ssh @options $target $validateAndInstall.Replace('ENCODED_SCRIPT', $encoded)
+            if ($LASTEXITCODE -ne 0) { throw 'Gemini setup stopped before restarting the agent. See the validation result above.' }
+        } finally { $OutputEncoding = $previousEncoding }
     } finally {
         if ($buffer -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($buffer) }
         Remove-Variable -Name keyValue -ErrorAction SilentlyContinue
