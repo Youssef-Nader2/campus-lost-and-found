@@ -7,6 +7,7 @@ param(
 
 $instance = Get-BonusInstance
 $options = Get-BonusSshOptions $instance
+$agentOnly = $SetGeminiKey -and !$Install -and $instance.State.Name -eq 'running'
 Set-BonusOperatorIngress $instance
 if ($instance.State.Name -eq 'stopping') {
     $null = Invoke-BonusAws @('ec2', 'wait', 'instance-stopped', '--instance-ids', $instance.InstanceId)
@@ -45,7 +46,9 @@ else
     .venv/mcp/bin/python -m mcp_bonus.deploy.prepare "$runtime" --public --host HOSTNAME_PLACEHOLDER >/dev/null
 fi
 '@
-Invoke-BonusSsh $instance $prepare.Replace('HOSTNAME_PLACEHOLDER', $hostname)
+if (!$agentOnly) {
+    Invoke-BonusSsh $instance $prepare.Replace('HOSTNAME_PLACEHOLDER', $hostname)
+}
 
 if ($Install) {
     Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml build mcp-api mcp'
@@ -72,9 +75,10 @@ if ($SetGeminiKey) {
     }
 }
 
-Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml up -d --wait --wait-timeout 240'
-if ($SetGeminiKey) {
-    Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml up -d --force-recreate --no-deps agent'
+if ($agentOnly) {
+    Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml up -d --wait --force-recreate --no-deps agent'
+} else {
+    Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml up -d --wait --wait-timeout 240'
 }
 Test-BonusHttps $hostname
 Write-Host "Agent: https://$hostname/agent/"
