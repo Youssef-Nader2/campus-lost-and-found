@@ -20,7 +20,13 @@ def data(result):
     return result.structured_content
 
 
-async def verify(runtime: Path, report_id: UUID | None, ca_file: Path | None = None):
+async def verify(
+    runtime: Path,
+    report_id: UUID | None,
+    ca_file: Path | None = None,
+    *,
+    agent: bool = False,
+):
     env = dict(
         line.split("=", 1)
         for line in (runtime / ".env").read_text(encoding="utf-8").splitlines()
@@ -105,6 +111,41 @@ async def verify(runtime: Path, report_id: UUID | None, ca_file: Path | None = N
         "PASS: owner search and lookup; different identity received no search result and no UUID access"
     )
     print(f"Synthetic report ID: {report_id}")
+    if agent:
+        async with httpx2.AsyncClient(**settings) as http:
+            reply = await http.post(
+                f"{origin}/agent/api/run",
+                headers=alice_headers,
+                json={
+                    "task": f"Search for the exact report title {title!r}, then use "
+                    "get_report with the resulting UUID. Only read this report."
+                },
+                timeout=120,
+            )
+        if reply.status_code != 200:
+            raise RuntimeError(f"Agent request failed (HTTP {reply.status_code})")
+        steps = reply.json()["steps"]
+        discovered = next(
+            step["data"]["tools"] for step in steps if step["kind"] == "discover"
+        )
+        assert set(discovered) == {"create_report", "search_reports", "get_report"}
+        successful = [
+            step["data"]
+            for step in steps
+            if step["kind"] == "tool_result" and not step["data"]["is_error"]
+        ]
+        search_index = next(
+            index
+            for index, result in enumerate(successful)
+            if result["tool"] == "search_reports" and str(report_id) in result["output"]
+        )
+        assert any(
+            result["tool"] == "get_report" and str(report_id) in result["output"]
+            for result in successful[search_index + 1 :]
+        ), "Agent did not retrieve the searched report"
+        print(
+            "PASS: agent discovered three tools, searched and retrieved the same report"
+        )
 
 
 if __name__ == "__main__":
@@ -116,5 +157,10 @@ if __name__ == "__main__":
         help="Check an existing synthetic report after restart",
     )
     parser.add_argument("--ca", type=Path, help="Extra CA file to trust (rehearsal)")
+    parser.add_argument(
+        "--agent",
+        action="store_true",
+        help="Verify the live agent using its configured model",
+    )
     args = parser.parse_args()
-    asyncio.run(verify(args.runtime_dir, args.report_id, args.ca))
+    asyncio.run(verify(args.runtime_dir, args.report_id, args.ca, agent=args.agent))

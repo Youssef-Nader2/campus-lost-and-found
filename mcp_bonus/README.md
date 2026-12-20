@@ -141,6 +141,8 @@ All secrets are generated into a private runtime directory under `.local-data/` 
 
 ## Deploy (public HTTPS on port 443)
 
+For the dedicated Learner Lab deployment managed from Windows, see the [PowerShell operations runbook](demo/LEARNER_LAB.md).
+
 On the VM, from a checkout of this branch:
 
 ```sh

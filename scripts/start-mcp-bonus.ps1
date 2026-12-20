@@ -1,0 +1,75 @@
+[CmdletBinding()]
+param(
+    [switch] $Install,
+    [switch] $SetGeminiKey
+)
+. (Join-Path $PSScriptRoot 'mcp-bonus.common.ps1')
+
+$instance = Get-BonusInstance
+Set-BonusOperatorIngress $instance
+if ($instance.State.Name -eq 'stopping') {
+    $null = Invoke-BonusAws @('ec2', 'wait', 'instance-stopped', '--instance-ids', $instance.InstanceId)
+    $instance = Get-BonusInstance
+}
+if ($instance.State.Name -eq 'stopped') {
+    $null = Invoke-BonusAws @('ec2', 'start-instances', '--instance-ids', $instance.InstanceId)
+}
+$null = Invoke-BonusAws @('ec2', 'wait', 'instance-status-ok', '--instance-ids', $instance.InstanceId)
+$instance = Get-BonusInstance
+$hostname = Get-BonusHostname $instance
+$options = Get-BonusSshOptions $instance
+$target = "ubuntu@$($instance.PublicIpAddress)"
+if ($Install) {
+    $archive = New-TemporaryFile
+    try {
+        & git -C $BonusRoot archive --format=tar.gz "--output=$($archive.FullName)" HEAD
+        if ($LASTEXITCODE -ne 0) { throw 'Could not archive the committed bonus revision.' }
+        $remoteArchive = Invoke-BonusSsh $instance 'mktemp'
+        if ($remoteArchive -notmatch '^/tmp/tmp\.[A-Za-z0-9]+$') { throw 'Unexpected temporary upload path.' }
+        try {
+            & scp @options $archive.FullName "${target}:$remoteArchive"
+            if ($LASTEXITCODE -ne 0) { throw 'Bonus source upload failed.' }
+            Invoke-BonusSsh $instance "cloud-init status --wait && install -d -m 700 campus-mcp && tar -xzf $remoteArchive -C campus-mcp && cd campus-mcp && python3 -m venv .venv/mcp && .venv/mcp/bin/pip -q install -r mcp_bonus/requirements.txt"
+        } finally { Invoke-BonusSsh $instance "rm -f -- $remoteArchive" }
+    } finally { Remove-Item -LiteralPath $archive.FullName }
+}
+
+$prepare = @'
+set -eu
+cd campus-mcp
+runtime=.local-data/mcp-public
+if test -d "$runtime"; then
+    .venv/mcp/bin/python -m mcp_bonus.deploy.prepare "$runtime" --rehost --host HOSTNAME_PLACEHOLDER >/dev/null
+else
+    umask 077
+    .venv/mcp/bin/python -m mcp_bonus.deploy.prepare "$runtime" --public --host HOSTNAME_PLACEHOLDER >/dev/null
+fi
+'@
+Invoke-BonusSsh $instance $prepare.Replace('HOSTNAME_PLACEHOLDER', $hostname)
+
+if ($SetGeminiKey -or $env:GEMINI_API_KEY) {
+    $buffer = [IntPtr]::Zero
+    try {
+        $keyValue = $env:GEMINI_API_KEY
+        if ($SetGeminiKey) {
+            $secureKey = Read-Host 'Gemini API key' -AsSecureString
+            $buffer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
+            $keyValue = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($buffer)
+        }
+        if ($keyValue -notmatch '^[A-Za-z0-9_-]{20,}$') { throw 'Gemini key format is invalid.' }
+        $writeKey = 'set -eu; umask 077; cd campus-mcp/.local-data/mcp-public; tmp=$(mktemp); trap ''rm -f "$tmp"'' EXIT; tr -d ''\r\n'' > "$tmp"; test -s "$tmp"; chmod 444 "$tmp"; mv "$tmp" llm_api_key'
+        $keyValue | & ssh @options $target $writeKey
+        if ($LASTEXITCODE -ne 0) { throw 'Could not write Gemini key over SSH.' }
+    } finally {
+        if ($buffer -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($buffer) }
+        Remove-Variable -Name keyValue -ErrorAction SilentlyContinue
+    }
+}
+
+Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml up -d --wait --wait-timeout 240'
+if ($SetGeminiKey -or $env:GEMINI_API_KEY) {
+    Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml up -d --force-recreate --no-deps agent'
+}
+Test-BonusHttps $hostname
+Write-Host "Agent: https://$hostname/agent/"
+Write-Host "MCP:   https://$hostname/mcp"
