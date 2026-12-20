@@ -12,4 +12,6 @@
 
 The dedicated database contains synthetic bonus data. This evidence omits credentials, resource IDs and the operator IP. The bonus instance was left running for the manual demonstration.
 
+The Gemini setup follow-up tested pasted values with whitespace, quotes and a dotted authorization-key shape. Windows PowerShell 5.1 passed a synthetic invalid key through pinned SSH to the provider probe. Google returned HTTP 400, and the secret file was unchanged. Positive validation and agent tool execution require the operator's real Gemini key.
+
 [Windows operations](LEARNER_LAB.md) · [Three-client recording](THREE_CLIENTS.md)
