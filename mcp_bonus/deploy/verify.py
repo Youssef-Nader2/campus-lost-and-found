@@ -126,7 +126,7 @@ async def verify(
             raise RuntimeError(f"Agent request failed (HTTP {reply.status_code})")
         steps = reply.json()["steps"]
         discovered = next(
-            step["data"]["tools"] for step in steps if step["kind"] == "discover"
+            (step["data"]["tools"] for step in steps if step["kind"] == "discover"), []
         )
         assert set(discovered) == {"create_report", "search_reports", "get_report"}
         successful = [
@@ -135,10 +135,15 @@ async def verify(
             if step["kind"] == "tool_result" and not step["data"]["is_error"]
         ]
         search_index = next(
-            index
-            for index, result in enumerate(successful)
-            if result["tool"] == "search_reports" and str(report_id) in result["output"]
+            (
+                index
+                for index, result in enumerate(successful)
+                if result["tool"] == "search_reports"
+                and str(report_id) in result["output"]
+            ),
+            None,
         )
+        assert search_index is not None, "Agent search did not return the report"
         assert any(
             result["tool"] == "get_report" and str(report_id) in result["output"]
             for result in successful[search_index + 1 :]

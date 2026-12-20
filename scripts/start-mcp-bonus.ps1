@@ -6,6 +6,7 @@ param(
 . (Join-Path $PSScriptRoot 'mcp-bonus.common.ps1')
 
 $instance = Get-BonusInstance
+$options = Get-BonusSshOptions $instance
 Set-BonusOperatorIngress $instance
 if ($instance.State.Name -eq 'stopping') {
     $null = Invoke-BonusAws @('ec2', 'wait', 'instance-stopped', '--instance-ids', $instance.InstanceId)
@@ -17,7 +18,6 @@ if ($instance.State.Name -eq 'stopped') {
 $null = Invoke-BonusAws @('ec2', 'wait', 'instance-status-ok', '--instance-ids', $instance.InstanceId)
 $instance = Get-BonusInstance
 $hostname = Get-BonusHostname $instance
-$options = Get-BonusSshOptions $instance
 $target = "ubuntu@$($instance.PublicIpAddress)"
 if ($Install) {
     $archive = New-TemporaryFile
@@ -47,15 +47,16 @@ fi
 '@
 Invoke-BonusSsh $instance $prepare.Replace('HOSTNAME_PLACEHOLDER', $hostname)
 
-if ($SetGeminiKey -or $env:GEMINI_API_KEY) {
+if ($Install) {
+    Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml build mcp-api mcp'
+}
+
+if ($SetGeminiKey) {
     $buffer = [IntPtr]::Zero
     try {
-        $keyValue = $env:GEMINI_API_KEY
-        if ($SetGeminiKey) {
-            $secureKey = Read-Host 'Gemini API key' -AsSecureString
-            $buffer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
-            $keyValue = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($buffer)
-        }
+        $secureKey = Read-Host 'Gemini API key' -AsSecureString
+        $buffer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
+        $keyValue = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($buffer)
         if ($keyValue -notmatch '^[A-Za-z0-9_-]{20,}$') { throw 'Gemini key format is invalid.' }
         $writeKey = 'set -eu; umask 077; cd campus-mcp/.local-data/mcp-public; tmp=$(mktemp); trap ''rm -f "$tmp"'' EXIT; tr -d ''\r\n'' > "$tmp"; test -s "$tmp"; chmod 444 "$tmp"; mv "$tmp" llm_api_key'
         $keyValue | & ssh @options $target $writeKey
@@ -67,7 +68,7 @@ if ($SetGeminiKey -or $env:GEMINI_API_KEY) {
 }
 
 Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml up -d --wait --wait-timeout 240'
-if ($SetGeminiKey -or $env:GEMINI_API_KEY) {
+if ($SetGeminiKey) {
     Invoke-BonusSsh $instance 'cd campus-mcp && docker compose -p campus-mcp --env-file .local-data/mcp-public/.env -f mcp_bonus/deploy/compose.yaml up -d --force-recreate --no-deps agent'
 }
 Test-BonusHttps $hostname

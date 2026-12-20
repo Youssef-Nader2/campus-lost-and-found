@@ -2,6 +2,8 @@
 
 Use synthetic reports and the same authorized demo identity in Claude, the in-app agent and Codex. The course guide p. 3 requires visible tool calls, a chained agent task, the Claude connector, Codex, and a rejected request. Keep tokens, private configuration and LLM credentials off screen.
 
+For the Windows-managed Learner Lab deployment, run `.\scripts\start-mcp-bonus.ps1` to get the public URL and `.\mcp_bonus\demo\codex-demo.ps1 -LearnerLab` for Codex. Use the `alice` identity in Claude and the agent. After Claude creates the report, the Windows verifier can check that UUID with `.\scripts\check-mcp-bonus.ps1 -VerifyAgent -ReportId <uuid>`. [Windows operations](LEARNER_LAB.md)
+
 ## Resume the existing bonus deployment
 
 On the bonus host, preserve the existing checkout, `campus-mcp` project name, runtime directory, database and volume. If the current public hostname has changed after a Learner Lab stop/start, update the existing ACME runtime in place:

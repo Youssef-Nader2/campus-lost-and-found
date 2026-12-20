@@ -1,6 +1,6 @@
 # MCP bonus: status and remaining steps (`feature/mcp-bonus`)
 
-Last checked 2026-12-20. The full guide is in [README.md](README.md). The December 19 results below are historical. The last recorded URL timed out on December 20. The bonus lab operator needs to supply the current reachable HTTPS endpoint. [Resume and test all three clients](demo/THREE_CLIENTS.md)
+Last checked 2026-12-20. A separate deployment in the requesting student's Learner Lab passed public HTTPS and live MCP and Codex checks. Use the Windows launcher to find its current URL. The original operator's December 19 deployment is recorded below. [Windows operations](demo/LEARNER_LAB.md) · [Current live evidence](demo/LEARNER_LAB_EVIDENCE.md)
 
 ## Results recorded on December 19
 

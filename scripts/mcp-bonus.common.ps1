@@ -8,7 +8,7 @@ $script:BonusRoot = Split-Path $PSScriptRoot -Parent
 
 function Invoke-BonusAws {
     param([Parameter(Mandatory)][string[]] $Arguments)
-    $json = & aws @Arguments --profile campus-lab --region us-east-1 --no-cli-pager --output json
+    $json = & aws @Arguments --profile campus-lab --region us-east-1 --no-cli-pager --output json --cli-connect-timeout 10 --cli-read-timeout 25
     if ($LASTEXITCODE -ne 0) { throw "AWS $($Arguments[0..1] -join ' ') failed." }
     if ($json) { $json | ConvertFrom-Json }
 }
@@ -16,7 +16,8 @@ function Invoke-BonusAws {
 function Get-BonusInstance {
     $null = Invoke-BonusAws @('sts', 'get-caller-identity')
     $inventory = Invoke-BonusAws @('ec2', 'describe-instances', '--filters',
-        "Name=tag:Name,Values=$BonusName", 'Name=instance-state-name,Values=pending,running,stopping,stopped')
+        "Name=tag:Name,Values=$BonusName", "Name=tag:Project,Values=$BonusName",
+        'Name=instance-state-name,Values=pending,running,stopping,stopped')
     $instances = @($inventory.Reservations | ForEach-Object { $_.Instances })
     if ($instances.Count -ne 1) { throw 'Expected exactly one dedicated bonus EC2 instance in campus-lab.' }
     $instance = $instances[0]
