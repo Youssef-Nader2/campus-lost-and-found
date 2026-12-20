@@ -1,0 +1,21 @@
+EC2: verified target; Linux 6.12.115-140.213.amzn2023.x86_64; deployed revision 72a371c3220e7bacfdc9aca03954f7ebbc84bc1b
+Docker Engine 25.0.18; Docker Compose 5.8.1
+Compose: campus-lf-app-1 running healthy exit=0
+Compose: campus-lf-db-1 running healthy exit=0
+Compose: campus-lf-migrate-1 exited exit=0
+Application HTTP 200 ready; PostgreSQL ready; migration exited 0 (20261129_01)
+App logs: startup=outside bounded sample; health 200=observed
+DB logs: ready=observed
+Bindings: app loopback 8000; DB 5432 unpublished; admin 8001 loopback only when enabled.
+Storage: PostgreSQL uses the verified persistent XFS/EBS bind.
+Overall: PASS
+Recovery preflight: verified release; guard; healthy app/DB; disk free at least 5151 MiB; memory available 1269 MiB.
+Photo: app redirect 307; SigV4 expiry 900s; signed GET 200; unsigned GET 403; PNG 1351 bytes; SSE-S3
+Photo SHA-256: 47a6c523e1301905f32ba3c04ac811dc3c16b5860d85947e24367560dfc4168f (matches retained synthetic evidence)
+This stops the app and recreates the project app, DB and migration containers.
+Type RECOVER CAMPUS to continue:
+Before: app and DB healthy; original cluster and EBS captured; 7 preexisting rows fingerprinted.
+Failure: app exited; PostgreSQL healthy; Nginx HTTP 502.
+Diagnosis: app process exited gracefully; Nginx lost its upstream.
+Nginx log: upstream connection failure observed.
+Overall: FAIL (exact instance, release, health, port bindings and EBS preflight)

@@ -6,7 +6,7 @@ Own the instance-profile, EBS and S3 explanation, verified permissions and the s
 
 ## Live demonstration
 
-[IAM procedure](../PHASE_01_IAM_VERIFICATION.md) · [EBS contract](../../member-3/PHASE_03_EBS_MOUNT_CONTRACT.md) · [Snapshot report](../../member-3/PHASE_05_FINAL_REPORT.md) · [S3 implementation](../../../app/storage/s3.py). Before the main run, execute `pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1` in its own guarded window. During the team run, show the XFS UUID guard, current S3 controls, fresh signed photo and the historical restore result.
+[Guest IAM demo](../GUEST_IAM_DEMO.md) · [EBS contract](../../member-3/PHASE_03_EBS_MOUNT_CONTRACT.md) · [Snapshot report](../../member-3/PHASE_05_FINAL_REPORT.md) · [S3 implementation](../../../app/storage/s3.py). During the main run, enter the trusted EC2 terminal and execute `sudo campus-lf-iam-demo`. Show the role, credential provider, HTTP 200 allowed request, HTTP 403 denied request, and overall result. Then show the XFS UUID guard, current S3 controls, fresh signed photo and historical restore result.
 
 ## Questions and model answers
 

@@ -1,8 +1,9 @@
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
-param([switch]$StartAdmin)
+param([switch]$StartAdmin, [switch]$EnableInstanceConnect)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ops\common.ps1')
+. (Join-Path $PSScriptRoot 'ops\aws-ingress.ps1')
 
 function Get-ExactInstance {
     param([object]$Config)
@@ -14,16 +15,6 @@ function Get-ExactInstance {
         throw 'EC2 identity, network, or instance-type verification failed.'
     }
     return $instance
-}
-
-function Get-ExternalIPv4 {
-    try { $address = ([string](Invoke-RestMethod -Uri 'https://checkip.amazonaws.com' -TimeoutSec 10)).Trim() }
-    catch { throw 'Could not obtain the current public IPv4; no AWS changes were made.' }
-    $parsed = $null
-    if (-not [Net.IPAddress]::TryParse($address, [ref]$parsed) -or $parsed.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetwork) {
-        throw 'The current public source was not a valid IPv4 address; no AWS changes were made.'
-    }
-    return $parsed.ToString() + '/32'
 }
 
 function Wait-InstanceHealthy {
@@ -43,45 +34,6 @@ function Wait-InstanceHealthy {
 function Write-RunState {
     param([object]$State, [string]$Path)
     Write-CampusPrivateJson -Path $Path -Value $State
-}
-
-function Invoke-TemporaryRuleCleanup {
-    param([object]$State)
-    $ruleIds = @($State.AddedRuleIds | Where-Object { $_ })
-    if ($ruleIds.Count -eq 0) { return $true }
-    try {
-        Invoke-CampusAwsJson -Arguments (@('ec2', 'revoke-security-group-ingress', '--group-id', [string]$State.SecurityGroupId, '--security-group-rule-ids') + $ruleIds) | Out-Null
-        return $true
-    }
-    catch { return $false }
-}
-
-function Invoke-ProjectIngressAuthorization {
-    param([object]$Config, [hashtable]$Permission)
-
-    # Windows PowerShell 5.1 strips JSON double quotes while marshaling native
-    # arguments. Use a short-lived, ACL-restricted file so AWS CLI receives the
-    # exact JSON array instead of malformed command-line text.
-    $inputDirectory = Join-Path $env:LOCALAPPDATA 'CampusLostFound\aws-cli-input'
-    if (-not (Test-Path -LiteralPath $inputDirectory)) {
-        New-Item -ItemType Directory -Path $inputDirectory -Force | Out-Null
-    }
-    Set-PrivateAcl -Path $inputDirectory
-    $inputPath = Join-Path $inputDirectory ([guid]::NewGuid().ToString('N') + '.json')
-    $json = ConvertTo-Json -InputObject @($Permission) -Depth 5 -Compress
-    try {
-        Write-PrivateText -Path $inputPath -Text ($json + "`n")
-        return Invoke-CampusAwsJson -Arguments @(
-            'ec2', 'authorize-security-group-ingress',
-            '--group-id', [string]$Config.securityGroupId,
-            '--ip-permissions', ('file://' + $inputPath)
-        )
-    }
-    finally {
-        if (Test-Path -LiteralPath $inputPath -PathType Leaf) {
-            [IO.File]::Delete($inputPath)
-        }
-    }
 }
 
 function Invoke-StrictProjectSsh {
@@ -120,10 +72,12 @@ $config = $null
 $statePath = Join-Path $env:LOCALAPPDATA 'CampusLostFound\member5-run-state.json'
 $state = $null
 $statePersisted = $false
+$ingressLock = $null
 
 try {
     $config = Read-CampusResourceConfig
     Assert-CampusAwsEnvironment
+    $ingressLock = Enter-CampusIngressLock
     if (Test-Path -LiteralPath $statePath -PathType Leaf) {
         throw 'A prior private AWS run record exists. Run stop-aws.ps1 and verify cleanup before starting again.'
     }
@@ -136,7 +90,8 @@ try {
         throw 'The saved SSH source file is not a valid IPv4 /32.'
     }
     $null = Get-ExactInstance -Config $config
-    $sourceCidr = Get-ExternalIPv4
+    $sourceCidr = Get-CampusOperatorCidr
+    $eicPrefix = if ($EnableInstanceConnect) { Get-CampusEicPrefix }
 
     $groupResponse = Invoke-CampusAwsJson -Arguments @('ec2', 'describe-security-groups', '--group-ids', [string]$config.securityGroupId)
     $groups = @($groupResponse.SecurityGroups)
@@ -159,7 +114,7 @@ try {
     }
     if (-not $PSCmdlet.ShouldProcess('existing project EC2 and one security group', 'Start the guarded app with operator-scoped temporary ingress')) { return }
 
-    $state = [ordered]@{
+    $state = [pscustomobject][ordered]@{
         Schema = 1
         InstanceId = [string]$config.instanceId
         SecurityGroupId = [string]$config.securityGroupId
@@ -175,15 +130,12 @@ try {
     $statePersisted = $true
 
     if ($sourceCidr -ne $approvedCidr) {
-        $sshPermission = @{ IpProtocol = 'tcp'; FromPort = 22; ToPort = 22; IpRanges = @(@{ CidrIp = $sourceCidr; Description = 'Temporary campus-lf operator SSH' }) }
-        $sshRule = Invoke-ProjectIngressAuthorization -Config $config -Permission $sshPermission
-        $state.AddedRuleIds += [string]$sshRule.SecurityGroupRules[0].SecurityGroupRuleId
-        Write-RunState -State $state -Path $statePath
+        Add-CampusScopedIngress $config $state $statePath 22 $sourceCidr
     }
-    $webPermission = @{ IpProtocol = 'tcp'; FromPort = 8080; ToPort = 8080; IpRanges = @(@{ CidrIp = $sourceCidr; Description = 'Temporary campus-lf operator web demo' }) }
-    $webRule = Invoke-ProjectIngressAuthorization -Config $config -Permission $webPermission
-    $state.AddedRuleIds += [string]$webRule.SecurityGroupRules[0].SecurityGroupRuleId
-    Write-RunState -State $state -Path $statePath
+    Add-CampusScopedIngress $config $state $statePath 8080 $sourceCidr
+    if ($eicPrefix) {
+        Add-CampusScopedIngress $config $state $statePath 22 $eicPrefix -Prefix
+    }
 
     if ($instanceBefore.State.Name -eq 'stopped') {
         Invoke-CampusAwsJson -Arguments @('ec2', 'start-instances', '--instance-ids', [string]$config.instanceId) | Out-Null
@@ -230,7 +182,12 @@ catch {
     }
     $cleanupComplete = $true
     if ($statePersisted -and $state) {
-        $cleanupComplete = Invoke-TemporaryRuleCleanup -State $state
+        try {
+            Remove-CampusOwnedIngress $config $state $statePath
+            $remaining = @(Get-CampusIngress $config)
+            if ($remaining.Count -ne 1 -or -not (Test-CampusScopedRule $remaining[0] 22 $state.BaselineSshCidr) -or
+                ($state.PSObject.Properties['PendingIngress'] -and $state.PendingIngress)) { $cleanupComplete = $false }
+        } catch { $cleanupComplete = $false }
         if ($state.StartedByThisRun) {
             try {
                 Invoke-CampusAwsJson -Arguments @('ec2', 'stop-instances', '--instance-ids', [string]$config.instanceId) | Out-Null
@@ -251,3 +208,4 @@ catch {
     else { Write-Output ('FAILED: ' + $_.Exception.Message + ' Cleanup is incomplete; retain the private run record and retry stop-aws.ps1.') }
     exit 1
 }
+finally { if ($ingressLock) { $ingressLock.Dispose() } }

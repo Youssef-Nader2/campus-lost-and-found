@@ -1,0 +1,35 @@
+#!/bin/bash
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+fail() {
+    printf '%s\n' "$1" 'Overall IAM demo: FAIL' >&2
+    exit 1
+}
+
+[[ $EUID -eq 0 && $# -eq 0 ]] || fail 'Run sudo campus-lf-iam-demo without arguments.'
+cd /
+files=/etc/campus-lf-iam-demo
+[[ ! -L "$files" && $(stat -c '%u:%g:%a' "$files" 2>/dev/null) == 0:0:700 ]] ||
+    fail 'Demo setup is missing or has unexpected permissions.'
+for name in selectors.b64 verify_iam_runtime.py; do
+    [[ -f "$files/$name" && ! -L "$files/$name" &&
+        $(stat -c '%u:%g:%a' "$files/$name" 2>/dev/null) == 0:0:600 ]] ||
+        fail 'Demo setup is missing or has unexpected permissions.'
+done
+selectors=$(cat "$files/selectors.b64")
+[[ $selectors =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || fail 'Private resource selectors are invalid.'
+
+app=campus-lf-app-1
+[[ $(timeout 6 docker inspect -f '{{.State.Health.Status}}' "$app" 2>/dev/null) == healthy &&
+    $(timeout 6 docker inspect -f '{{.State.Health.Status}}' campus-lf-db-1 2>/dev/null) == healthy ]] ||
+    fail 'The deployed app and database must be healthy.'
+
+# Pass selectors via stdin so they are absent from the process arguments.
+set -o pipefail
+if { printf "import sys\nsys.argv.append('%s')\n" "$selectors"; cat "$files/verify_iam_runtime.py"; } |
+    timeout -k 5 75 docker exec -i "$app" python - 2>/dev/null; then
+    printf '%s\n' 'Overall IAM demo: PASS'
+else
+    fail 'The in-container IAM verification did not pass.'
+fi

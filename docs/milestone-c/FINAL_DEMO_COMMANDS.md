@@ -5,15 +5,10 @@ Run from the review checkout on the approved operator workstation in PowerShell 
 ## Start
 
 ```powershell
-git fetch origin main
-git log -1 --oneline origin/main
-git diff --name-status 72a371c..origin/main
-pwsh -NoProfile -File .\scripts\check-aws.ps1
-pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1 -PreflightOnly
-pwsh -NoProfile -File .\scripts\start-aws.ps1 -StartAdmin '-Confirm:$false'
+.\scripts\start-discussion.ps1
 ```
 
-The rehearsal saw both EC2 checks OK and operator HTTP 200 `ready`. The earlier `git diff` showed only the Azure bonus ZIP; reconcile any later deployable change before claiming a match. Privately obtain the current address from the exact instance selector using the [README procedure](../../README.md#member-5-aws-operations). Set `$publicIp` from that result. Open the README's strict SSH admin tunnel in a separate terminal and leave it open until closeout.
+Use the printed website and loopback admin URLs. For a network change, run the same launcher again. The probes below are examiner demonstrations. For any manual procedure that uses `$publicIp`, set it privately from the current website URL.
 
 ## Monitor and demonstrate
 
@@ -29,11 +24,13 @@ foreach ($port in 5432, 8001) {
 }
 ```
 
-Expected and observed in rehearsal: 8080 HTTP 200 ready, 5432 timeout, 8001 timeout. From the authorized AWS workstation, read the exact project's SG rules using the private manifest and show only the approved port summary. Match them against the guest bindings below. For the standalone IAM demonstration, run the tested command **before** opening the main window, then confirm its automated closeout. It owns the guarded start and stop; use only its preflight when planning a separate active-window workflow. [Phase 01 commands](PHASE_01_IAM_VERIFICATION.md#live-demonstration-for-member-3) · [Phase 03 repeated IAM output](../../evidence/milestone-c/phase-03/iam.txt)
+Expected and observed in rehearsal: 8080 HTTP 200 ready, 5432 timeout, 8001 timeout. From the authorized AWS workstation, read the exact project's SG rules using the private manifest and show only the approved port summary. Match them against the guest bindings below. For the IAM segment, use the installed guest command in the existing running window. [Guest demo setup and explanations](GUEST_IAM_DEMO.md)
 
-```powershell
-pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1
+```bash
+sudo campus-lf-iam-demo
 ```
+
+The standalone Phase 01 workstation runner is available for a separate window and owns its own guarded start and stop. [Phase 01 commands](PHASE_01_IAM_VERIFICATION.md#live-demonstration-for-member-3) · [Phase 03 repeated IAM output](../../evidence/milestone-c/phase-03/iam.txt)
 
 From the saved strict SSH target during the main window, run these guest commands under the existing authorized operator account. Share only redacted or bounded summaries.
 
@@ -92,16 +89,13 @@ Compare the new app and database IDs, same cluster/UUID/bind, identical preexist
 
 ## Stop and verify
 
-Close the tunnel with Ctrl+C in its own terminal, then run:
+Close browser-based guest shells and run:
 
 ```powershell
-pwsh -NoProfile -File .\scripts\stop-aws.ps1 '-Confirm:$false'
-pwsh -NoProfile -File .\scripts\verify-aws-iam.ps1 -PreflightOnly
-pwsh -NoProfile -File .\scripts\check-aws.ps1
-Test-NetConnection 127.0.0.1 -Port 18001 -InformationLevel Quiet -WarningAction SilentlyContinue
+.\scripts\stop-aws.ps1 -StopPreexistingInstance -Confirm:$false
 ```
 
-Confirm stopped EC2, SSH-only ingress, removed run state, attached encrypted EBS, completed snapshot, and versioned S3 with public blocks. The local tunnel check should return `False`. The new synthetic fixture was retained intentionally. [Rehearsal closeout](../../evidence/milestone-c/phase-03/closeout.txt)
+The guarded closeout owns the local tunnel and temporary ingress. [Rehearsal closeout](../../evidence/milestone-c/phase-03/closeout.txt)
 
 ## Member handoffs
 
@@ -109,7 +103,7 @@ Confirm stopped EC2, SSH-only ingress, removed run state, attached encrypted EBS
 | --- | --- |
 | M1 | Trace the request from browser through VPC/EC2, Compose, PostgreSQL and S3. Explain one cited design trade-off and identify the intended AWS revision. |
 | M2 | Run the three network probes and corroborate each with approved ingress and the actual guest bindings. |
-| M3 | Run the standalone LabRole demo before the main window. Explain XFS/UUID, the approved snapshot sample scope, private S3 and the fresh photo access results. |
+| M3 | Run `sudo campus-lf-iam-demo` inside the running EC2 guest. Explain XFS/UUID, the approved snapshot sample scope, private S3 and the fresh photo access results. |
 | M4 | Drive report create/search/detail and the tunneled status update. Show app, DB and migration status, then explain the controlled 502 and guarded recreation. |
 | M5 | Operate the guarded start/stop window, show CPU/memory/disk use and the dated cost scenarios, and confirm independent closeout. |
 | M6 | Independently reproduce the health and fixture checks after recovery, present the evidence matrix and confirm what each member can personally defend. |

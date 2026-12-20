@@ -3,6 +3,8 @@ param([switch]$StopPreexistingInstance)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ops\common.ps1')
+. (Join-Path $PSScriptRoot 'ops\aws-ingress.ps1')
+. (Join-Path $PSScriptRoot 'ops\admin-tunnel.ps1')
 
 function Invoke-StrictProjectSshStop {
     param([object]$Config, [string]$PublicIp)
@@ -36,21 +38,6 @@ exit 0
     return ($sshResult.ExitCode -eq 0)
 }
 
-function Stop-OwnedTunnel {
-    param([object]$State)
-    $tunnelProcess = $State.PSObject.Properties['TunnelProcessId']
-    if (-not $tunnelProcess -or -not $tunnelProcess.Value) { return $true }
-    $process = Get-Process -Id ([int]$State.TunnelProcessId) -ErrorAction SilentlyContinue
-    if (-not $process) { return $true }
-    $cim = Get-CimInstance Win32_Process -Filter "ProcessId = $([int]$State.TunnelProcessId)" -ErrorAction Stop
-    $command = [string]$cim.CommandLine
-    if ($cim.Name -ne 'ssh.exe' -or $command -notmatch '(?i)-L\s+(?:127\.0\.0\.1:)?18001:127\.0\.0\.1:8001' -or $command -notmatch 'campus-lf-project') {
-        throw 'The recorded tunnel PID does not match the project strict-SSH tunnel; it was not stopped.'
-    }
-    Stop-Process -Id $process.Id -ErrorAction Stop
-    return (-not (Get-Process -Id $process.Id -ErrorAction SilentlyContinue))
-}
-
 function Get-CurrentProjectInstance {
     param([object]$Config)
     $response = Invoke-CampusAwsJson -Arguments @('ec2', 'describe-instances', '--instance-ids', [string]$Config.instanceId)
@@ -62,10 +49,12 @@ function Get-CurrentProjectInstance {
 }
 
 $config = $null
+$ingressLock = $null
 $statePath = Join-Path $env:LOCALAPPDATA 'CampusLostFound\member5-run-state.json'
 try {
     $config = Read-CampusResourceConfig
     Assert-CampusAwsEnvironment
+    $ingressLock = Enter-CampusIngressLock
     if (-not (Test-Path -LiteralPath $statePath -PathType Leaf)) {
         # A second stop is a safe no-op only when live reads prove the instance is
         # already stopped and the exact original SSH-only ingress baseline exists.
@@ -101,16 +90,14 @@ try {
         }
         else { $remoteStopped = $false }
     }
-    $tunnelStopped = Stop-OwnedTunnel -State $state
+    $tunnelStopped = $true
+    try { Stop-CampusRecordedAdminTunnel $config $state }
+    catch { $tunnelStopped = $false }
 
-    $ruleIds = @($state.AddedRuleIds | Where-Object { $_ -match '^sgr-[0-9a-f]{8,17}$' })
-    if (@($state.AddedRuleIds).Count -ne $ruleIds.Count) { throw 'Private cleanup record contains an invalid security-group rule selector.' }
-    if ($ruleIds.Count -gt 0) {
-        Invoke-CampusAwsJson -Arguments (@('ec2', 'revoke-security-group-ingress', '--group-id', [string]$config.securityGroupId, '--security-group-rule-ids') + $ruleIds) | Out-Null
-    }
+    Remove-CampusOwnedIngress $config $state $statePath
     $rules = Invoke-CampusAwsJson -Arguments @('ec2', 'describe-security-group-rules', '--filters', "Name=group-id,Values=$($config.securityGroupId)")
     $remaining = @($rules.SecurityGroupRules | Where-Object { -not $_.IsEgress })
-    if ($remaining.Count -ne 1 -or $remaining[0].IpProtocol -ne 'tcp' -or $remaining[0].FromPort -ne 22 -or $remaining[0].ToPort -ne 22 -or $remaining[0].CidrIpv4 -ne $state.BaselineSshCidr) {
+    if ($remaining.Count -ne 1 -or -not (Test-CampusScopedRule $remaining[0] 22 $state.BaselineSshCidr)) {
         throw 'Security group did not return to the exact saved SSH baseline.'
     }
 
@@ -134,6 +121,9 @@ try {
     if ($shouldStop -and $final.State.Name -ne 'stopped') { throw 'Independent stopped-state verification failed.' }
     if (-not $remoteStopped -and $final.State.Name -eq 'running') { throw 'Services were not confirmed stopped; the private run record was retained.' }
     if (-not $tunnelStopped) { throw 'The recorded project tunnel did not stop; the private run record was retained.' }
+    if ($state.PSObject.Properties['PendingIngress'] -and $state.PendingIngress) {
+        throw 'A previous ingress response is unresolved. The private run record was retained for reconciliation.'
+    }
     Remove-Item -LiteralPath $statePath -ErrorAction Stop
     Write-Output 'PASS: project ingress baseline restored and cleanup verified. Retained EBS, snapshot, S3, and instance resources were not deleted.'
 }
@@ -141,3 +131,4 @@ catch {
     Write-Output ('FAILED/BLOCKED: ' + $_.Exception.Message)
     exit 1
 }
+finally { if ($ingressLock) { $ingressLock.Dispose() } }
