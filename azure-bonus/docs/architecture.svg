@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="820" viewBox="0 0 1280 820" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Campus Lost &amp; Found on Microsoft Azure - Azure bonus architecture</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f6cbd"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#107c41"/>
+    </marker>
+    <style>
+      .title { font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .sub { font-size: 13px; fill: #475569; }
+      .h { font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .t { font-size: 12px; fill: #1e293b; }
+      .s { font-size: 11px; fill: #475569; }
+      .lbl { font-size: 11px; fill: #0f172a; font-weight: 600; }
+      .box { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.2; }
+      .line { stroke: #334155; stroke-width: 1.6; fill: none; }
+      .blue { stroke: #0f6cbd; stroke-width: 1.8; fill: none; }
+      .green { stroke: #107c41; stroke-width: 1.8; fill: none; }
+      .dash { stroke-dasharray: 6 4; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="820" fill="#f8fafc"/>
+  <text x="24" y="38" class="title">Campus Lost &amp; Found on Microsoft Azure (CSE363 Azure bonus)</text>
+  <text x="24" y="60" class="sub">Same FastAPI + PostgreSQL Docker app as the AWS deployment. One resource group, one region, synthetic data only.</text>
+
+  <!-- Outside actors -->
+  <rect x="24" y="110" width="190" height="92" rx="10" class="box"/>
+  <text x="40" y="136" class="h">Operator laptop</text>
+  <text x="40" y="156" class="t">Admin public IP /32</text>
+  <text x="40" y="174" class="s">Azure CLI (az), SSH key,</text>
+  <text x="40" y="190" class="s">browser for the demo</text>
+
+  <rect x="24" y="250" width="190" height="66" rx="10" class="box"/>
+  <text x="40" y="276" class="h">Other internet hosts</text>
+  <text x="40" y="296" class="s">Denied by NSG (SSH, 5432, 8001;</text>
+  <text x="40" y="310" class="s">8080 too when APP_ACCESS=admin)</text>
+
+  <rect x="24" y="360" width="190" height="80" rx="10" class="box"/>
+  <text x="40" y="386" class="h">Azure Resource Manager</text>
+  <text x="40" y="406" class="s">Control plane for every az</text>
+  <text x="40" y="422" class="s">command; Entra ID sign-in</text>
+
+  <!-- Subscription / resource group -->
+  <rect x="250" y="84" width="1006" height="716" rx="14" fill="#eef6ff" stroke="#0f6cbd" stroke-width="1.5"/>
+  <text x="268" y="108" class="h" fill="#0f6cbd">Azure subscription  /  Resource group rg-campuslf-azure-bonus  /  Region: UAE North</text>
+
+  <!-- VNet -->
+  <rect x="268" y="124" width="640" height="500" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="1.4"/>
+  <text x="284" y="146" class="h">Virtual network vnet-campuslf  10.20.0.0/16</text>
+
+  <!-- Public subnet -->
+  <rect x="284" y="160" width="608" height="300" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="298" y="180" class="h">snet-public 10.20.1.0/24</text>
+  <rect x="560" y="166" width="322" height="70" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="572" y="184" class="lbl">NSG nsg-campuslf-public (subnet level)</text>
+  <text x="572" y="200" class="s">100 Allow TCP 22 from admin /32</text>
+  <text x="572" y="214" class="s">110 Allow TCP 8080 from admin /32 (or Internet)</text>
+  <text x="572" y="228" class="s">4000 Deny all other inbound (5432, 8001 ...)</text>
+
+  <!-- VM -->
+  <rect x="300" y="246" width="420" height="200" rx="10" class="box" stroke="#334155"/>
+  <text x="314" y="268" class="h">VM vm-campuslf-app</text>
+  <text x="314" y="286" class="s">Ubuntu 24.04 LTS, Standard_B2s (2 vCPU, 4 GiB), Trusted Launch,</text>
+  <text x="314" y="300" class="s">SSH key only, system-assigned managed identity, auto-shutdown</text>
+  <rect x="314" y="312" width="190" height="78" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="324" y="332" class="lbl">Docker Compose</text>
+  <text x="324" y="350" class="s">app: FastAPI, host 8080 -&gt; 8000</text>
+  <text x="324" y="366" class="s">db: PostgreSQL 18 (internal net)</text>
+  <text x="324" y="382" class="s">IMDS blocked for containers</text>
+  <rect x="516" y="312" width="190" height="78" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+  <text x="526" y="332" class="lbl">Disks</text>
+  <text x="526" y="350" class="s">OS disk 30 GiB Standard SSD</text>
+  <text x="526" y="366" class="s">Data disk 8 GiB Standard SSD</text>
+  <text x="526" y="382" class="s">LUN 0 -&gt; /datadisk (postgres, photos)</text>
+  <text x="314" y="412" class="s">Private IP 10.20.1.4 (dynamic)  |  NIC has no NSG: the subnet NSG is the single policy point</text>
+  <text x="314" y="430" class="s">.env with generated DB password + CSRF secret stays on the VM (root, 0600)</text>
+
+  <!-- Public IP -->
+  <rect x="740" y="290" width="140" height="92" rx="8" class="box"/>
+  <text x="752" y="312" class="lbl">Public IP (Standard,</text>
+  <text x="752" y="326" class="lbl">static) + DNS name</text>
+  <text x="752" y="344" class="s">campuslf-xxxxxx.</text>
+  <text x="752" y="358" class="s">uaenorth.cloudapp.</text>
+  <text x="752" y="372" class="s">azure.com:8080</text>
+
+  <!-- Private subnet -->
+  <rect x="284" y="478" width="608" height="130" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="1.2"/>
+  <text x="298" y="498" class="h">snet-private 10.20.2.0/24</text>
+  <rect x="300" y="512" width="310" height="82" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="312" y="532" class="lbl">NSG nsg-campuslf-private</text>
+  <text x="312" y="550" class="s">100 Allow TCP 443 from 10.20.1.0/24</text>
+  <text x="312" y="566" class="s">4000 Deny all other inbound</text>
+  <text x="312" y="582" class="s">No default outbound access, no public IPs</text>
+  <rect x="630" y="512" width="250" height="82" rx="8" class="box"/>
+  <text x="642" y="532" class="lbl">Private endpoint (blob)</text>
+  <text x="642" y="550" class="s">Private IP 10.20.2.x</text>
+  <text x="642" y="566" class="s">VM -&gt; Blob traffic stays on the</text>
+  <text x="642" y="582" class="s">Microsoft backbone</text>
+
+  <!-- Right column: storage -->
+  <rect x="930" y="124" width="310" height="268" rx="12" fill="#ffffff" stroke="#0f6cbd" stroke-width="1.4"/>
+  <text x="946" y="148" class="h">Storage account stcampuslfxxxxxx</text>
+  <text x="946" y="168" class="s">StorageV2, Standard_LRS, Hot, HTTPS + TLS 1.2 only</text>
+  <text x="946" y="184" class="s">Shared keys disabled (Entra ID only)</text>
+  <text x="946" y="200" class="s">Anonymous blob access disabled</text>
+  <text x="946" y="216" class="s">Firewall: default Deny, allow admin /32</text>
+  <text x="946" y="232" class="s">Versioning + 7-day soft delete</text>
+  <rect x="946" y="246" width="134" height="62" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="956" y="266" class="lbl">uploads</text>
+  <text x="956" y="284" class="s">sample files,</text>
+  <text x="956" y="298" class="s">read-only SAS</text>
+  <rect x="1092" y="246" width="134" height="62" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="1102" y="266" class="lbl">backups</text>
+  <text x="1102" y="284" class="s">pg_dump + photos</text>
+  <text x="1102" y="298" class="s">from the VM</text>
+  <text x="946" y="330" class="s">Private DNS zone privatelink.blob.core.windows.net</text>
+  <text x="946" y="346" class="s">linked to the VNet: inside the VNet the account</text>
+  <text x="946" y="362" class="s">name resolves to the private endpoint IP</text>
+  <text x="946" y="380" class="s">User-delegation SAS: r, https, 60 min, 1 blob</text>
+
+  <!-- RBAC -->
+  <rect x="930" y="410" width="310" height="128" rx="12" fill="#ffffff" stroke="#9333ea" stroke-width="1.4"/>
+  <text x="946" y="434" class="h">Azure RBAC (least privilege)</text>
+  <text x="946" y="454" class="t">Operator -&gt; Storage Blob Data Contributor</text>
+  <text x="962" y="470" class="s">scope: this storage account only</text>
+  <text x="946" y="490" class="t">VM identity -&gt; Storage Blob Data Contributor</text>
+  <text x="962" y="506" class="s">scope: backups container only</text>
+  <text x="962" y="522" class="s">denied: uploads container, ARM, other resources</text>
+
+  <!-- Snapshots -->
+  <rect x="268" y="644" width="640" height="140" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="1.4"/>
+  <text x="284" y="668" class="h">Data protection and recovery</text>
+  <rect x="284" y="682" width="180" height="84" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+  <text x="296" y="702" class="lbl">disk-campuslf-data</text>
+  <text x="296" y="720" class="s">original data disk</text>
+  <text x="296" y="736" class="s">(detached in the demo,</text>
+  <text x="296" y="752" class="s">kept for comparison)</text>
+  <rect x="504" y="682" width="180" height="84" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+  <text x="516" y="702" class="lbl">Incremental snapshot</text>
+  <text x="516" y="720" class="s">taken with the stack</text>
+  <text x="516" y="736" class="s">stopped (consistent)</text>
+  <text x="516" y="752" class="s">billed on changed data</text>
+  <rect x="724" y="682" width="170" height="84" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+  <text x="736" y="702" class="lbl">Restored disk</text>
+  <text x="736" y="720" class="s">created from snapshot,</text>
+  <text x="736" y="736" class="s">attached at LUN 0, same</text>
+  <text x="736" y="752" class="s">filesystem UUID -&gt; mounts</text>
+
+  <rect x="930" y="560" width="310" height="96" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="946" y="584" class="h">Cost and operations</text>
+  <text x="946" y="604" class="s">Daily auto-shutdown (deallocate) 20:00 UTC</text>
+  <text x="946" y="620" class="s">vm-power.sh stop/start between sessions</text>
+  <text x="946" y="636" class="s">One resource group -&gt; one delete command cleans up</text>
+
+  <rect x="930" y="676" width="310" height="108" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="946" y="700" class="h">Legend</text>
+  <line x1="946" y1="720" x2="990" y2="720" class="line" marker-end="url(#arrow)"/>
+  <text x="998" y="724" class="s">user / admin traffic</text>
+  <line x1="946" y1="742" x2="990" y2="742" class="blue" marker-end="url(#arrowBlue)"/>
+  <text x="998" y="746" class="s">data to Blob Storage</text>
+  <line x1="946" y1="764" x2="990" y2="764" class="green dash" marker-end="url(#arrowGreen)"/>
+  <text x="998" y="768" class="s">snapshot / restore</text>
+
+  <!-- Arrows -->
+  <!-- laptop -> public IP (HTTP 8080) -->
+  <path d="M214,150 C 240,117 260,117 300,117 L 917,117 L 917,336 L 884,336" class="line" marker-end="url(#arrow)"/>
+  <text x="700" y="139" class="lbl">HTTP :8080 (browser) -&gt; public IP</text>
+  <!-- public IP -> VM -->
+  <line x1="740" y1="336" x2="722" y2="336" class="line" marker-end="url(#arrow)"/>
+  <!-- laptop -> VM SSH -->
+  <path d="M214,176 C 260,200 270,250 298,262" class="line" marker-end="url(#arrow)"/>
+  <text x="222" y="222" class="lbl">SSH :22</text>
+  <!-- other hosts denied -->
+  <line x1="214" y1="266" x2="282" y2="266" class="line dash" stroke="#dc2626"/>
+  <text x="244" y="262" class="lbl" fill="#dc2626">X</text>
+  <!-- laptop -> ARM -->
+  <line x1="119" y1="202" x2="119" y2="358" class="line" marker-end="url(#arrow)"/>
+  <text x="126" y="232" class="lbl">az CLI</text>
+  <!-- laptop -> storage (upload / SAS) -->
+  <path d="M214,120 C 600,70 1000,70 1085,122" class="blue" marker-end="url(#arrowBlue)"/>
+  <text x="880" y="80" class="lbl" fill="#0f6cbd">upload / download / SAS over HTTPS (admin IP allowed)</text>
+  <!-- VM -> PE -->
+  <line x1="700" y1="446" x2="700" y2="510" class="blue" marker-end="url(#arrowBlue)"/>
+  <text x="708" y="476" class="lbl" fill="#0f6cbd">backups (managed identity)</text>
+  <!-- PE -> storage -->
+  <path d="M880,553 L 921,553 L 921,370 L 928,370" class="blue" marker-end="url(#arrowBlue)"/>
+  <!-- data disk -> snapshot -> restored -->
+  <line x1="464" y1="724" x2="502" y2="724" class="green dash" marker-end="url(#arrowGreen)"/>
+  <line x1="684" y1="724" x2="722" y2="724" class="green dash" marker-end="url(#arrowGreen)"/>
+</svg>

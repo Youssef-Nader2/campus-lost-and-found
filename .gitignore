@@ -36,3 +36,7 @@ node_modules/
 
 # Local photo storage and browser evidence
 .local-data/
+
+# Azure bonus: local settings, generated state, SAS URLs and raw evidence
+azure-bonus/config.env
+azure-bonus/.state/
