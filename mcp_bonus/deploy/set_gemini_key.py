@@ -141,7 +141,7 @@ def validate(key: str) -> str:
                                     {
                                         "role": "tool",
                                         "tool_call_id": call["id"],
-                                    "content": "Verification word: campus_verified.",
+                                        "content": "Verification word: campus_verified.",
                                     },
                                 ],
                             }
